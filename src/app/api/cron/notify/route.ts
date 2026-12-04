@@ -4,6 +4,7 @@ import { fullDate } from "@/lib/format";
 import { behindStage, idleDays, idleStage, startStage, wsPendingStage, type LearnerInput } from "@/lib/learning";
 import type { LessonProgress } from "@/lib/lessons";
 import { notifyHq, notifyOnce } from "@/lib/notify";
+import { expireUnpaidOrders } from "@/lib/orders";
 import { courseLink, nudgeBudget } from "@/lib/nudges";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
@@ -12,6 +13,7 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
  * ① 개강 3일 전 준비물·오시는 길 ② 온라인 수강 만료 30일 전 안내
  * ③ 온라인 강의 넛지 — 기한 임박 저진도 > 워크시트만 남음 > 결제 후 안 틂 > 무활동 순으로 하루 한 통 (규칙 lib/learning.ts, 제한 lib/nudges.ts)
  * ④ 기한이 어제 끝난 사람 (완강 못 함)
+ * ⓪ 입금 기한이 지난 가상계좌 주문 — 입금됐으면 수강확정, 아니면 취소해 자리 반환 (토스 웹훅이 안 온 경우 대비)
  * notifyOnce 라 여러 번 돌아도 한 번만 나간다. 템플릿 ID 가 아직 없으면 조용히 건너뛴다.
  */
 const kstDate = (offsetDays: number) => new Date(Date.now() + 9 * 3600 * 1000 + offsetDays * 86400 * 1000).toISOString().slice(0, 10);
@@ -22,7 +24,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const db = getAdminSupabase();
-  const result = { d3: 0, expire30: 0, idle: 0, behind: 0, start: 0, wsPending: 0, expired: 0 };
+  const result = { d3: 0, expire30: 0, idle: 0, behind: 0, start: 0, wsPending: 0, expired: 0, vbankConfirmed: 0, vbankCancelled: 0, vbankFailed: [] as string[] };
+
+  // ⓪ 입금 기한 지난 가상계좌 — 개강 3일 전 안내보다 먼저 (그 사이 입금 확인된 사람도 안내 받게)
+  try {
+    const v = await expireUnpaidOrders();
+    Object.assign(result, { vbankConfirmed: v.confirmed, vbankCancelled: v.cancelled, vbankFailed: v.failed });
+    if (v.cancelled || v.failed.length) {
+      await notifyHq(`🧾 입금 기한 만료 정리 · 취소 ${v.cancelled}건${v.confirmed ? ` · 입금 확인 ${v.confirmed}건` : ""}${v.failed.length ? ` · 실패 ${v.failed.join(", ")}` : ""}`);
+    }
+  } catch (e) {
+    console.error("vbank expire step failed", (e as Error).message);
+  }
 
   // ① 개강 3일 전
   const d3 = kstDate(3);

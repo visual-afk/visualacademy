@@ -32,7 +32,9 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
   const next = currentIdx >= 0 ? videos[currentIdx + 1] : undefined;
   // 플레이어 이벤트 안에서 최신 워크시트 상태를 보려고
   const wsRef = useRef(ws);
-  wsRef.current = ws;
+  useEffect(() => {
+    wsRef.current = ws;
+  }, [ws]);
   // 이어보기 위치는 강의를 고를 때의 값만 쓴다 (재생 중 저장으로 플레이어를 다시 만들지 않게)
   const startAt = useRef(0);
 
