@@ -2,18 +2,104 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import Accordion from "@/components/site/Accordion";
 import { tileClass } from "@/components/site/ClassThumb";
-import { ROUTES } from "@/data/site";
-import { getClassDetail, refundPolicy } from "@/lib/classes";
+import { RefundLink } from "@/components/site/RefundPopup";
+import { COMPANY, ROUTES } from "@/data/site";
+import { getMainContent } from "@/data/siteContent";
+import { getClassDetail } from "@/lib/classes";
 import { fullDate, ddayLabel, priceLabel, won } from "@/lib/format";
 import { discountPct, earlyActive, optionCompare, optionLine, optionPrice } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel } from "@/lib/status";
 import type { AcademyClass, ClassStatus, Instructor } from "@/lib/types";
 
 type Tab = "info" | "reviews" | "qna" | "refund";
+
+/* '꼭 확인해 주세요'의 환불 요약 — 12.02 확정 환불 규정. 표 전체는 푸터 환불 규정 팝업(디자인 모드 › 푸터)과 같은 내용 */
+const REFUND_SUMMARY = {
+  offline: "강의 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% 환불, 강의 당일은 환불이 안 돼요.",
+  online: "영상을 보기 전에는 전액 환불, 시청한 뒤에는 환불이 안 돼요.",
+};
+
+/** 상세 탭 아래 '꼭 확인해 주세요' — 오시는 길 · 준비물(온라인은 수강 방법) · 환불 규정 */
+function Notice({ c, prep }: { c: AcademyClass; prep: string }) {
+  const online = c.type === "online";
+  const atAcademy = !c.place || c.place.includes("본원");
+  return (
+    <div className="section">
+      <h2>꼭 확인해 주세요</h2>
+      <ul className="notice-list">
+        {online ? (
+          <li>
+            <b>수강 방법</b>
+            결제하면 바로 마이페이지에서 수강할 수 있어요.{c.months ? ` 수강 기간은 결제일부터 ${c.months}개월이에요.` : ""}
+          </li>
+        ) : (
+          <>
+            <li>
+              <b>오시는 길</b>
+              {/* 본원이 아닌 장소(예: 코엑스 세미나)는 장소 이름만 — 주소는 신청 후 문자로 안내 */}
+              {atAcademy ? <>{COMPANY.address} <Link href={ROUTES.about("way")}>지도 보기</Link></> : c.place}
+              <small>강의 장소가 다르면 신청 후 문자로 따로 알려드려요.</small>
+            </li>
+            <li>
+              <b>준비물</b>
+              {prep || "준비물은 강의가 정해지면 이곳과 신청 완료 화면에 안내해요."}
+            </li>
+          </>
+        )}
+        <li>
+          <b>환불 규정</b>
+          {online ? REFUND_SUMMARY.online : REFUND_SUMMARY.offline} <RefundLink>자세히 보기</RefundLink>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** 환불 규정 안내 탭 — 푸터 환불 규정 팝업과 같은 표(내용은 디자인 모드 › 메인 › 푸터에서 편집) */
+function RefundTable() {
+  const { footer: f } = getMainContent();
+  return (
+    <>
+      <div className="rf-scroll">
+        <table className="rf-table">
+          <thead>
+            <tr>
+              {f.rfTh.map((h, i) => (
+                <th key={i} style={i === 0 ? { width: "22%" } : i === 2 ? { width: "20%" } : undefined}>{h.t}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {f.rfCats.map((cat) => (
+              <Fragment key={cat.name}>
+                {cat.rows.map((r, i) => (
+                  <tr key={i}>
+                    {i === 0 && (
+                      <td className="cat" rowSpan={cat.rows.length}>
+                        {cat.name}
+                        {cat.sub && <><br /><span>{cat.sub}</span></>}
+                      </td>
+                    )}
+                    <td>{r.c}</td>
+                    <td className="hl">{r.r}</td>
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="rf-note">
+        <b>{f.rfNoteTitle}</b>
+        {f.rfNote}
+      </div>
+    </>
+  );
+}
 
 function ddayChip(c: AcademyClass, status: ClassStatus): { text: string; cls: string } {
   if (status === "온라인상시") return { text: "상시 신청 가능", cls: "mint" };
@@ -173,10 +259,18 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
   const thumb = c.images?.thumb;
   const detailImage = d.detailImage ?? c.images?.detail;
   const [line1, line2] = topLines(c);
+  const highlights = (c.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 5);
   const unit = c.type === "online" ? `${c.months}개월 수강` : c.cat === "정석" ? "/ 전체 과정" : "1인 기준";
   const catLabel = c.cat === "온라인" ? "온라인 강의" : CATEGORY_LABELS[c.cat];
 
-  const cta = ctaLabel(c, status);
+  const baseCta = ctaLabel(c, status);
+  /* 무료(0원) 강의는 '무료 신청' — 마감·종료·알림 신청 문구는 그대로 */
+  const cta = c.price === 0 && (baseCta === "신청하기" || baseCta === "바로 수강 신청") ? "무료 신청" : baseCta;
+  const tabbarRef = useRef<HTMLDivElement>(null);
+  const goQna = () => {
+    setTab("qna");
+    tabbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const isNotify = c.type === "waitlist" || c.type === "upcoming";
   const closed = status === "종료" || status === "마감" || status === "품절";
   const ctaButton = (cls = "btn btn-mint") =>
@@ -226,21 +320,26 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
                 <span className={`badge ${badgeClass(status)}`}>{status === "개설예정" ? "개설 예정" : status}</span>
               </div>
               <h1 className="dtitle">{c.name}</h1>
-              {c.summary && <p className="top-lead">{c.summary}</p>}
               <p className="top-sum">{line1}</p>
               <p className="top-sum">{line2}</p>
+              {/* 핵심 설명 — 지금은 '한 줄 요약'(summary)을 줄바꿈 단위로 나눠 보여준다. 여러 줄 입력은 관리자 폼·DB 확장 필요 */}
+              {highlights.length > 0 && (
+                <ul className="top-hl">
+                  {highlights.map((t) => <li key={t}>{t}</li>)}
+                </ul>
+              )}
             </div>
           </div>
 
           {d.preview && <Preview {...d.preview} />}
 
-          <div className="tabbar" role="tablist">
+          <div className="tabbar" role="tablist" ref={tabbarRef}>
             {(
               [
                 ["info", "상세정보", null],
                 ["reviews", "구매평", d.reviews.length],
-                ["qna", "Q&A", d.faqs.length],
-                ["refund", "반품/교환", null],
+                ["qna", "강의 문의", d.faqs.length],
+                ["refund", "환불 규정 안내", null],
               ] as [Tab, string, number | null][]
             ).map(([key, label, cnt]) => (
               <button key={key} type="button" role="tab" aria-selected={tab === key} className={`tabbar-btn${tab === key ? " active" : ""}`} onClick={() => setTab(key)}>
@@ -268,17 +367,23 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
                 </div>
               )}
 
-              <div className="section">
-                <h2>이런 분께 필요해요</h2>
-                <ul className="checklist">
-                  {d.checklist.map((t) => <li key={t}>{t}</li>)}
-                </ul>
-              </div>
+              <Notice c={c} prep={d.prep} />
 
-              <div className="section">
-                <h2>{d.curriculumTitle}</h2>
-                <Lessons lessons={d.lessons} />
-              </div>
+              {d.checklist.length > 0 && (
+                <div className="section">
+                  <h2>이런 분께 필요해요</h2>
+                  <ul className="checklist">
+                    {d.checklist.map((t) => <li key={t}>{t}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {d.lessons.length > 0 && (
+                <div className="section">
+                  <h2>{d.curriculumTitle}</h2>
+                  <Lessons lessons={d.lessons} />
+                </div>
+              )}
 
               <div className="section">
                 <h2>강사 소개</h2>
@@ -291,7 +396,6 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
                   </div>
                   <Link className="ilink" href={ROUTES.about("inst")}>강사 소개 →</Link>
                 </div>
-                <div className="prep-note"><b>준비물 안내</b>{d.prep}</div>
               </div>
             </div>
           )}
@@ -314,13 +418,14 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
 
           {tab === "qna" && (
             <div className="section">
-              <h2>자주 묻는 질문</h2>
+              <h2>강의 문의</h2>
+              {/* 문의 작성(공개/비공개)·답변은 백엔드(문의 테이블) 연결 후 추가 — 지금은 자주 묻는 질문 + 카카오채널 안내 */}
               {d.faqs.length ? (
                 <Accordion items={d.faqs} />
               ) : (
                 <div className="empty-panel">
                   <p>아직 등록된 문의가 없어요</p>
-                  <Link className="btn btn-ghost" href={ROUTES.about("way")}>문의하기</Link>
+                  <Link className="btn btn-ghost" href={ROUTES.about("way")}>카카오채널로 문의하기</Link>
                 </div>
               )}
             </div>
@@ -328,10 +433,8 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
 
           {tab === "refund" && (
             <div className="section">
-              <h2>반품 · 교환 · 환불 규정</h2>
-              <ul className="refund-list">
-                {refundPolicy(c).map((l) => <li key={l}>{l}</li>)}
-              </ul>
+              <h2>환불 규정 안내</h2>
+              <RefundTable />
             </div>
           )}
         </div>
@@ -370,8 +473,8 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
               ))}
             </dl>
             {ctaButton()}
-            <Link className="btn btn-ghost" href={ROUTES.about("way")}>카카오채널로 문의하기</Link>
-            <div className="bb-quote"><b>수강생 후기</b><br />{d.buyboxQuote}</div>
+            <button type="button" className="btn btn-ghost" onClick={goQna}>강의 문의하기</button>
+            {d.buyboxQuote && <div className="bb-quote"><b>수강생 후기</b><br />{d.buyboxQuote}</div>}
           </div>
         </div>
       </div>
