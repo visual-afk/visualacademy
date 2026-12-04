@@ -21,17 +21,17 @@ export const DEF_MAIN = {
   nav: { logo: "비주얼아카데미", links: [{ label: "클래스" }, { label: "온라인 강의" }, { label: "아카데미 소개" }], cta: "상담 신청" },
   hero: {
     eyebrow: "비주얼아카데미", title: "무엇이 궁금하세요? 물어보시면 바로 찾아드릴게요.", placeholder: "예) 3년차인데 뭐부터 들어야 할까요?",
-    suggest: [{ t: "펌 배우고 싶어요" }, { t: "3년차인데 뭐부터?" }, { t: "지방에서도 되나요?" }],
-    badges: [{ t: "10주 완성 커리큘럼" }, { t: "모발과학 기반 진단" }],
+    suggest: [{ t: "매출이 안 올라요" }, { t: "3년차인데 뭐부터?" }, { t: "지방에서도 되나요?" }],
+    badges: [{ t: "레벨 1~4 단계별 과정" }, { t: "비주얼살롱 7개 지점 운영" }],
   },
   roadmap: {
     title: "나에게 맞는 성장 로드맵", desc: "단계를 선택하면 연결된 강의를 확인할 수 있어요.",
     tabs: [{ t: "1년 미만" }, { t: "1~3년" }, { t: "3년 이상" }],
     steps: [
-      { name: "초보- 비기너 단계의 디자이너", desc: "아직 손이 서툴고 기본기부터\n제대로 다지고 싶은 분", img: ROADMAP_IMAGES[0], cls: "디자이너의 정석 레벨 1", meta: "월요일반 · 10주 · 강남 본원", chips: "마인드셋 특강" },
-      { name: "중급 디자이너", desc: "기본은 되지만 어려운 모발과\n시술 앞에서 자신이 없는 분", img: ROADMAP_IMAGES[1], cls: "디자이너의 정석 레벨 2", meta: "화요일반 · 10주 · 레벨1 수료 필요", chips: "" },
-      { name: "고급 디자이너", desc: "어떤 손님이 와도 흔들림 없는 실력으로\n지명 고객을 늘리고 싶은 분", img: ROADMAP_IMAGES[2], cls: "디자이너의 정석 레벨 3", meta: "수요일반 · 10주 · 레벨2 수료 필요", chips: "이천플랜, 어프로치 연화" },
-      { name: "미용 경영의 신", desc: "내 매장을 열었거나, 시술에서 벗어나\n운영으로 성장하고 싶은 분", img: ROADMAP_IMAGES[3], cls: "디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요", chips: "미용 경영의 신 (온라인)" },
+      { name: "초보- 비기너 단계의 디자이너", desc: "아직 손이 서툴고 기본기부터\n제대로 다지고 싶은 분", img: ROADMAP_IMAGES[0], cls: "1레벨 교육 : 헤어디자이너의 첫 스텝!", meta: "4회차 · 10회차 중 선택", chips: "" },
+      { name: "중급 디자이너", desc: "기본은 되지만 어려운 모발과\n시술 앞에서 자신이 없는 분", img: ROADMAP_IMAGES[1], cls: "2레벨 교육 : 디자이너다운 감각을 키워요", meta: "4회차 · 10회차 중 선택", chips: "" },
+      { name: "고급 디자이너", desc: "어떤 손님이 와도 흔들림 없는 실력으로\n지명 고객을 늘리고 싶은 분", img: ROADMAP_IMAGES[2], cls: "3레벨 교육 : 스타일 마스터", meta: "4회차 · 10회차 중 선택", chips: "" },
+      { name: "오토 사장", desc: "내 매장을 열었거나, 시술에서 벗어나\n운영으로 성장하고 싶은 분", img: ROADMAP_IMAGES[3], cls: "4레벨 교육 : 프로페셔널 디자이너로 도약하는 마지막 관문", meta: "4회차 · 10회차 중 선택", chips: "오토사장반, 이천플랜" },
     ],
   },
   recruit: { title: "이번 기수 모집중", desc: "클릭 전에 판단이 끝나도록 일정과 수강료를 먼저 보여드립니다.", count: "3", rule: "imminent" },
@@ -44,7 +44,7 @@ export const DEF_MAIN = {
     ],
   },
   online: {
-    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜 · 미용 경영의 신 — 원하는 시간에 들으세요.",
+    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜 · 오토사장반 — 원하는 시간에 들으세요.",
     feats: "", btn: "온라인 강의 보기", priceName: "이천플랜", price: "1,800,000원",
   },
   /*
@@ -56,7 +56,7 @@ export const DEF_MAIN = {
     cats: "레벨교육, 어프로치·연화, 모발과학, 온라인 클래스",
     levelOrder: "리현, 준모, 창민, 성실, 호승",
     list: [
-      { name: "이유경", role: "대표원장", img: "/images/instructors/lee-yukyung.jpg", insta: "", cats: "온라인 클래스", tags: "미용 경영의 신, 월 2000플랜", career: "", career2Title: "", career2: "", intro: "", link: "/about/greeting" },
+      { name: "이유경", role: "대표원장", img: "/images/instructors/lee-yukyung.jpg", insta: "", cats: "온라인 클래스", tags: "오토사장반, 월 2000플랜", career: "", career2Title: "", career2: "", intro: "", link: "/about/greeting" },
       { name: "순돌", role: "이사 · 원장", img: "/images/instructors/soondol.jpg", insta: "visual_soondol", cats: "모발과학", tags: "",
         career: "",
         career2Title: "",
@@ -115,9 +115,9 @@ export const DEF_MAIN = {
     rfTitle: "환불 규정",
     rfTh: [{ t: "구분" }, { t: "환불 기준" }, { t: "환불 비율" }],
     rfCats: [
-      { name: "정규 레벨 과정", sub: "(디자이너의 정석)", rows: [{ c: "개강 7일 전까지", r: "전액 환불" }, { c: "개강 3일 전까지", r: "50% 환불" }, { c: "개강 3일 전 이후 / 1회차 출석 이후", r: "환불 불가" }] },
-      { name: "단독 특강 · 세미나", sub: "(1일 과정)", rows: [{ c: "개강 7일 전까지", r: "전액 환불" }, { c: "개강 3일 전까지", r: "50% 환불" }, { c: "개강 3일 전 이후", r: "환불 불가" }] },
-      { name: "온라인 강의", sub: "", rows: [{ c: "첫 강의 시청 전", r: "전액 환불" }, { c: "첫 강의 시청 후", r: "환불 제한" }] },
+      { name: "정규 레벨 과정", sub: "(디자이너의 정석)", rows: [{ c: "개강 7일 전까지", r: "100% 환불" }, { c: "개강 6~4일 전", r: "90% 환불" }, { c: "개강 3~1일 전", r: "50% 환불" }, { c: "개강 당일부터", r: "환불 불가" }] },
+      { name: "단독 특강 · 세미나", sub: "(1일 과정)", rows: [{ c: "개강 7일 전까지", r: "100% 환불" }, { c: "개강 6~4일 전", r: "90% 환불" }, { c: "개강 3~1일 전", r: "50% 환불" }, { c: "개강 당일부터", r: "환불 불가" }] },
+      { name: "온라인 강의", sub: "", rows: [{ c: "시청 시작 전", r: "100% 환불" }, { c: "시청을 시작한 뒤", r: "환불 불가" }] },
     ],
     rfNoteTitle: "안내",
     rfNote: "위 환불 규정은 전자상거래 등에서의 소비자보호에 관한 법률 등 관련 법령에 따라 운영돼요. 천재지변, 강사·시설 사정 등 학원 귀책 사유로 인한 휴강·폐강 시에는 규정과 무관하게 전액 환불돼요.\n환불 신청은 마이페이지 또는 카카오채널을 통해 접수하며, 신청일로부터 영업일 기준 3~5일 이내 처리돼요.",
@@ -136,7 +136,7 @@ export const DEF_LIST = {
       { label: "초보", name: "레벨 1", chips: "", card: "STEP 1 · 초보 — 디자이너의 정석 레벨 1", meta: "월요일반 · 10주 · 강남 본원" },
       { label: "중급", name: "레벨 2", chips: "", card: "STEP 2 · 중급 — 디자이너의 정석 레벨 2", meta: "화요일반 · 10주 · 레벨1 수료 필요" },
       { label: "고급", name: "레벨 3", chips: "손상모 연화 노하우", card: "STEP 3 · 고급 — 디자이너의 정석 레벨 3", meta: "수요일반 · 10주 · 레벨2 수료 필요" },
-      { label: "미용 경영의 신", name: "레벨 4", chips: "창업·경영 컨설팅, 미용 경영의 신 (온라인), 월 2000플랜 (온라인)", card: "STEP 4 · 미용 경영의 신 — 디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요" },
+      { label: "오토 사장", name: "레벨 4", chips: "창업·경영 컨설팅, 오토사장반 (온라인), 월 2000플랜 (온라인)", card: "STEP 4 · 오토 사장 — 디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요" },
     ],
   },
   filters: {
@@ -154,12 +154,12 @@ export const DEF_DET = {
   order: ["crumb", "tabs", "info", "reviews", "qna", "refund", "buy"],
   visible: { crumb: true, tabs: true, info: true, reviews: true, qna: true, refund: true, buy: true },
   crumb: { root: "클래스" },
-  tabs: { info: "상세정보", reviews: "구매평", qna: "Q&A", refund: "반품/교환" },
+  tabs: { info: "상세정보", reviews: "구매평", qna: "강의 문의", refund: "환불 규정 안내" },
   info: { ph: "상세페이지 이미지 영역", need: "이런 분께 필요해요", instructor: "강사 소개", prep: "준비물 안내" },
   reviews: { title: "수강생 후기", empty: "아직 등록된 구매평이 없어요" },
-  qna: { title: "자주 묻는 질문", empty: "아직 등록된 문의가 없어요", emptyBtn: "문의하기" },
-  refund: { title: "반품 · 교환 · 환불 규정" },
-  buy: { apply: "신청하기", applyOnline: "바로 수강 신청", ask: "카카오채널로 문의하기", quote: "수강생 후기" },
+  qna: { title: "강의 문의", empty: "아직 등록된 문의가 없어요", emptyBtn: "카카오채널로 문의하기" },
+  refund: { title: "환불 규정 안내" },
+  buy: { apply: "신청하기", applyOnline: "바로 수강 신청", ask: "강의 문의하기", quote: "수강생 후기" },
 };
 
 export const DEF_ABOUT = {
@@ -187,9 +187,10 @@ export const DEF_ABOUT = {
   facility: {
     title: "시설 안내",
     list: [
-      { img: "/images/about/studio-a.jpg", b: "프로페셔널 스튜디오 A", d: "최대 40명, 정규 과정 강의실" }, { img: "/images/about/studio-b.jpg", b: "프로페셔널 스튜디오 B", d: "최대 20명, 그룹 수업 공간" },
+      { img: "/images/about/studio-a.jpg", b: "프로페셔널 스튜디오 A", d: "넓고 트인 공간으로 최대 40명\n프로젝터, 전자칠판, 샴푸대, 시술 트레이, 이동식 거울, 바닥 콘센트 등 완비" },
+      { img: "/images/about/studio-b.jpg", b: "프로페셔널 스튜디오 B", d: "그룹 수업, 집중 가능한 공간으로 최대 20명\n전자 칠판, 샴푸대, 시술 트레이, 이동식 거울, 바닥 콘센트 등 완비" },
       { img: "/images/about/lounge.jpg", b: "라운지 / 셀프바", d: "안락한 휴게 공간" }, { img: "/images/about/locker.jpg", b: "프라이빗 락커", d: "36개의 개인 보관함" },
-      { img: "/images/about/meeting.jpg", b: "미팅룸 / CEO룸", d: "상담·회의 전용 공간" }, { img: "/images/about/desk.jpg", b: "데스크", d: "수강 안내 · 방문 접수" },
+      { img: "/images/about/meeting.jpg", b: "미팅룸 / CEO룸", d: "상담·회의 전용 공간" }, { img: "/images/about/desk.jpg", b: "데스크(인포메이션)", d: "수강생들에게 정보를 제공하는 공간. 교육 프로그램, 일정, 수업 내용 안내. 재료 구매." },
     ],
   },
   ifbs: {
@@ -208,8 +209,9 @@ export const DEF_ABOUT = {
     ],
   },
   stats: {
-    title: "비주얼아카데미가 만들어온 시간",
-    list: [{ n: "4,200+", l: "누적 수강생" }, { n: "180+", l: "배출 원장" }, { n: "7개", l: "비주얼살롱 지점" }, { n: "11년", l: "교육 운영 연차" }],
+    /* 12.04 — 근거 없는 누적 수치(수강생·원장·연차) 대신 확인 가능한 숫자만 */
+    title: "비주얼아카데미 한눈에 보기",
+    list: [{ n: "7개", l: "비주얼살롱 지점" }, { n: "40명", l: "스튜디오 A 최대 인원" }, { n: "20명", l: "스튜디오 B 최대 인원" }, { n: "36개", l: "개인 락커" }],
     salon: "비주얼살롱 7개 지점과 함께합니다", region: "서울·부산",
     branches: "사가정1호점, 사가정2호점, 마곡나루점, 성수점, 강남신사점, 서면전포점, 서초방배점",
   },
@@ -225,7 +227,7 @@ export const DEF_ABOUT = {
     title: "아카데미 공간 & 수업 현장",
     list: [{ img: "/images/about/studio-a.jpg", c: "프로페셔널 스튜디오 A" }, { img: "/images/about/studio-b.jpg", c: "프로페셔널 스튜디오 B" }, { img: "/images/about/lounge.jpg", c: "라운지 & 셀프바" }, { img: "/images/about/locker.jpg", c: "프라이빗 락커" }, { img: "/images/about/ceo.jpg", c: "미팅룸 / CEO룸" }, { img: "/images/about/certificate.jpg", c: "IFBS 협회 인증 현장" }],
   },
-  way: { title: "비주얼아카데미 강남 본원", mapImg: "", mapNote: "지도 영역 (약도 이미지가 준비되면 이 자리에 들어가요)", addr: "**서울 강남구 언주로 622** (논현동, 구암빌딩) 1층", tel: "010-2755-7452", hours: "평일 10:00 ~ 19:00 (주말·공휴일 휴무)" },
+  way: { title: "비주얼아카데미 강남 본원", mapImg: "", mapNote: "지도 영역 (약도 이미지가 준비되면 이 자리에 들어가요)", addr: "**서울 강남구 언주로 622** (논현동, 구암빌딩) 1층", tel: "010-2755-7452", hours: "강의 일정에 따라 달라요. 방문 전에 전화로 확인해주세요." },
   partner: {
     title: "제휴 · 가맹 문의", lead: "매장 제휴, 가맹 개설, 교육 협업 등 궁금하신 점을 남겨주시면 담당자가 확인 후 연락드려요.",
     types: [{ t: "가맹 개설 문의" }, { t: "교육 제휴 문의" }, { t: "기업 단체 교육 문의" }, { t: "기타" }], btn: "문의 남기기",

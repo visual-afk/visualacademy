@@ -17,7 +17,10 @@
   .top-block{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:center;margin-bottom:33px}
   .top-info{min-width:0}
   .top-sum{margin:0 0 4px;font-size:14.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
-  .top-lead{margin:0 0 10px;font-size:15px;line-height:1.55;color:var(--ink);font-weight:500;word-break:keep-all}
+  /* 핵심 설명 — 제목·일정 아래 민트 점 목록 */
+  .top-hl{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+  .top-hl li{position:relative;padding-left:16px;font-size:14px;line-height:1.6;color:var(--ink);word-break:keep-all}
+  .top-hl li::before{content:'';position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mint-d)}
 
   /* 정사각형 썸네일 — 업로드 이미지 또는 분류·레벨 색 그라데이션 타일(.tg 색은 classes.css) */
   .hero-img{width:100%;aspect-ratio:1/1;border-radius:var(--radius);position:relative;overflow:hidden;
@@ -35,7 +38,8 @@
     .hero-img{border-radius:14px}
     .hero-img span,.hero-img .hi-tag{display:none}
     .dtitle{font-size:21px;margin-bottom:8px}
-    .top-lead{font-size:13.5px;margin-bottom:6px}
+    .top-hl{margin-top:10px}
+    .top-hl li{font-size:13px}
     .top-sum{font-size:13px}
   }
 
@@ -55,10 +59,13 @@
   .empty-panel{text-align:center;padding:60px 20px;color:var(--ink-3);font-size:13.5px}
   .empty-panel p{margin:0 0 14px}
 
-  .refund-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-  .refund-list li{font-size:14px;color:var(--ink-2);padding:13px 16px;background:var(--surface-soft);border-radius:10px}
-  .prep-note{font-size:13.5px;color:var(--ink-2);background:var(--surface-soft);border-radius:10px;padding:14px 16px;margin-top:20px;white-space:pre-line}
-  .prep-note b{color:var(--ink);font-weight:700;display:block;margin-bottom:4px;font-size:12.5px}
+  /* 꼭 확인해 주세요 — 오시는 길 · 준비물 · 환불 규정 */
+  .notice-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+  .notice-list li{background:var(--surface);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6;color:var(--ink-2);white-space:pre-line;word-break:keep-all}
+  .notice-list b{display:block;margin-bottom:2px;color:var(--ink)}
+  .notice-list small{display:block;margin-top:2px;font-size:13px;color:var(--ink-3)}
+  .notice-list a{color:var(--mint-d);font-weight:700;text-decoration:none;white-space:nowrap}
+  .notice-list a:hover{text-decoration:underline}
 
   /* 온라인 강의 — 1강 무료 미리보기 */
   .preview-card{border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-bottom:33px;box-shadow:var(--shadow)}
