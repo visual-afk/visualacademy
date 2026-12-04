@@ -1,16 +1,15 @@
 /* 메인 페이지 */
 .site.pg-home{
-  /* hero — immersive */
+  /* hero — 밝은 민트 톤 (12.02 시안) */
   .hero{position:relative;overflow:hidden;min-height:86vh;display:flex;align-items:center;justify-content:center;
     text-align:center;padding:140px 24px 100px;
     background:
-      radial-gradient(680px circle at 18% 20%, rgba(10,166,161,.38), transparent 62%),
-      radial-gradient(760px circle at 84% 78%, rgba(10,166,161,.26), transparent 58%),
-      radial-gradient(500px circle at 50% 100%, rgba(95,208,202,.18), transparent 60%),
-      linear-gradient(165deg,#04100f 0%,#071a19 55%,#031110 100%)}
+      radial-gradient(640px circle at 86% 38%, rgba(114,243,223,.55), transparent 62%),
+      radial-gradient(720px circle at 10% 90%, rgba(114,243,223,.38), transparent 60%),
+      linear-gradient(120deg,var(--mint-l) 0%,var(--surface-2) 100%)}
   .hero-bigtext{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;overflow:hidden;
     font-size:clamp(90px,16vw,260px);font-weight:800;letter-spacing:-.05em;white-space:nowrap;
-    color:rgba(255,255,255,.045);pointer-events:none;user-select:none;z-index:0}
+    color:color-mix(in srgb,var(--mint-d) 5%,transparent);pointer-events:none;user-select:none;z-index:0}
   /* 아주 느린 가로 흐름 (한 바퀴 120초) */
   .hero-bigtext-track{display:flex;width:max-content;animation:hero-marquee 120s linear infinite;will-change:transform}
   .hero-bigtext-track span{padding-right:.6em}
@@ -21,34 +20,34 @@
   .hero-wave-2{animation-duration:20s;animation-delay:-6s}
   .hero-wave-3{animation-duration:13s;animation-delay:-3s;animation-direction:alternate-reverse}
   @media (prefers-reduced-motion:reduce){.hero-wave{animation:none}}
-  .hero-badge{position:absolute;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);
-    border-radius:20px;padding:8px 14px;font-size:12px;color:rgba(255,255,255,.75);background:rgba(255,255,255,.04);
+  .hero-badge{position:absolute;display:flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--mint-d) 22%,transparent);
+    border-radius:20px;padding:8px 14px;font-size:12px;color:var(--ink-2);background:color-mix(in srgb,var(--bg) 70%,transparent);
     backdrop-filter:blur(6px);z-index:1}
   .hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--mint-grad)}
   .badge-tl{top:14%;left:8%}
   .badge-br{bottom:16%;right:9%}
   @media(max-width:760px){.hero-badge{display:none}}
   .hero-inner{position:relative;z-index:2;max-width:680px;width:100%;display:flex;flex-direction:column;align-items:center}
-  .hero-eyebrow{display:inline-block;font-size:13px;color:#a8ebe6;margin:0 0 22px;font-weight:600;
-    border:1px solid rgba(168,235,230,.35);border-radius:20px;padding:6px 16px;background:rgba(10,166,161,.12)}
-  .hero h1{font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;margin:0 0 28px;color:rgba(255,255,255,.92)}
+  .hero-eyebrow{display:inline-block;font-size:13px;color:var(--mint-d);margin:0 0 22px;font-weight:700;
+    border:1px solid color-mix(in srgb,var(--mint-d) 25%,transparent);border-radius:20px;padding:6px 16px;background:color-mix(in srgb,var(--bg) 65%,transparent)}
+  .hero h1{font-size:22px;line-height:1.4;font-weight:600;letter-spacing:-.01em;margin:0 0 28px;color:var(--ink)}
   @media(max-width:640px){.hero h1{font-size:19px}}
   .searchbox{background:#fff;border-radius:100px;padding:9px 9px 9px 26px;display:flex;align-items:center;gap:10px;
-    width:100%;box-shadow:0 0 0 1px rgba(255,255,255,.06), 0 40px 90px -24px rgba(10,166,161,.65), 0 10px 30px -8px rgba(0,0,0,.5)}
+    width:100%;box-shadow:0 0 0 1px color-mix(in srgb,var(--mint-d) 12%,transparent), 0 24px 60px -24px rgba(31,157,119,.45), 0 8px 20px -10px rgba(0,0,0,.12)}
   .searchbox input{flex:1;min-width:0;border:none;outline:none;padding:10px 0;font-size:17px;font-family:var(--font);color:var(--ink);background:transparent}
   .searchbox input::placeholder{color:var(--ink-3)}
   .searchbox button{border-radius:100px;flex-shrink:0;width:52px;height:52px;padding:0;display:flex;align-items:center;justify-content:center}
   @media(max-width:480px){.searchbox{padding:8px}.searchbox input{padding:10px 8px;font-size:15px}.searchbox button{width:44px;height:44px}}
-  .hero-suggest{display:flex;gap:0;flex-wrap:wrap;justify-content:center;margin-top:22px;font-size:13.5px;color:rgba(255,255,255,.5)}
+  .hero-suggest{display:flex;gap:0;flex-wrap:wrap;justify-content:center;margin-top:22px;font-size:13.5px;color:var(--ink-2)}
   .hero-suggest button{background:none;border:none;color:inherit;font-family:var(--font);font-size:inherit;cursor:pointer;padding:6px 10px;transition:color .15s}
-  .hero-suggest button:hover{color:#fff}
-  .hero-suggest .sep{padding:6px 0;color:rgba(255,255,255,.25)}
+  .hero-suggest button:hover{color:var(--ink);text-decoration:underline}
+  .hero-suggest .sep{padding:6px 0;color:var(--ink-3)}
 
   /* search results */
   .results{max-width:680px;width:100%;margin-top:26px;position:relative;z-index:2;animation:home-fade .3s ease}
-  .results-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px 22px;text-align:left}
-  .results-card .rt{font-size:13px;color:#9fe2dd;margin:0 0 6px;font-weight:600}
-  .results-card .rd{font-size:15.5px;color:#f2f5f3;margin:0 0 14px}
+  .results-card{background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--mint-d) 20%,transparent);border-radius:20px;padding:20px 22px;text-align:left}
+  .results-card .rt{font-size:13px;color:var(--mint-d);margin:0 0 6px;font-weight:600}
+  .results-card .rd{font-size:15.5px;color:var(--ink);margin:0 0 14px}
   .results-list{display:flex;flex-direction:column;gap:8px}
   .rlink{display:block;background:#fff;color:var(--ink-2);border-radius:14px;padding:12px 16px;text-align:left;text-decoration:none}
   .rlink:hover{background:var(--mint-l)}
@@ -56,8 +55,8 @@
     padding:3px 9px;border-radius:100px;margin-bottom:6px;letter-spacing:.008em}
   .rlink .rtitle{font-size:14.5px;font-weight:700;color:var(--ink);margin:0 0 3px;letter-spacing:-.008em}
   .rlink .rsnippet{font-size:12.5px;color:var(--ink-2);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .results-empty{font-size:13.5px;color:#f2f5f3;margin:0}
-  .results-empty a{color:#9fe2dd;font-weight:700;text-decoration:underline}
+  .results-empty{font-size:13.5px;color:var(--ink);margin:0}
+  .results-empty a{color:var(--mint-d);font-weight:700;text-decoration:underline}
 
   /* sections */
   section:not(.roadmap-section):not(.hero){padding:104px 0}
@@ -94,6 +93,17 @@
   .class-card .price small{font-size:12.5px;font-weight:500;color:var(--ink-3);letter-spacing:0}
   .class-card .btn{width:100%;margin-top:auto}
   .class-card .btn-ghost{color:var(--ink);border-width:1px}
+  /* 모집중 카드 위 정사각 썸네일 (12.02 시안) — 관리자 썸네일이 있으면 사진, 없으면 민트 그라데이션 + 강의명 */
+  .class-card.has-thumb{padding:0;overflow:hidden}
+  .class-card.has-thumb .cc-body{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}
+  .cc-thumb{position:relative;aspect-ratio:1/1;overflow:hidden;background:linear-gradient(145deg,#2fb68c,#0e5c43);display:block;text-decoration:none}
+  .cc-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cc-thumb:not(.has-img)::before{content:"";position:absolute;width:78%;aspect-ratio:1;right:-22%;top:-18%;border-radius:50%;background:rgba(255,255,255,.1)}
+  .cc-thumb:not(.has-img)::after{content:"";position:absolute;width:52%;aspect-ratio:1;left:-14%;bottom:-20%;border-radius:50%;background:rgba(255,255,255,.08)}
+  .cc-thumb.on{background:linear-gradient(145deg,#1f9d77,#0a3b2c)}
+  @media(max-width:900px){.cc-thumb{aspect-ratio:4/3}}
+  .cc-thumb .ct-tag{position:absolute;left:18px;top:18px;z-index:1;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:rgba(255,255,255,.18);padding:5px 10px;border-radius:999px}
+  .cc-thumb .ct-name{position:absolute;left:18px;right:18px;bottom:18px;z-index:1;color:#fff;font-size:18px;line-height:1.35;font-weight:800;letter-spacing:-.02em;word-break:keep-all}
 
   /* 칩 (프로그램·강사 공용) */
   .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:26px}
