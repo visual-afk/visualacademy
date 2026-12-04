@@ -119,19 +119,19 @@ const SEC_LIST: Record<string, SectionSchema> = {
 
 const SEC_DET: Record<string, SectionSchema> = {
   crumb: { name: "상단 경로", sub: "맨 위 \"클래스 / 분류 / 제목\" 경로", fields: [{ k: "root", l: "첫 번째 경로 이름", t: "text" }] },
-  tabs: { name: "탭 이름", sub: "상세정보 · 구매평 · Q&A · 반품/교환", fields: [
+  tabs: { name: "탭 이름", sub: "상세정보 · 구매평 · 강의 문의 · 환불 규정 안내", fields: [
     { k: "info", l: "탭 ①", t: "text" }, { k: "reviews", l: "탭 ②", t: "text", hint: "뒤에 후기 개수가 자동으로 붙어요" }, { k: "qna", l: "탭 ③", t: "text", hint: "뒤에 질문 개수가 자동으로 붙어요" }, { k: "refund", l: "탭 ④", t: "text" }] },
   info: { name: "상세정보 탭", sub: "상세 이미지 · 이런 분께 · 강사 · 준비물 제목", fields: [
     { k: "ph", l: "상세 이미지가 아직 없을 때 보이는 문구", t: "text" },
-    { k: "need", l: "\"이런 분께\" 제목", t: "text" }, { k: "instructor", l: "강사 소개 제목", t: "text" }, { k: "prep", l: "준비물 안내 라벨", t: "text" },
+    { k: "need", l: "\"이런 분께\" 제목", t: "text" }, { k: "instructor", l: "강사 소개 제목", t: "text" },
     { note: `제목 아래의 내용(체크리스트·커리큘럼·강사·준비물)은 클래스마다 달라서 <a href="${ROUTES.adminNewClass}">클래스 등록</a>에서 입력해요.` }] },
   reviews: { name: "구매평 탭", sub: "제목 · 후기가 없을 때 문구", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "empty", l: "후기가 없을 때 문구", t: "text" }] },
-  qna: { name: "Q&A 탭", sub: "제목 · 질문이 없을 때 문구와 버튼", fields: [
+  qna: { name: "강의 문의 탭", sub: "제목 · 질문이 없을 때 문구와 버튼", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "empty", l: "질문이 없을 때 문구", t: "text" }, { k: "emptyBtn", l: "그때 보이는 버튼 문구", t: "text" }] },
-  refund: { name: "반품/교환 탭", sub: "제목", fields: [
+  refund: { name: "환불 규정 안내 탭", sub: "제목", fields: [
     { k: "title", l: "제목", t: "text" },
-    { note: "환불 규정 내용은 클래스마다 달라서 클래스 등록에서 입력해요." }] },
+    { note: "표 내용은 푸터의 \"환불 규정\" 창과 같아요. 메인 페이지 › 푸터에서 고치면 함께 바뀌어요." }] },
   buy: { name: "구매 박스 (오른쪽)", sub: "신청·문의 버튼 · 후기 인용 라벨", fields: [
     { k: "apply", l: "신청 버튼 (오프라인·정규 클래스)", t: "text" }, { k: "applyOnline", l: "신청 버튼 (온라인 강의)", t: "text" },
     { k: "ask", l: "문의 버튼", t: "text" }, { k: "quote", l: "후기 인용 라벨", t: "text" },
@@ -156,8 +156,9 @@ const SEC_ABOUT: Record<string, SectionSchema> = {
     { k: "img", l: "사진", t: "image", rec: [800, 600, "4:3 가로"] }] },
   facility: { name: "시설 안내", sub: "[아카데미 소개 탭] 시설 6곳", fields: [
     { k: "title", l: "섹션 제목", t: "text" },
-    { k: "list", l: "시설", t: "list", item: "시설", max: 12, f: [{ k: "img", l: "사진", t: "image", rec: [600, 600, "1:1 정사각"] }, { k: "b", l: "이름", t: "text" }, { k: "d", l: "설명", t: "text" }] }] },
-  ifbs: { name: "국제미용과학협회", sub: "[아카데미 소개 탭] 협회 소개 · 사진", fields: [
+    { k: "list", l: "시설", t: "list", item: "시설", max: 12, f: [{ k: "img", l: "사진", t: "image", rec: [600, 600, "1:1 정사각"] }, { k: "b", l: "이름", t: "text" }, { k: "d", l: "설명", t: "textarea", hint: "줄바꿈 가능" }] }] },
+  ifbs: { name: "국제미용과학협회", sub: "[아카데미 소개 탭] 협회 로고 · 소개 · 사진", fields: [
+    { k: "logo", l: "협회 로고", t: "image", rec: [600, 126, "가로형 로고 (투명 PNG)"], hint: "로고가 있으면 작은 제목·큰 제목 대신 로고가 보여요" },
     { k: "tag", l: "작은 제목", t: "text" }, { k: "title", l: "큰 제목", t: "textarea", hint: "줄바꿈 가능" },
     { k: "img", l: "사진", t: "image", rec: [800, 600, "4:3 가로"] },
     { k: "paras", l: "본문", t: "list", item: "문단", max: 6, f: [{ k: "p", l: "내용", t: "textarea", hint: PH }] }] },
@@ -182,8 +183,7 @@ const SEC_ABOUT: Record<string, SectionSchema> = {
     { k: "title", l: "장소 이름", t: "text" },
     { k: "mapImg", l: "약도 이미지 (선택)", t: "image", rec: [1200, 640, "15:8 가로"], hint: "비우면 안내 문구 자리표시" },
     { k: "mapNote", l: "약도가 없을 때 안내 문구", t: "text" },
-    { k: "addr", l: "주소", t: "text", hint: PH }, { k: "tel", l: "전화", t: "text" }, { k: "hours", l: "운영 시간", t: "text" },
-    { note: "카카오톡 채널 줄은 사이트 공통 정보에서 자동으로 들어와요." }] },
+    { k: "addr", l: "주소", t: "text", hint: PH }, { k: "tel", l: "전화", t: "text" }, { k: "hours", l: "운영 시간", t: "text", hint: "고정 시간이 없으면 '전화로 확인' 안내 문구" }] },
   partner: { name: "제휴 문의 탭", sub: "제목 · 안내 · 문의 유형 · 버튼", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "lead", l: "안내 문구", t: "textarea" },
     { k: "types", l: "문의 유형 선택지", t: "list", item: "유형", max: 8, f: [{ k: "t", l: "유형 이름", t: "text" }] }, { k: "btn", l: "버튼 문구", t: "text" }] },
@@ -209,44 +209,47 @@ const SEC_MY: Record<string, SectionSchema> = {
   profile: { name: "내 프로필 카드", sub: "등급 뱃지 · 수정 버튼", fields: [
     { k: "badge", l: "회원 등급 뱃지", t: "text", hint: "예: 정회원" }, { k: "edit", l: "정보 수정 버튼 글자", t: "text" },
     { note: "이름·이메일·연락처는 로그인한 회원 정보가 자동으로 들어와요." }] },
-  tabs: { name: "탭 이름 (4개)", sub: "신청 · 결제 · 온라인 수강 · 내 정보", fields: [
+  tabs: { name: "탭 이름 (5개)", sub: "수강 · 결제 · 온라인 수강 · 취소·환불 · 내 정보", fields: [
     { k: "list", l: "탭", t: "list", item: "탭", fixed: true, f: [{ k: "t", l: "탭 이름", t: "text" }] }] },
-  apply: { name: "신청 내역 탭", sub: "제목", fields: [{ k: "title", l: "제목", t: "text" },
+  apply: { name: "수강 내역 탭", sub: "제목", fields: [{ k: "title", l: "제목", t: "text" },
     { note: "신청한 클래스 카드(이름·일정·금액·상태)는 신청자 목록에서 자동으로 들어와요." }] },
   pay: { name: "결제 내역 탭", sub: "제목 · 표 머리글", fields: [{ k: "title", l: "제목", t: "text" },
     { k: "th", l: "표 머리글 (6칸)", t: "list", item: "칸", fixed: true, f: [{ k: "t", l: "머리글", t: "text" }] },
     { k: "receipt", l: "영수증 보기 링크 글자", t: "text" },
     { note: "결제 내용은 매출 관리에서 자동으로 들어와요." }] },
-  online: { name: "온라인 수강권한 탭", sub: "제목 · 버튼 · 수강기한 문구", fields: [{ k: "title", l: "제목", t: "text" },
+  online: { name: "온라인 수강 탭", sub: "제목 · 버튼 · 수강기한 문구", fields: [{ k: "title", l: "제목", t: "text" },
     { k: "btn1", l: "진행 중 강의 버튼", t: "text" }, { k: "btn2", l: "수강 완료 강의 버튼", t: "text" },
     { k: "exp1", l: "수강기한 앞 글자", t: "text" }, { k: "exp2", l: "수강기한 뒤 글자", t: "text", hint: "날짜 뒤에 붙는 말 (예: 까지)" }] },
-  info: { name: "내 정보 탭", sub: "입력칸 이름 · 버튼 · 탈퇴 안내", fields: [{ k: "title", l: "제목", t: "text" },
+  claim: { name: "취소·환불 탭", sub: "제목 · 안내 문구 · 신청 버튼", fields: [{ k: "title", l: "제목", t: "text" },
+    { k: "lead", l: "안내 문구", t: "textarea" }, { k: "btn", l: "신청 버튼 글자", t: "text" },
+    { note: "신청할 수 있는 수강 목록·사유 선택지·신청 상태는 회원 데이터로 자동으로 들어와요. 신청은 관리자가 승인해야 환불이 진행돼요." }] },
+  info: { name: "내 정보 탭", sub: "입력칸 이름 · 안내 · 탈퇴 안내", fields: [{ k: "title", l: "제목", t: "text" },
     { k: "l1", l: "1번 입력칸 이름", t: "text" }, { k: "l2", l: "2번 입력칸 이름", t: "text" }, { k: "l3", l: "3번 입력칸 이름", t: "text" },
-    { k: "l4", l: "비밀번호 입력칸 이름", t: "text" }, { k: "l5", l: "비밀번호 확인 입력칸 이름", t: "text" },
-    { k: "save", l: "저장 버튼 글자", t: "text" }, { k: "out", l: "탈퇴 링크 글자", t: "text" },
+    { k: "note", l: "정보 변경 안내 문구", t: "textarea", hint: "내 정보 저장 기능이 생기기 전까지 보이는 안내" }, { k: "out", l: "탈퇴 링크 글자", t: "text" },
     { k: "outMsg", l: "탈퇴 확인 팝업 문구", t: "textarea" }] },
 };
 
 const SEC_PAY: Record<string, SectionSchema> = {
-  flow: { name: "진행 단계 표시줄 (4단계)", sub: "상단에 보이는 ①②③④ 이름", fields: [
+  flow: { name: "진행 단계 표시줄 (3단계)", sub: "상단에 보이는 ①②③ 이름", fields: [
     { k: "list", l: "단계 이름", t: "list", item: "단계", fixed: true, f: [{ k: "t", l: "이름", t: "text" }] },
-    { note: "1단계(클래스 상세)는 클래스 상세 페이지 편집에서 고쳐요." }] },
-  form: { name: "2단계 · 신청 정보 입력", sub: "입력칸 · 확인 사항 · 요약 박스", fields: [
+    { note: "1단계(클래스 상세)는 클래스 상세 페이지 편집에서 고쳐요. 0원 클래스는 2단계 이름이 '무료 신청'으로 바뀌어요." }] },
+  form: { name: "2단계 · 신청·결제 (한 화면)", sub: "입력칸 · 확인 사항 · 요약 박스", fields: [
     { k: "title", l: "신청자 정보 제목", t: "text" },
     { k: "labels", l: "입력칸 이름 (4개)", t: "list", item: "칸", fixed: true, f: [{ k: "t", l: "이름", t: "text" }] },
     { k: "checkTitle", l: "확인 사항 제목", t: "text" },
-    { k: "checks", l: "동의 체크 문구 (모두 체크해야 다음으로)", t: "list", item: "문구", fixed: true, f: [{ k: "t", l: "문구", t: "text" }] },
-    { k: "totalLabel", l: "금액 라벨", t: "text" }, { k: "btn", l: "다음 버튼 글자", t: "text" },
-    { note: "클래스 이름·일정·금액은 선택한 클래스 정보가 자동으로 들어와요. 첫 번째 체크(선수 과정)는 선수 과정이 있는 클래스에서만 보여요." }] },
-  method: { name: "3단계 · 결제 수단", sub: "수단 이름 · 버튼 · 결제 대기 문구", fields: [
-    { k: "title", l: "제목", t: "text" },
+    { k: "checks", l: "동의 체크 문구 (모두 체크해야 결제 수단이 열려요)", t: "list", item: "문구", fixed: true, f: [{ k: "t", l: "문구", t: "text" }] },
+    { k: "totalLabel", l: "금액 라벨", t: "text" }, { k: "btn", l: "결제 수단 여는 버튼 글자", t: "text" }, { k: "freeBtn", l: "0원 클래스 버튼 글자", t: "text" },
+    { note: "클래스 이름·일정·금액은 선택한 클래스 정보가 자동으로 들어와요. 첫 번째 체크(선수 과정)는 선수 과정이 있는 클래스에서만 보여요. 가격 옵션이 하나뿐이면 자동으로 골라지고, 여러 개인 클래스만 요약 박스에 고르는 칸이 보여요." }] },
+  method: { name: "2단계 · 결제 수단 패널", sub: "수단 이름 · 결제 버튼 · 결제 대기 문구", fields: [
+    { k: "title", l: "패널 제목", t: "text" },
     { k: "list", l: "결제 수단 (4개)", t: "list", item: "수단", fixed: true, f: [{ k: "t", l: "수단 이름", t: "text" }, { k: "s", l: "작은 설명", t: "text" }] },
-    { k: "totalLabel", l: "금액 라벨", t: "text" }, { k: "btnSuffix", l: "결제 버튼 뒤 글자", t: "text", hint: "앞에 금액이 붙어요 (예: 500,000원 결제하기)" },
-    { k: "wait", l: "결제 확인 중 제목", t: "text" }, { k: "waitSub", l: "결제 확인 중 설명", t: "text" }] },
+    { k: "btnSuffix", l: "결제 버튼 뒤 글자", t: "text", hint: "앞에 금액이 붙어요 (예: 500,000원 결제하기)" },
+    { k: "wait", l: "결제 확인 중 제목", t: "text" }, { k: "waitSub", l: "결제 확인 중 설명", t: "text" },
+    { note: "실제 결제 수단 칸은 토스페이먼츠 결제위젯이 그려요. 여기 목록은 미리보기용이에요." }] },
   fail: { name: "결제 실패 화면", sub: "제목 · 안내 · 버튼", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "text", hint: "실제 실패 사유(한도 초과 등)가 자동으로 들어가요" },
     { k: "box", l: "안내 박스", t: "textarea" }, { k: "btn1", l: "첫 번째 버튼", t: "text" }, { k: "btn2", l: "두 번째 버튼", t: "text" }, { k: "note", l: "하단 문의 안내", t: "text" }] },
-  done: { name: "4단계 · 신청 완료", sub: "완료 제목 · 안내 목록 · 버튼", fields: [
+  done: { name: "3단계 · 신청 완료", sub: "완료 제목 · 안내 목록 · 버튼", fields: [
     { k: "ok", l: "결제 완료 제목", t: "text" }, { k: "pending", l: "입금 대기 제목 (가상계좌)", t: "text" }, { k: "pendingBox", l: "입금 대기 박스 문구", t: "text" },
     { k: "guideTitle", l: "안내 박스 제목", t: "text" },
     { k: "offline", l: "오프라인 클래스 안내", t: "textarea", hint: "한 줄에 하나" },

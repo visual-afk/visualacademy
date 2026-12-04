@@ -14,9 +14,29 @@
   .course-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:12px;cursor:pointer;font:inherit;color:var(--ink)}
   .course-list button:hover{background:var(--surface)}
   .course-list button.on{background:var(--mint-l)}
+  .course-list button.locked,.course-list button:disabled{cursor:not-allowed;opacity:.5}
+  .course-list button:disabled:hover{background:none}
+  .course-notice{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    margin:14px 0 0;padding:14px 16px;border-radius:14px;background:var(--mint-l)}
+  .course-notice p{margin:0;font-size:13px;font-weight:600;color:var(--ink)}
   .cl-no{width:24px;flex-shrink:0;font-size:12px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
   .cl-title{flex:1;min-width:0;font-size:13.5px;font-weight:600}
   .cl-meta{font-size:11.5px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
   .course-empty,.course-blocked p{font-size:14px;color:var(--ink-2)}
   .course-blocked{padding-top:80px;padding-bottom:120px;text-align:center}
+
+  .ws-panel{margin:22px 0 0;padding:22px;border:1px solid var(--line);border-radius:18px}
+  .ws-head h2{font-size:17px;margin:0 0 4px}
+  .ws-head p,.ws-sub{font-size:13px;color:var(--ink-2);margin:0 0 14px;line-height:1.6}
+  .ws-wait{font-size:13.5px;color:var(--ink-2);margin:0;padding:14px 16px;border-radius:12px;background:var(--surface)}
+  .ws-email label{display:block;font-size:13px;font-weight:700;margin:0 0 4px}
+  .ws-email-row{display:flex;gap:8px;flex-wrap:wrap}
+  .ws-email-row input{flex:1;min-width:200px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:14px}
+  .ws-error{font-size:13px;color:var(--red-d);margin:10px 0 0}
+  .ws-status{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:12px 14px;border-radius:12px;background:var(--surface);margin:0 0 14px}
+  .ws-status p{margin:0;font-size:13px;color:var(--ink-2)}
+  .ws-actions{display:flex;gap:14px}
+  .link-btn{border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);cursor:pointer;text-decoration:underline}
+  .ws-frame{display:block;width:100%;border:0;border-radius:12px;min-height:720px}
 }

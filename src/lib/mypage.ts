@@ -13,8 +13,8 @@ const PAY_STATUS: Record<string, MyPaymentStatus> = { 결제완료: "결제완�
 const dot = (iso: string) => iso.slice(0, 10).replace(/-/g, ".");
 
 type Row = {
-  id: string; status: string; amount: number; created_at: string;
-  classes: { slug: string; name: string; cat: string; date: string | null; time: string | null; place: string | null; type: string; tax_type: TaxType; draft: boolean };
+  id: string; status: string; amount: number; created_at: string; cancel_request: { reason?: string; requestedAt?: string } | null;
+  classes: { id: number; slug: string; name: string; cat: string; date: string | null; time: string | null; place: string | null; type: string; tax_type: TaxType; draft: boolean };
   payments: { method: string | null; status: string; amount: number; paid_at: string | null; created_at: string; raw: { receipt?: { url?: string } } | null }[];
 };
 
@@ -22,7 +22,7 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
   const db = getAdminSupabase();
   const { data: rows } = await db
     .from("orders")
-    .select("id, status, amount, created_at, classes(slug, name, cat, date, time, place, type, tax_type, draft), payments(method, status, amount, paid_at, created_at, raw)")
+    .select("id, status, amount, created_at, cancel_request, classes(id, slug, name, cat, date, time, place, type, tax_type, draft), payments(method, status, amount, paid_at, created_at, raw)")
     .eq("profile_id", profileId)
     .not("status", "in", "(결제대기,승인중)") // 결제를 끝내지 않은 주문은 보여주지 않는다
     .order("created_at", { ascending: false });
@@ -45,6 +45,11 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
       status,
       price: o.amount,
       thumb: "",
+      online: c.type === "online",
+      date: c.date ?? undefined,
+      classId: c.id,
+      refunded: o.payments.some((p) => p.status === "환불완료" || p.status === "부분환불"),
+      cancelRequest: o.cancel_request?.requestedAt ? { reason: o.cancel_request.reason ?? "", requestedAt: o.cancel_request.requestedAt } : undefined,
     };
   });
 
@@ -73,6 +78,7 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
     meta: `${e.classes.months ?? ""}개월 수강권`,
     pct: e.progress,
     expiry: e.expires_at ? dot(e.expires_at) : "-",
+    expiresAt: e.expires_at ? e.expires_at.slice(0, 10) : undefined,
     thumb: "",
     done: e.progress >= 100,
   }));

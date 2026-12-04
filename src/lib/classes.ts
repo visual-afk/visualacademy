@@ -5,8 +5,8 @@
 import type { AcademyClass, ClassDetail, Instructor } from "./types";
 
 const REFUND_POLICY: Record<string, string[]> = {
-  online: ["첫 강의 시청 전: 전액 환불", "첫 강의 시청 후: 환불 제한 (관련 법령에 따름)"],
-  offline: ["개강 7일 전까지 전액 환불", "개강 3일 전까지 50% 환불", "개강 3일 전 이후 환불 불가 (관련 법령에 따름)"],
+  online: ["시청 시작 전: 100% 환불", "시청을 시작한 뒤에는 환불 불가"],
+  offline: ["개강 7일 전까지 100% 환불", "개강 6~4일 전 90% 환불", "개강 3~1일 전 50% 환불", "개강 당일부터 환불 불가"],
 };
 
 export function refundPolicy(c: AcademyClass): string[] {

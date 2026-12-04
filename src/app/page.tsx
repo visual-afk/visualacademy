@@ -6,7 +6,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
 import { getMainContent, type MainContent } from "@/data/siteContent";
 import { getClasses } from "@/lib/api";
-import { dday, ddayLabel, shortDate } from "@/lib/format";
+import { dday, priceLabel, shortDate } from "@/lib/format";
 import { optionLine } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
@@ -25,12 +25,6 @@ const PROG_ICONS = [
  * 모집중 카드의 일정·정원·수강료는 클래스 데이터에서 자동으로 만든다.
  */
 
-const STEP_LAYOUT = [
-  { labelPos: "top" },
-  { labelPos: "top" },
-  { labelPos: "bottom" },
-  { labelPos: "bottom" },
-] as const;
 /** 히어로 배경 물결 — a(원래 모양) ↔ b(일렁인 모양). 두 경로는 명령 구성이 같아야 부드럽게 변형된다.
  *  b는 가운데 이음점 양쪽 제어점을 한 직선 위에 두어 꺾이지 않게 했다 */
 const HERO_WAVES = [
@@ -39,19 +33,16 @@ const HERO_WAVES = [
   { a: "M-40,380 C300,300 560,460 820,360 C1020,290 1180,380 1260,340", b: "M-40,350 C300,410 560,420 820,390 C1020,367 1180,320 1260,370", dur: "9s", opacity: 0.2 },
 ];
 
-const LEVEL_SLUGS = ["level-1", "level-2", "level-3", "level-4"];
-
 const lines = (s: string) => s.split("\n").flatMap((l, i) => (i ? [<br key={i} />, l] : [l]));
 const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 function roadmapColumns(c: MainContent["roadmap"]): RoadmapColumn[] {
   return c.steps.map((s, i) => ({
-    ...STEP_LAYOUT[i],
     title: `Step 0${i + 1}`,
     name: s.name,
     img: s.img || undefined,
     desc: lines(s.desc),
-    card: { stepLabel: `Step 0${i + 1}`, name: s.cls, meta: s.meta, chips: split(s.chips), cta: "신청하기", href: ROUTES.classDetail(LEVEL_SLUGS[i]) },
+    card: { stepLabel: `Step 0${i + 1}`, name: s.cls, meta: s.meta, chips: split(s.chips), cta: "신청하기", href: ROUTES.classList("정석") },
   }));
 }
 
@@ -67,51 +58,59 @@ function pickRecruit(all: AcademyClass[], rule: string, count: number) {
   return rows.slice(0, count);
 }
 
-/** 모집중 카드 — 상단(배지·D-day) · 일정/장소 · 모집 현황 바 · 가격. 모든 값은 클래스 데이터에서 계산 */
+/** 모집중 카드 (12.02 시안) — 위 정사각 썸네일 · 배지·개강일 · 일정/시간 · 수강료 · '클래스 보기'(상세로). 값은 모두 클래스 데이터에서 */
 function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; hot: boolean }) {
   const online = c.type === "online";
   const wait = c.type === "waitlist";
   const badge = online ? "상시 수강" : wait ? "개설 대기" : c.status;
   const applied = c.applied ?? 0;
+  const href = ROUTES.classDetail(c.slug);
+  /* (11.17) 확정된 정보만 — 정원·잔여석 바와 장소 줄은 빼고 일정·시간(또는 구성)만 보여준다 */
   const info: [string, string][] = online
-    ? [["구성", `영상 강의 · 수강 기간 ${c.months}개월`], ["시작", "결제 후 바로 시작 가능"]]
+    ? [["구성", c.months ? `영상 강의 · 수강 기간 ${c.months}개월` : "영상 강의"]]
     : wait
       ? [["일정", "인원이 차면 일정 안내"], ["구성", `${CATEGORY_LABELS[c.cat] ?? c.cat} · ${c.weeks ? `${c.weeks}주 과정` : "1일 과정"}`]]
       : [
           ["일정", c.date ? `${shortDate(c.date)} 개강${c.weeks ? ` · 총 ${c.weeks}주` : ""}` : (optionLine(c) ?? "신청 후 안내")],
-          ["장소", c.day ? `${c.place} · ${c.day}요일${c.weeks ? "반" : ""}` : (c.place ?? "장소 미정")],
+          ...(c.time ? [["시간", c.time] as [string, string]] : []),
         ];
-  const seat = online || (!wait && c.capacity == null)
-    ? { label: "모집 현황", value: <>인원 제한 없음</>, pct: 100, dim: true }
-    : wait
-      ? { label: "개설 기준", value: <><b>{applied}명</b> / 개설 기준 {c.goal ?? applied}명</>, pct: c.goal ? Math.min(100, (applied / c.goal) * 100) : 0, dim: false }
-      : { label: "모집 현황", value: <><b>잔여 {Math.max(0, (c.capacity ?? 0) - applied)}석</b> / {c.capacity}석</>, pct: c.capacity ? Math.min(100, (applied / c.capacity) * 100) : 0, dim: false };
+  const thumb = c.images?.thumb;
   return (
-    <div className={`class-card${hot ? " hot" : ""}`}>
-      <div className="cc-top">
-        <span className={`badge ${online || wait ? "badge-line" : badgeClass(c.status)}`}>{badge}</span>
-        {online ? (
-          <span className="dday mute">온라인</span>
-        ) : wait ? (
-          <span className="dday mute">{applied}명 대기 중</span>
+    <div className={`class-card has-thumb${hot ? " hot" : ""}`}>
+      <Link className={`cc-thumb${online ? " on" : ""}${thumb ? " has-img" : ""}`} href={href} aria-label={`${c.name} 클래스 보기`}>
+        {thumb ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={thumb} alt="" />
         ) : (
-          <span className="dday">{c.date ? `개강 ${ddayLabel(c.date)}` : "모집중"}</span>
+          <>
+            <span className="ct-tag">VISUAL ACADEMY</span>
+            <span className="ct-name">{c.name.split(/s*:s*/)[0]}</span>
+          </>
         )}
+      </Link>
+      <div className="cc-body">
+        <div className="cc-top">
+          <span className={`badge ${online || wait ? "badge-line" : badgeClass(c.status)}`}>{badge}</span>
+          {online ? (
+            <span className="dday mute">온라인</span>
+          ) : wait ? (
+            <span className="dday mute">{applied}명 대기 중</span>
+          ) : (
+            <span className="dday">{c.date ? `${shortDate(c.date)} 개강` : "모집중"}</span>
+          )}
+        </div>
+        <h3><Link href={href}>{c.name}</Link></h3>
+        <ul className="cc-info">
+          {info.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
+        </ul>
+        {c.price !== null && (
+          <p className="price">
+            {priceLabel(c)}
+            {c.price > 0 && c.taxType === "exempt" && <small>면세</small>}
+          </p>
+        )}
+        <Link className={`btn ${online || wait ? "btn-ghost" : "btn-mint"}`} href={href}>{wait ? "개설 알림 신청" : "클래스 보기"}</Link>
       </div>
-      <h3><Link href={ROUTES.classDetail(c.slug)}>{c.name}</Link></h3>
-      <ul className="cc-info">
-        {info.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
-      </ul>
-      <div className="seat">
-        <div className="seat-top"><span>{seat.label}</span><span>{seat.value}</span></div>
-        <div className="seat-bar"><i style={{ width: `${seat.pct}%`, opacity: seat.dim ? 0.35 : undefined }} /></div>
-      </div>
-      {/* 가격은 목록에서 빼고 상세·신청 화면에서만 보여준다 */}
-      {wait ? (
-        <Link className="btn btn-ghost" href={ROUTES.classDetail(c.slug)}>개설 알림 신청</Link>
-      ) : (
-        <Link className={`btn ${online ? "btn-ghost" : "btn-mint"}`} href={ROUTES.checkout(c.slug)}>{online ? "바로 수강 신청" : "신청하기"}</Link>
-      )}
     </div>
   );
 }
@@ -134,7 +133,7 @@ export default async function HomePage() {
         <svg className="hero-strands" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden>
           {/* 물결 모션: 곡선 모양이 두 형태 사이를 천천히 오가며 일렁인다 (선마다 속도를 달리해 엇갈리게) */}
           {HERO_WAVES.map((w, i) => (
-            <path key={i} className={`hero-wave hero-wave-${i + 1}`} d={w.a} stroke="#5fd0ca" strokeWidth="1" fill="none" opacity={w.opacity}>
+            <path key={i} className={`hero-wave hero-wave-${i + 1}`} d={w.a} stroke="#4fc79d" strokeWidth="1" fill="none" opacity={w.opacity}>
               <animate
                 attributeName="d"
                 values={`${w.a};${w.b};${w.a}`}
