@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ROADMAP_LINE_END, ROADMAP_LINE_START, roadmapDotY } from "./roadmapGeometry";
 
 /*
  * 성장 로드맵 — 4단 상향 직선 그래프 (메인·클래스 목록 공용 컴포넌트)
+ * 단계 글씨는 모두 그래프 위쪽, 단계 사진은 글씨 아래 같은 높이에 나온다(12.02 시안).
  * 경력 탭을 고르면 추천 단계가 바뀌고, 컬럼에 hover/클릭하면 해당 단계의 카드가 아래에 나타난다.
  * 모바일에서는 선택된 단계의 카드만 보이며, 첫 진입 시 추천 단계가 자동 선택된다.
  */
@@ -21,7 +23,6 @@ export interface RoadmapCard {
 }
 
 export interface RoadmapColumn {
-  labelPos: "top" | "bottom";
   title: string;
   name: string;
   desc?: React.ReactNode;
@@ -32,9 +33,9 @@ export interface RoadmapColumn {
 }
 
 /** 상향 직선: 왼쪽 아래(0%, LINE_START%) → 오른쪽 위(100%, LINE_END%). 각 단계 점은 이 선 위 25% 간격 */
-const LINE_START = 81;
-const LINE_END = 7;
-const dotY = (i: number) => LINE_START + ((LINE_END - LINE_START) * i) / 4;
+const LINE_START = ROADMAP_LINE_START;
+const LINE_END = ROADMAP_LINE_END;
+const dotY = roadmapDotY;
 
 const EXP_TABS =["1년 미만", "1~3년", "3년 이상"];
 /** 경력 탭 → 추천 단계 (0-based) */
@@ -116,7 +117,7 @@ export default function GrowthRoadmap({
                 )}
                 <p className="rtag">추천</p>
                 <div className="rdot" />
-                <div className={`rlabel rlabel-${col.labelPos}`}>
+                <div className="rlabel rlabel-top">
                   <p className="rl-step">{col.title}</p>
                   <p className="rl-name">{col.name}</p>
                   {col.desc && <p className="rl-desc">{col.desc}</p>}
