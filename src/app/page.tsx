@@ -152,7 +152,11 @@ export default async function HomePage() {
         <div className="hero-inner">
           <p className="hero-eyebrow">{C.hero.eyebrow}</p>
           <h1>{C.hero.title}</h1>
-          <HeroSearch placeholder={C.hero.placeholder} suggestions={C.hero.suggest.map((s) => s.t)} />
+          <HeroSearch
+            placeholder={C.hero.placeholder}
+            suggestions={C.hero.suggest.map((s) => s.t)}
+            classes={classes.map((c) => ({ slug: c.slug, name: c.name, summary: c.summary }))}
+          />
         </div>
       </section>
     ),

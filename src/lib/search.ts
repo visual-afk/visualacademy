@@ -1,4 +1,14 @@
 import { intentMap, searchIndex, stopWords, synonyms, type SearchItem } from "@/data/searchIndex";
+import { RULE_CLASSES } from "@/data/searchRules";
+import { ROUTES } from "@/data/site";
+import { matchRules } from "@/lib/searchRules";
+
+/** 히어로 검색에 넘기는 실제 클래스 정보 (DB) — 이름·소개를 최신으로 보여주고, 숨김 클래스는 뺀다 */
+export interface SearchClassInfo {
+  slug: string;
+  name: string;
+  summary: string;
+}
 
 export interface SearchResult {
   kind: "intent" | "compare" | "results" | "empty";
@@ -65,9 +75,47 @@ function searchContent(q: string): SearchItem[] {
     .slice(0, 6);
 }
 
-export function runSearch(raw: string): SearchResult | null {
+/** 가지치기 규칙(src/data/searchRules.ts)에 걸리면 그 수업들로 답한다 */
+function searchRules(q: string, classes?: SearchClassInfo[]): SearchResult | null {
+  const m = matchRules(q);
+  if (!m) return null;
+  const items = m.classes
+    .map((key): SearchItem | null => {
+      const { slug, title } = RULE_CLASSES[key];
+      const live = classes?.find((c) => c.slug === slug);
+      if (classes?.length && !live) return null; // DB 에서 숨김·삭제된 수업
+      return {
+        type: "클래스",
+        title: live?.name ?? title,
+        snippet: live?.summary ?? "",
+        tags: [],
+        href: ROUTES.classDetail(slug),
+      };
+    })
+    .filter((x): x is SearchItem => Boolean(x));
+  if (!items.length) return null;
+  const words = m.words.slice(0, 3).map((w) => `'${w}'`).join(", ");
+  return {
+    kind: "results",
+    tag: `추천 수업 ${items.length}개`,
+    text: m.fromKeyboard
+      ? `한/영 키를 바꿔서 ${words}(으)로 찾았어요. 관련 수업이에요.`
+      : `${words} 관련 수업이에요.`,
+    items,
+  };
+}
+
+export function runSearch(raw: string, classes?: SearchClassInfo[]): SearchResult | null {
   const q = raw.trim();
   if (!q) return null;
+
+  // 레벨 비교 질문("레벨2 vs 3")이 먼저, 그다음 가지치기 규칙
+  const cmp = detectCompare(q);
+  if (cmp && cmp.length === 2) {
+    return { kind: "compare", tag: "레벨 비교", text: "두 레벨의 대상·일정·수강료를 나란히 비교해보세요.", items: cmp };
+  }
+  const rule = searchRules(q, classes);
+  if (rule) return rule;
 
   const intent = intentMap[q];
   if (intent) {
@@ -77,10 +125,6 @@ export function runSearch(raw: string): SearchResult | null {
       text: intent.text,
       items: intent.titles.map(findByTitle).filter((x): x is SearchItem => Boolean(x)),
     };
-  }
-  const cmp = detectCompare(q);
-  if (cmp && cmp.length === 2) {
-    return { kind: "compare", tag: "레벨 비교", text: "두 레벨의 대상·일정·수강료를 나란히 비교해보세요.", items: cmp };
   }
   const results = searchContent(q);
   if (results.length) {
