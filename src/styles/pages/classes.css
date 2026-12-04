@@ -37,7 +37,8 @@
   .roadmap-section .section-head p{font-size:14px;line-height:1.55}
   .roadmap-section .exp-tabs{margin:24px 0 64px}
   .roadmap-section .etab{padding:9px 18px;font-size:13.5px;letter-spacing:.005em}
-  .roadmap-section .rgraph{height:460px}
+  /* 단계 글씨가 모두 위에 있어 레벨 4의 연결 강의 칩(최대 3줄)이 선 끝과 겹치지 않도록 높게 */
+  .roadmap-section .rgraph{height:540px}
   .roadmap-section .rl-step{font-size:22px;margin:0 0 3px}
   .roadmap-section .rl-name{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
   .roadmap-section .rcards{margin-top:4px}

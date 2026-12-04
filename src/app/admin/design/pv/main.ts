@@ -3,6 +3,7 @@
  * 메인 페이지 미리보기 — src/app/page.tsx · HeroSearch · GrowthRoadmap · InstructorSlider · SiteHeader/SiteFooter · RefundPopup 마크업 그대로.
  * 모집중 카드는 src/data/classes.ts 목업 + 같은 노출 규칙(pickRecruit)으로 만든다.
  */
+import { ROADMAP_LINE_END, ROADMAP_LINE_START, roadmapDotY } from "@/components/site/roadmapGeometry";
 import { classes } from "@/data/classes";
 import { dday, ddayLabel, priceLabel, shortDate } from "@/lib/format";
 import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
@@ -19,9 +20,8 @@ const HERO_WAVES = [
   { a: "M-60,620 C240,720 460,540 760,660 C1000,750 1180,600 1280,680", o: 0.28 },
   { a: "M-40,380 C300,300 560,460 820,360 C1020,290 1180,380 1260,340", o: 0.2 },
 ];
-const LABEL_POS = ["top", "top", "bottom", "bottom"];
-const LINE_START = 81, LINE_END = 7;
-const dotY = (i: number) => LINE_START + ((LINE_END - LINE_START) * i) / 4;
+const LINE_START = ROADMAP_LINE_START, LINE_END = ROADMAP_LINE_END;
+const dotY = roadmapDotY;
 
 type Row = AcademyClass & { status: ClassStatus };
 
@@ -66,7 +66,7 @@ function roadmap(d: any) {
     <svg class="rgraph-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="rgraph-line" d="M0,${LINE_START} L1000,${LINE_END}" fill="none" stroke="#c7ccc7" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
     <div class="rdot-end" style="left:100%;top:${LINE_END}%"></div>${[0, 25, 50, 75].map((l) => `<div class="rdivider" style="left:${l}%"></div>`).join("")}<div class="rdivider end"></div>
     ${steps.map((s, i) => `<div class="rcol${i === active ? " active recommended" : ""}" data-step="${i}" style="--y:${dotY(i)}%"><div class="rcol-divider"></div><div class="rcol-glow"></div>${img(s.img, "", "rcol-img")}
-      <p class="rtag">추천</p><div class="rdot"></div><div class="rlabel rlabel-${LABEL_POS[i] ?? "top"}"><p class="rl-step">Step 0${i + 1}</p><p class="rl-name">${esc(s.name)}</p>${s.desc ? `<p class="rl-desc">${nl(s.desc)}</p>` : ""}</div></div>`).join("")}
+      <p class="rtag">추천</p><div class="rdot"></div><div class="rlabel rlabel-top"><p class="rl-step">Step 0${i + 1}</p><p class="rl-name">${esc(s.name)}</p>${s.desc ? `<p class="rl-desc">${nl(s.desc)}</p>` : ""}</div></div>`).join("")}
   </div><div class="rcards">${steps.map((s, i) => `<div class="rcard-slot${i === active ? " show" : ""}"><div class="rcard${i === active ? " show" : ""}">${img(s.img, "", "rc-img")}
       <p class="rc-step">Step 0${i + 1}</p><p class="rc-name">${esc(s.cls)}</p><p class="rc-meta">${esc(s.meta)}</p>
       <div class="rc-extra">${sp(s.chips).map((c) => `<span class="rchip">${esc(c)}</span>`).join("")}</div><a class="rc-cta">신청하기</a></div></div>`).join("")}</div>

@@ -25,12 +25,6 @@ const PROG_ICONS = [
  * 모집중 카드의 일정·정원·수강료는 클래스 데이터에서 자동으로 만든다.
  */
 
-const STEP_LAYOUT = [
-  { labelPos: "top" },
-  { labelPos: "top" },
-  { labelPos: "bottom" },
-  { labelPos: "bottom" },
-] as const;
 /** 히어로 배경 물결 — a(원래 모양) ↔ b(일렁인 모양). 두 경로는 명령 구성이 같아야 부드럽게 변형된다.
  *  b는 가운데 이음점 양쪽 제어점을 한 직선 위에 두어 꺾이지 않게 했다 */
 const HERO_WAVES = [
@@ -46,7 +40,6 @@ const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 function roadmapColumns(c: MainContent["roadmap"]): RoadmapColumn[] {
   return c.steps.map((s, i) => ({
-    ...STEP_LAYOUT[i],
     title: `Step 0${i + 1}`,
     name: s.name,
     img: s.img || undefined,

@@ -18,7 +18,7 @@
   .roadmap{position:relative}
   .roadmap-inner{max-width:980px;margin:0 auto}
 
-  .rgraph{position:relative;height:440px}
+  .rgraph{position:relative;height:480px}
   .rgraph-svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
   .rgraph-line{filter:drop-shadow(0 2px 6px rgba(20,22,26,.06))}
   .rdot-end{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--line-strong);
@@ -37,14 +37,10 @@
   .rcol:hover .rcol-divider,.rcol.active .rcol-divider{background:var(--mint-grad);width:3px;
     box-shadow:0 0 20px rgba(10,166,161,.25)}
 
-  .rcol-img{position:absolute;left:22px;width:134px;height:180px;object-fit:cover;object-position:center 20%;
+  /* 단계 사진: 글씨(위쪽) 바로 아래, 네 단계 모두 같은 높이 (12.02 시안) */
+  .rcol-img{position:absolute;top:190px;left:22px;width:134px;height:180px;object-fit:cover;object-position:center 20%;
     border-radius:18px;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .3s ease,transform .3s ease;
     box-shadow:0 14px 30px -14px rgba(8,112,108,.45);border:1px solid rgba(10,166,161,.25);z-index:2;pointer-events:none}
-  .rcol[data-step="0"] .rcol-img{top:158px}
-  /* 직선 위 점 높이(81·62.5·44·25.5%)에 맞춘 위치 — 점과의 간격은 곡선일 때와 같게 유지 */
-  .rcol[data-step="1"] .rcol-img{top:110px}
-  .rcol[data-step="2"] .rcol-img{top:115px}
-  .rcol[data-step="3"] .rcol-img{top:129px}
   .rcol:hover .rcol-img,.rcol.active .rcol-img{opacity:1;transform:translateY(0) scale(1)}
   @media(max-width:900px){.rcol-img{display:none}}
   .rcol-glow{position:absolute;inset:0;opacity:0;transition:opacity .3s;pointer-events:none;
@@ -61,7 +57,6 @@
 
   .rlabel{position:absolute;left:0;width:calc(100% - 28px);padding-left:22px;box-sizing:border-box;z-index:2}
   .rlabel-top{top:0}
-  .rlabel-bottom{bottom:0}
   .rl-step{font-size:23px;line-height:1.3;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin:0 0 8px}
   .rl-name{font-size:15.5px;font-weight:700;color:var(--ink);margin:0 0 10px;word-break:keep-all}
   .rl-desc{font-size:13px;line-height:1.6;color:var(--ink-2);margin:0}
@@ -122,7 +117,6 @@
     /* 첫 단계의 '추천' 표시가 화면 왼쪽 끝에서 잘리지 않도록 점 오른쪽으로 */
     .rcol[data-step="0"] .rtag{transform:none;left:2px}
     .rlabel-top{top:6px}
-    .rlabel-bottom{bottom:6px}
     .rcards{margin-top:14px}
   }
 }

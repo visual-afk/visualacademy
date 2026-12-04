@@ -247,7 +247,6 @@ export default function ClassList({ classes }: { classes: AcademyClass[] }) {
       .filter(Boolean)
       .join(" · ");
     return {
-      labelPos: i < 2 ? "top" : "bottom",
       title: STEP_NAMES[i],
       name: `레벨 ${oc.level}`,
       status: { text: statusText, cls: statusCls },

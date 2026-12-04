@@ -4,6 +4,7 @@
  * src/app/classes/ClassList.tsx · [slug]/ClassDetailView.tsx · components/site/ClassThumb.tsx · GrowthRoadmap.tsx 와
  * 같은 마크업·클래스 이름을 쓴다 (상태는 첫 탭·추천 단계 등 기본값으로 고정). 클래스 카드는 목업 데이터(src/data/classes.ts).
  */
+import { ROADMAP_LINE_END, ROADMAP_LINE_START, roadmapDotY } from "@/components/site/roadmapGeometry";
 import { classes } from "@/data/classes";
 import { getClassDetail, refundPolicy } from "@/lib/classes";
 import { dayLabel, ddayLabel, fullDate, priceLabel } from "@/lib/format";
@@ -62,8 +63,8 @@ function rowCard(c: Row) {
 }
 
 /* ── GrowthRoadmap (목록용: 상태 배지·연결 강의 칩, 추천 = 1단계) ── */
-const LINE_START = 81, LINE_END = 7;
-const dotY = (i: number) => LINE_START + ((LINE_END - LINE_START) * i) / 4;
+const LINE_START = ROADMAP_LINE_START, LINE_END = ROADMAP_LINE_END;
+const dotY = roadmapDotY;
 function roadmap(d: any) {
   const steps: any[] = d.steps || [];
   const cols = steps.map((s, i) => {
@@ -73,7 +74,7 @@ function roadmap(d: any) {
     const chips = sp(s.chips);
     return `<div class="rcol${i === 0 ? " active recommended" : ""}" data-step="${i}" style="--y:${dotY(i)}%"><div class="rcol-divider"></div><div class="rcol-glow"></div>
       <p class="rtag">추천</p><div class="rdot"></div>
-      <div class="rlabel rlabel-${i < 2 ? "top" : "bottom"}"><p class="rl-step">${esc(s.label)}</p><p class="rl-name">${esc(s.name)}</p>
+      <div class="rlabel rlabel-top"><p class="rl-step">${esc(s.label)}</p><p class="rl-name">${esc(s.name)}</p>
         ${st ? `<span class="rstatus ${stCls}">${esc(st)}</span>` : ""}
         ${chips.length ? `<div class="rextra">${chips.map((c) => `<span class="rextra-chip s${i + 1}">${esc(c)}</span>`).join("")}</div>` : ""}</div></div>`;
   }).join("");
