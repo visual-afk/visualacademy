@@ -72,9 +72,29 @@ export default async function CheckoutSuccess({ searchParams }: PageProps<"/chec
   const waiting = r.status === "입금대기";
   const isOnline = c?.type === "online";
   const notes = c ? (getClassDetail(c).doneNotes ?? []) : [];
+  /* 진행 단계 표시줄 — 3단계 중 '완료' (12.04 시안) */
+  const flowLabels = ["클래스 상세", free ? "무료 신청" : "신청·결제", "완료"];
+  const flow = (
+    <div className="flowbar">
+      <div className="wrap">
+        <div className="flow">
+          {flowLabels.map((l, i) => (
+            <span key={l} style={{ display: "contents" }}>
+              <div className={`flow-step ${i < 2 ? "done" : "current"}`}>
+                <div className="fnum">{i < 2 ? "✓" : i + 1}</div>
+                <div className="flabel">{l}</div>
+              </div>
+              {i < flowLabels.length - 1 && <div className="flow-line done" />}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className="site pg-checkout">
       {topbar}
+      {flow}
       <div className="done-wrap">
         <div className="result-icon ok">✓</div>
         <h2>{waiting ? "신청이 접수됐어요" : "신청이 완료됐어요"}</h2>

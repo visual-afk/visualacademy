@@ -55,6 +55,12 @@
     border-radius:15px;padding:12px 14px;font-size:14.5px;font-family:var(--font);color:var(--ink)}
   .field input:focus{outline:2px solid var(--mint-l);border-color:var(--mint)}
   .field .err{font-size:12px;color:var(--red-d);margin:6px 0 0}
+  .field input:disabled{color:var(--ink-2);cursor:default}
+  /* 신청·결제 한 화면 (12.04) — 결제 수단 패널 */
+  .pay-hold{font-size:13.5px;color:var(--ink-2);margin:0;background:var(--surface-soft);border-radius:14px;padding:16px 18px}
+  .pay-hold b{color:var(--ink)}
+  .toss-loading{font-size:13px;color:var(--ink-3);text-align:center;margin:0 0 12px}
+  .toss-box .toss-order-no{margin:8px 0 0}
   .check-row{display:flex;align-items:flex-start;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13.5px;cursor:pointer}
   .check-row:last-child{border-bottom:none}
   .sb-options{display:flex;flex-direction:column;gap:8px;margin:16px 0 4px}
