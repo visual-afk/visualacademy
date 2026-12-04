@@ -7,8 +7,11 @@ import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
 
 type Row = { id?: string; title: string; url: string };
+type Group = { name: string; videos: { title: string; url: string; vimeoId: string }[] };
 
-export default function VideoEditor({ classId, name, initial }: { classId: number; name: string; initial: Row[] }) {
+const vimeoIdOf = (url: string) => url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1] ?? url.trim();
+
+export default function VideoEditor({ classId, name, initial, vimeoReady }: { classId: number; name: string; initial: Row[]; vimeoReady: boolean }) {
   const [rows, setRows] = useState<Row[]>(initial.length ? initial : [{ title: "", url: "" }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,6 +28,36 @@ export default function VideoEditor({ classId, name, initial }: { classId: numbe
       [next[i], next[i + d]] = [next[i + d], next[i]];
       return next;
     });
+
+  // Vimeo에서 불러오기 — 고른 묶음의 영상을 순서대로 뒤에 붙이고, 이미 있는 영상은 건너뛴다 (저장은 따로 눌러야 반영)
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const openVimeo = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/vimeo");
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(d.error ?? "Vimeo 에서 불러오지 못했어요");
+      setGroups(d.groups);
+      setPicked([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const importPicked = () => {
+    if (!groups) return;
+    const have = new Set(rows.filter((r) => r.url.trim()).map((r) => vimeoIdOf(r.url)));
+    const add = groups
+      .filter((g) => picked.includes(g.name))
+      .flatMap((g) => g.videos)
+      .filter((v) => !have.has(v.vimeoId) && have.add(v.vimeoId))
+      .map((v) => ({ title: v.title, url: v.url }));
+    setRows((rs) => [...rs.filter((r) => r.id || r.title.trim() || r.url.trim()), ...add]);
+    setGroups(null);
+    showToast(add.length ? `${add.length}개 영상을 추가했어요 · 제목 확인 후 저장해주세요` : "새로 추가할 영상이 없어요");
+  };
 
   const save = async () => {
     const filled = rows.filter((r) => r.title.trim() || r.url.trim());
@@ -78,7 +111,37 @@ export default function VideoEditor({ classId, name, initial }: { classId: numbe
           </table>
         </div>
         <div style={{ padding: 16 }}>
-          <button type="button" className="ca-btn" onClick={() => setRows((rs) => [...rs, { title: "", url: "" }])}>+ 강의 추가</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <button type="button" className="ca-btn" style={{ flex: "none", padding: "11px 18px" }} onClick={() => setRows((rs) => [...rs, { title: "", url: "" }])}>+ 강의 추가</button>
+            {vimeoReady && !groups && (
+              <button type="button" className="ca-btn" style={{ flex: "none", padding: "11px 18px" }} onClick={openVimeo} disabled={loading}>
+                {loading ? "불러오는 중…" : "Vimeo에서 불러오기"}
+              </button>
+            )}
+          </div>
+          {groups && (
+            <div style={{ marginTop: 12, padding: 14, border: "1px solid var(--line)", borderRadius: 12 }}>
+              <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700 }}>가져올 영상 묶음을 고르세요 · 고른 순서가 아니라 이름 순으로 붙어요</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px" }}>
+                {groups.map((g) => (
+                  <label key={g.name} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(g.name)}
+                      onChange={(e) => setPicked((p) => (e.target.checked ? [...p, g.name] : p.filter((n) => n !== g.name)))}
+                    />
+                    {g.name} <span style={{ color: "var(--ink-3)" }}>({g.videos.length}개)</span>
+                  </label>
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <button type="button" className="ca-btn primary" style={{ flex: "none", padding: "11px 18px" }} onClick={importPicked} disabled={!picked.length}>
+                  {picked.length ? `${groups.filter((g) => picked.includes(g.name)).reduce((n, g) => n + g.videos.length, 0)}개 가져오기` : "가져오기"}
+                </button>
+                <button type="button" className="ca-btn" style={{ flex: "none", padding: "11px 18px" }} onClick={() => setGroups(null)}>취소</button>
+              </div>
+            </div>
+          )}
           {error && <p className="err" style={{ color: "var(--red-d)", fontSize: 13, margin: "12px 0 0" }}>{error}</p>}
         </div>
       </div>
