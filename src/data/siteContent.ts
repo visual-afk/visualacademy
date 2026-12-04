@@ -299,15 +299,16 @@ export const DEF_GUIDE = {
 };
 
 export const DEF_MY = {
-  order: ["pagehead", "profile", "tabs", "apply", "pay", "online", "info"],
-  visible: { pagehead: true, profile: true, tabs: true, apply: true, pay: true, online: true, info: true },
-  pagehead: { title: "마이페이지", desc: "신청 내역, 결제 내역, 온라인 수강권한을 한눈에 확인하세요." },
+  order: ["pagehead", "profile", "tabs", "apply", "pay", "online", "claim", "info"],
+  visible: { pagehead: true, profile: true, tabs: true, apply: true, pay: true, online: true, claim: true, info: true },
+  pagehead: { title: "마이페이지", desc: "수강 내역, 결제 내역, 온라인 수강을 한눈에 확인하세요." },
   profile: { badge: "정회원", edit: "정보 수정" },
-  tabs: { list: [{ t: "신청 내역" }, { t: "결제 내역" }, { t: "온라인 수강권한" }, { t: "내 정보" }] },
-  apply: { title: "신청 내역" },
+  tabs: { list: [{ t: "수강 내역" }, { t: "결제 내역" }, { t: "온라인 수강" }, { t: "취소·환불" }, { t: "내 정보" }] },
+  apply: { title: "수강 내역" },
   pay: { title: "결제 내역", th: [{ t: "결제일" }, { t: "상품명" }, { t: "결제수단" }, { t: "상태" }, { t: "금액" }, { t: "영수증" }], receipt: "영수증" },
-  online: { title: "온라인 수강권한", btn1: "이어보기", btn2: "다시보기", exp1: "수강기한", exp2: "까지" },
-  info: { title: "내 정보", l1: "이름", l2: "이메일", l3: "휴대폰 번호", l4: "비밀번호 변경", l5: "비밀번호 확인", save: "정보 저장", out: "회원 탈퇴", outMsg: "정말 탈퇴하시겠어요? 수강 이력과 수강권한이 모두 삭제되며 복구할 수 없어요." },
+  online: { title: "온라인 수강", btn1: "이어보기", btn2: "다시보기", exp1: "", exp2: "까지 시청 가능" },
+  claim: { title: "취소 · 환불 신청", lead: "취소하거나 환불받을 수강을 골라 신청해 주세요. 바로 취소되지 않고, 관리자 확인 후 승인해 드려요.", btn: "취소·환불 신청하기" },
+  info: { title: "내 정보", l1: "이름", l2: "이메일", l3: "휴대폰 번호", note: "이름·휴대폰 번호는 아직 여기서 바꿀 수 없어요. 바뀐 정보가 있으면 카카오채널로 알려주세요.", out: "회원 탈퇴", outMsg: "탈퇴하면 수강 이력과 수강권한이 모두 삭제되며 복구할 수 없어요. 진행 중인 수강이 있으면 먼저 정리가 필요해요." },
 };
 
 export const DEF_PAY = {
