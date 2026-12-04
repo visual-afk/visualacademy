@@ -154,12 +154,12 @@ export const DEF_DET = {
   order: ["crumb", "tabs", "info", "reviews", "qna", "refund", "buy"],
   visible: { crumb: true, tabs: true, info: true, reviews: true, qna: true, refund: true, buy: true },
   crumb: { root: "클래스" },
-  tabs: { info: "상세정보", reviews: "구매평", qna: "Q&A", refund: "반품/교환" },
+  tabs: { info: "상세정보", reviews: "구매평", qna: "강의 문의", refund: "환불 규정 안내" },
   info: { ph: "상세페이지 이미지 영역", need: "이런 분께 필요해요", instructor: "강사 소개", prep: "준비물 안내" },
   reviews: { title: "수강생 후기", empty: "아직 등록된 구매평이 없어요" },
-  qna: { title: "자주 묻는 질문", empty: "아직 등록된 문의가 없어요", emptyBtn: "문의하기" },
-  refund: { title: "반품 · 교환 · 환불 규정" },
-  buy: { apply: "신청하기", applyOnline: "바로 수강 신청", ask: "카카오채널로 문의하기", quote: "수강생 후기" },
+  qna: { title: "강의 문의", empty: "아직 등록된 문의가 없어요", emptyBtn: "카카오채널로 문의하기" },
+  refund: { title: "환불 규정 안내" },
+  buy: { apply: "신청하기", applyOnline: "바로 수강 신청", ask: "강의 문의하기", quote: "수강생 후기" },
 };
 
 export const DEF_ABOUT = {

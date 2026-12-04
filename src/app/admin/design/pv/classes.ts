@@ -6,7 +6,9 @@
  */
 import { ROADMAP_LINE_END, ROADMAP_LINE_START, roadmapDotY } from "@/components/site/roadmapGeometry";
 import { classes } from "@/data/classes";
-import { getClassDetail, refundPolicy } from "@/lib/classes";
+import { COMPANY } from "@/data/site";
+import { getMainContent } from "@/data/siteContent";
+import { getClassDetail } from "@/lib/classes";
 import { dayLabel, ddayLabel, fullDate, priceLabel } from "@/lib/format";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel, STEP_NAMES } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
@@ -155,6 +157,28 @@ function buyRows(c: Row): [string, string][] {
 const unit = EX.type === "online" ? `${EX.months}개월 수강` : EX.cat === "정석" ? "/ 전체 과정" : "1인 기준";
 const section = (h: string, body: string) => `<div class="section"><h2>${h}</h2>${body}</div>`;
 
+/* ClassDetailView Notice — 꼭 확인해 주세요 (오시는 길 · 준비물 · 환불 규정) */
+function notice() {
+  const online = EX.type === "online";
+  const atAcademy = !EX.place || EX.place.includes("본원");
+  const items = online
+    ? `<li><b>수강 방법</b>결제하면 바로 마이페이지에서 수강할 수 있어요.${EX.months ? ` 수강 기간은 결제일부터 ${EX.months}개월이에요.` : ""}</li>`
+    : `<li><b>오시는 길</b>${atAcademy ? `${esc(COMPANY.address)} <a>지도 보기</a>` : esc(EX.place)}<small>강의 장소가 다르면 신청 후 문자로 따로 알려드려요.</small></li>
+       <li><b>준비물</b>${esc(EXD.prep || "준비물은 강의가 정해지면 이곳과 신청 완료 화면에 안내해요.")}</li>`;
+  const refund = online
+    ? "영상을 보기 전에는 전액 환불, 시청한 뒤에는 환불이 안 돼요."
+    : "강의 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% 환불, 강의 당일은 환불이 안 돼요.";
+  return section("꼭 확인해 주세요", `<ul class="notice-list">${items}<li><b>환불 규정</b>${refund} <a>자세히 보기</a></li></ul>`);
+}
+
+/* ClassDetailView RefundTable — 푸터 환불 규정 팝업과 같은 표 */
+function refundTable() {
+  const f = getMainContent().footer;
+  return `<div class="rf-scroll"><table class="rf-table"><thead><tr>${f.rfTh.map((h, i) => `<th${i === 0 ? ' style="width:22%"' : i === 2 ? ' style="width:20%"' : ""}>${esc(h.t)}</th>`).join("")}</tr></thead>
+    <tbody>${f.rfCats.map((c) => c.rows.map((r, i) => `<tr>${i === 0 ? `<td class="cat" rowspan="${c.rows.length}">${esc(c.name)}${c.sub ? `<br><span>${esc(c.sub)}</span>` : ""}</td>` : ""}<td>${esc(r.c)}</td><td class="hl">${esc(r.r)}</td></tr>`).join("")).join("")}</tbody></table></div>
+    <div class="rf-note"><b>${esc(f.rfNoteTitle)}</b>${esc(f.rfNote)}</div>`;
+}
+
 export const PV_DET: PagePreview = {
   root: "site pg-detail",
   before: commonBefore("classes"),
@@ -170,12 +194,13 @@ export const PV_DET: PagePreview = {
     crumb: (d) => `<div class="wrap crumbs"><a>${esc(d.root)}</a><span class="sep">/</span><a>${esc(catLabel)}</a><span class="sep">/</span><span class="cur">${esc(EX.name)}</span></div>`,
     tabs: (d) => {
       const [l1, l2] = topLines(EX);
+      const hl = (EX.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 5);
       const hero = EX.images?.thumb && img(EX.images.thumb)
         ? `<div class="hero-img has-photo">${img(EX.images.thumb, EX.name)}</div>`
         : `<div class="hero-img tg ${esc(tileClass(EX))}" aria-hidden="true"><em class="hi-tag">VISUAL ACADEMY</em><span>${esc(EX.name)}</span></div>`;
       const tabs: [string, number | null][] = [[d.info, null], [d.reviews, EXD.reviews.length], [d.qna, EXD.faqs.length], [d.refund, null]];
       return `<div class="top-block">${hero}<div class="top-info"><div class="tags"><span class="badge badge-line">${esc(catLabel)}</span><span class="badge ${badgeClass(EX.status)}">${esc(EX.status === "개설예정" ? "개설 예정" : EX.status)}</span></div>
-        <h1 class="dtitle">${esc(EX.name)}</h1>${EX.summary ? `<p class="top-lead">${esc(EX.summary)}</p>` : ""}<p class="top-sum">${esc(l1)}</p><p class="top-sum">${esc(l2)}</p></div></div>
+        <h1 class="dtitle">${esc(EX.name)}</h1><p class="top-sum">${esc(l1)}</p><p class="top-sum">${esc(l2)}</p>${hl.length ? `<ul class="top-hl">${hl.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div></div>
         <div class="tabbar" role="tablist">${tabs.map(([label, cnt], i) => `<button type="button" class="tabbar-btn${i === 0 ? " active" : ""}">${esc(label)}${cnt !== null ? `<span class="cnt"> (${cnt})</span>` : ""}</button>`).join("")}</div>`;
     },
     info: (d) => {
@@ -184,16 +209,15 @@ export const PV_DET: PagePreview = {
         : `<div class="hero-photo hero-photo-ph"><span>${esc(d.ph)}</span><small>곧 자세한 커리큘럼과 사례가 올라올 예정이에요. 궁금한 점은 카카오채널로 문의해 주세요.</small></div>`;
       const shown = EXD.lessons.filter((l) => !l.hidden);
       const hidden = EXD.lessons.length - shown.length;
-      return `${photo}${section(esc(d.need), `<ul class="checklist">${EXD.checklist.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`)}
-        ${section(esc(EXD.curriculumTitle), `<div>${shown.map((l, i) => `<div class="lesson"><div class="lnum">${i + 1}</div><div><p class="ltitle">${esc(l.t)}</p><p class="ldesc">${esc(l.d)}</p></div></div>`).join("")}${hidden ? `<button type="button" class="more-btn">전체 ${EXD.lessons.length}개 보기 ▾</button>` : ""}</div>`)}
-        ${section(esc(d.instructor), `<div class="instructor"><div class="iavatar">${esc(EX_INST.initial)}</div><div class="itxt"><span class="itag">INSTRUCTOR</span><p class="iname">${esc(EX_INST.name)}</p><p class="irole">${esc(EX_INST.role)}</p></div><a class="ilink">강사 소개 →</a></div>
-          <div class="prep-note"><b>${esc(d.prep)}</b>${esc(EXD.prep)}</div>`)}`;
+      return `${photo}${notice()}${EXD.checklist.length ? section(esc(d.need), `<ul class="checklist">${EXD.checklist.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`) : ""}
+        ${!EXD.lessons.length ? "" : section(esc(EXD.curriculumTitle), `<div>${shown.map((l, i) => `<div class="lesson"><div class="lnum">${i + 1}</div><div><p class="ltitle">${esc(l.t)}</p><p class="ldesc">${esc(l.d)}</p></div></div>`).join("")}${hidden ? `<button type="button" class="more-btn">전체 ${EXD.lessons.length}개 보기 ▾</button>` : ""}</div>`)}
+        ${section(esc(d.instructor), `<div class="instructor"><div class="iavatar">${esc(EX_INST.initial)}</div><div class="itxt"><span class="itag">INSTRUCTOR</span><p class="iname">${esc(EX_INST.name)}</p><p class="irole">${esc(EX_INST.role)}</p></div><a class="ilink">강사 소개 →</a></div>`)}`;
     },
     reviews: (d, all) => `${tag(`탭 : ${esc(all.tabs?.reviews)}`)}${section(esc(d.title), EXD.reviews.map((r) => `<div class="review"><div class="rtop"><span class="rname">${esc(r.name)}</span><span class="rstars">★★★★★</span></div><p>${esc(r.text)}</p></div>`).join(""))}
       ${section(`<span style="font-size:13px;color:var(--ink-3);font-weight:600">구매평이 없을 때</span>`, `<div class="empty-panel"><p>${esc(d.empty)}</p></div>`)}`,
     qna: (d, all) => `${tag(`탭 : ${esc(all.tabs?.qna)}`)}${section(esc(d.title), `<div class="accordion">${EXD.faqs.map((f) => `<div class="acc-item"><button type="button" class="acc-head">${esc(f.q)}<span class="plus">+</span></button><div class="acc-body"><p>${esc(f.a)}</p></div></div>`).join("")}</div>`)}
       ${section(`<span style="font-size:13px;color:var(--ink-3);font-weight:600">질문이 없을 때</span>`, `<div class="empty-panel"><p>${esc(d.empty)}</p><a class="btn btn-ghost">${esc(d.emptyBtn)}</a></div>`)}`,
-    refund: (d, all) => `${tag(`탭 : ${esc(all.tabs?.refund)}`)}${section(esc(d.title), `<ul class="refund-list">${refundPolicy(EX).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`)}`,
+    refund: (d, all) => `${tag(`탭 : ${esc(all.tabs?.refund)}`)}${section(esc(d.title), refundTable())}`,
     buy: (d) => {
       const chip = ddayChip(EX);
       const cta = EX.type === "online" ? d.applyOnline : EX.type === "waitlist" || EX.type === "upcoming" ? ctaLabel(EX, EX.status) : d.apply;
@@ -201,7 +225,7 @@ export const PV_DET: PagePreview = {
         <span class="bb-dday ${chip.cls}">${esc(chip.text)}</span>
         <dl class="bb-dl">${buyRows(EX).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
         <a class="btn btn-mint">${esc(cta)}</a><a class="btn btn-ghost">${esc(d.ask)}</a>
-        <div class="bb-quote"><b>${esc(d.quote)}</b><br>${esc(EXD.buyboxQuote)}</div>
+        ${EXD.buyboxQuote ? `<div class="bb-quote"><b>${esc(d.quote)}</b><br>${esc(EXD.buyboxQuote)}</div>` : ""}
         <p style="font-size:12px;color:var(--ink-3);margin:12px 0 0;text-align:center">온라인 강의에서는 “${esc(d.applyOnline)}”</p></div>`;
     },
   },

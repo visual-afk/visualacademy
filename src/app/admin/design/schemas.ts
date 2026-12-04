@@ -119,19 +119,19 @@ const SEC_LIST: Record<string, SectionSchema> = {
 
 const SEC_DET: Record<string, SectionSchema> = {
   crumb: { name: "상단 경로", sub: "맨 위 \"클래스 / 분류 / 제목\" 경로", fields: [{ k: "root", l: "첫 번째 경로 이름", t: "text" }] },
-  tabs: { name: "탭 이름", sub: "상세정보 · 구매평 · Q&A · 반품/교환", fields: [
+  tabs: { name: "탭 이름", sub: "상세정보 · 구매평 · 강의 문의 · 환불 규정 안내", fields: [
     { k: "info", l: "탭 ①", t: "text" }, { k: "reviews", l: "탭 ②", t: "text", hint: "뒤에 후기 개수가 자동으로 붙어요" }, { k: "qna", l: "탭 ③", t: "text", hint: "뒤에 질문 개수가 자동으로 붙어요" }, { k: "refund", l: "탭 ④", t: "text" }] },
   info: { name: "상세정보 탭", sub: "상세 이미지 · 이런 분께 · 강사 · 준비물 제목", fields: [
     { k: "ph", l: "상세 이미지가 아직 없을 때 보이는 문구", t: "text" },
-    { k: "need", l: "\"이런 분께\" 제목", t: "text" }, { k: "instructor", l: "강사 소개 제목", t: "text" }, { k: "prep", l: "준비물 안내 라벨", t: "text" },
+    { k: "need", l: "\"이런 분께\" 제목", t: "text" }, { k: "instructor", l: "강사 소개 제목", t: "text" },
     { note: `제목 아래의 내용(체크리스트·커리큘럼·강사·준비물)은 클래스마다 달라서 <a href="${ROUTES.adminNewClass}">클래스 등록</a>에서 입력해요.` }] },
   reviews: { name: "구매평 탭", sub: "제목 · 후기가 없을 때 문구", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "empty", l: "후기가 없을 때 문구", t: "text" }] },
-  qna: { name: "Q&A 탭", sub: "제목 · 질문이 없을 때 문구와 버튼", fields: [
+  qna: { name: "강의 문의 탭", sub: "제목 · 질문이 없을 때 문구와 버튼", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "empty", l: "질문이 없을 때 문구", t: "text" }, { k: "emptyBtn", l: "그때 보이는 버튼 문구", t: "text" }] },
-  refund: { name: "반품/교환 탭", sub: "제목", fields: [
+  refund: { name: "환불 규정 안내 탭", sub: "제목", fields: [
     { k: "title", l: "제목", t: "text" },
-    { note: "환불 규정 내용은 클래스마다 달라서 클래스 등록에서 입력해요." }] },
+    { note: "표 내용은 푸터의 \"환불 규정\" 창과 같아요. 메인 페이지 › 푸터에서 고치면 함께 바뀌어요." }] },
   buy: { name: "구매 박스 (오른쪽)", sub: "신청·문의 버튼 · 후기 인용 라벨", fields: [
     { k: "apply", l: "신청 버튼 (오프라인·정규 클래스)", t: "text" }, { k: "applyOnline", l: "신청 버튼 (온라인 강의)", t: "text" },
     { k: "ask", l: "문의 버튼", t: "text" }, { k: "quote", l: "후기 인용 라벨", t: "text" },
