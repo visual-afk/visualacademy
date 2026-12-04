@@ -104,8 +104,30 @@ function flowBar(list: any[], step: number) {
 }
 
 const SUMMARY: [string, string][] = [
-  ["개강일", EX.date ? fullDate(EX.date) : "미정"], ["시간", EX.time ?? "-"], ["정원", `${EX.capacity}명 중 ${EX.applied}명 신청`], ["장소", EX.place ?? "-"],
+  ["수업 날짜", EX.date ? fullDate(EX.date) : "미정"], ["시간", EX.time ?? "-"], ["장소", EX.place ?? "-"],
 ];
+
+/* 12.04 시안: 신청 정보 + 결제 수단 + 요약 박스가 한 화면 (CheckoutFlow.tsx 와 같은 마크업) */
+function payScreen(d: any, all: any, open: boolean) {
+  const ph = ["홍길동", "010-0000-0000", "example@email.com", "매장명을 입력해주세요"];
+  const val = [me.name, me.phone, me.email, ""];
+  const m = all?.method ?? {};
+  const payPanel = open
+    ? `<div class="toss-box"><div class="pay-methods">${(m.list || []).map((x: any, i: number) => `<div class="pmethod${i === 0 ? " on" : ""}"><span class="pm-label">${esc(x.t)}</span><span class="pm-sub">${esc(x.s)}</span></div>`).join("")}</div>
+      <p class="tax-note toss-order-no">주문번호 VA-20261031-0001</p></div><button type="button" class="btn btn-ghost">신청 정보 고치기</button>`
+    : `<p class="pay-hold">신청자 정보와 확인 사항을 마친 뒤 <b>${esc(d.btn)}</b>를 누르면 여기에서 결제 수단을 고를 수 있어요.</p>`;
+  const btn = open ? `${esc(won(EX_PRICE))} ${esc(m.btnSuffix)}` : esc(d.btn);
+  return `<div class="wrap"><div class="order-grid"><div>
+    <div class="panel"><h3>${esc(d.title)}</h3>${(d.labels || []).map((l: any, i: number) => field(l.t, val[i] ?? "", { ph: ph[i], disabled: open })).join("")}</div>
+    <div class="panel"><h3>${esc(d.checkTitle)}</h3>${(d.checks || []).map((c: any, i: number) => `<label class="check-row"><input type="checkbox"${open ? " checked disabled" : ""}><div><span class="cr-title">${esc(c.t)}</span>${i > 0 ? `<a class="cr-link">보기</a>` : ""}</div></label>`).join("")}</div>
+    <div class="panel"><h3>${esc(m.title)}</h3>${payPanel}</div>
+  </div>
+  <div class="summary-box"><p class="sb-title">${esc(EX_CAT)}</p><p class="sb-class">${esc(EX.name)}</p>
+    <dl>${SUMMARY.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    <div class="sb-total"><span class="lbl">${esc(d.totalLabel)}</span><span class="amt">${esc(won(EX_PRICE))}</span></div>
+    <p class="tax-note">${esc(taxNote(EX_PRICE, EX.taxType))}</p><button type="button" class="btn btn-mint">${btn}</button></div>
+  </div></div>`;
+}
 
 export const PV_PAY: PagePreview = {
   root: "site pg-checkout",
@@ -113,25 +135,10 @@ export const PV_PAY: PagePreview = {
   after: () => `<footer class="co-footer">결제는 토스페이먼츠로 안전하게 처리돼요 · (주)비주얼뷰티</footer>`,
   sec: {
     flow: (d) => flowBar(d.list || [], 2),
-    form: (d) => {
-      const ph = ["홍길동", "010-0000-0000", "example@email.com", "매장명을 입력해주세요"];
-      const val = [me.name, me.phone, me.email, ""];
-      return `${tag("화면 : 신청 정보")}<div class="wrap"><div class="order-grid"><div>
-        <div class="panel"><h3>${esc(d.title)}</h3>${(d.labels || []).map((l: any, i: number) => field(l.t, val[i] ?? "", { ph: ph[i] })).join("")}</div>
-        <div class="panel"><h3>${esc(d.checkTitle)}</h3>${(d.checks || []).map((c: any, i: number) => `<label class="check-row"><input type="checkbox"><div><span class="cr-title">${esc(c.t)}</span>${i > 0 ? `<a class="cr-link">보기</a>` : ""}</div></label>`).join("")}</div>
-      </div>
-      <div class="summary-box"><p class="sb-title">${esc(EX_CAT)}</p><p class="sb-class">${esc(EX.name)}</p>
-        <dl>${SUMMARY.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-        <div class="sb-total"><span class="lbl">${esc(d.totalLabel)}</span><span class="amt">${esc(won(EX_PRICE))}</span></div>
-        <p class="tax-note">${esc(taxNote(EX_PRICE, EX.taxType))}</p><button type="button" class="btn btn-mint">${esc(d.btn)}</button></div>
-      </div></div>`;
-    },
-    method: (d) => `${tag("화면 : 결제 수단")}<div class="pay-wrap"><h2>${esc(d.title)}</h2>
-      <div class="pay-methods">${(d.list || []).map((m: any, i: number) => `<div class="pmethod${i === 0 ? " on" : ""}"><span class="pm-label">${esc(m.t)}</span><span class="pm-sub">${esc(m.s)}</span></div>`).join("")}</div>
-      <div class="pay-total"><span class="lbl">${esc(d.totalLabel)}</span><span class="amt">${esc(won(EX_PRICE))}</span></div>
-      <p class="tax-note">${esc(taxNote(EX_PRICE, EX.taxType))}</p>
-      <button type="button" class="btn btn-mint">${esc(won(EX_PRICE))} ${esc(d.btnSuffix)}</button><button type="button" class="btn btn-ghost">이전 단계로</button>
-      <p class="tax-note">주문번호 VA-20261031-0001</p></div>
+    form: (d, all) => `${tag("화면 : 신청·결제 (처음)")}${payScreen(d, all, false)}
+      ${tag("화면 : 0원 클래스 (요약 박스)")}<div class="wrap"><div class="order-grid"><div></div><div class="summary-box"><p class="sb-title">${esc(EX_CAT)}</p><p class="sb-class">${esc(EX.name)}</p>
+        <div class="sb-total"><span class="lbl">신청 금액</span><span class="amt">무료</span></div><button type="button" class="btn btn-mint">${esc(d.freeBtn ?? "무료 신청하기")}</button></div></div></div>`,
+    method: (d, all) => `${tag("화면 : 신청·결제 (결제 수단 열림)")}${payScreen(all?.form ?? {}, { ...all, method: d }, true)}
       ${tag("화면 : 결제 확인 중")}<div class="center-state"><div class="spinner"></div><h2>${esc(d.wait)}</h2><p>${esc(d.waitSub)}</p></div>`,
     fail: (d) => `${tag("화면 : 결제 실패")}<div class="center-state"><div class="result-icon fail">✕</div><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p>
       <div class="fail-reason">${esc(d.box).replace(/\n/g, "<br>")}</div>
@@ -140,7 +147,7 @@ export const PV_PAY: PagePreview = {
     done: (d, all) => {
       const list = (s: unknown) => `<ul class="done-list">${lines(s).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
       const steps = all?.flow?.list || [];
-      return `${tag("화면 : 신청 완료 (오프라인 클래스)")}${flowBar(steps, 4)}<div class="done-wrap"><div class="result-icon ok">✓</div><h2>${esc(d.ok)}</h2><p class="done-title">${esc(EX.name)}</p>
+      return `${tag("화면 : 신청 완료 (오프라인 클래스)")}${flowBar(steps, steps.length)}<div class="done-wrap"><div class="result-icon ok">✓</div><h2>${esc(d.ok)}</h2><p class="done-title">${esc(EX.name)}</p>
         <div class="order-no">주문번호 VA-20261031-0001</div>
         <div class="done-panel"><h3>${esc(d.guideTitle)}</h3>${list(d.offline)}</div>
         <div class="done-cta"><a class="btn btn-mint">${esc(d.btnMy)}</a><a class="btn btn-ghost">${esc(d.btnList)}</a></div></div>

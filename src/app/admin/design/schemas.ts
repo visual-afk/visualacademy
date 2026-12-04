@@ -230,25 +230,26 @@ const SEC_MY: Record<string, SectionSchema> = {
 };
 
 const SEC_PAY: Record<string, SectionSchema> = {
-  flow: { name: "진행 단계 표시줄 (4단계)", sub: "상단에 보이는 ①②③④ 이름", fields: [
+  flow: { name: "진행 단계 표시줄 (3단계)", sub: "상단에 보이는 ①②③ 이름", fields: [
     { k: "list", l: "단계 이름", t: "list", item: "단계", fixed: true, f: [{ k: "t", l: "이름", t: "text" }] },
-    { note: "1단계(클래스 상세)는 클래스 상세 페이지 편집에서 고쳐요." }] },
-  form: { name: "2단계 · 신청 정보 입력", sub: "입력칸 · 확인 사항 · 요약 박스", fields: [
+    { note: "1단계(클래스 상세)는 클래스 상세 페이지 편집에서 고쳐요. 0원 클래스는 2단계 이름이 '무료 신청'으로 바뀌어요." }] },
+  form: { name: "2단계 · 신청·결제 (한 화면)", sub: "입력칸 · 확인 사항 · 요약 박스", fields: [
     { k: "title", l: "신청자 정보 제목", t: "text" },
     { k: "labels", l: "입력칸 이름 (4개)", t: "list", item: "칸", fixed: true, f: [{ k: "t", l: "이름", t: "text" }] },
     { k: "checkTitle", l: "확인 사항 제목", t: "text" },
-    { k: "checks", l: "동의 체크 문구 (모두 체크해야 다음으로)", t: "list", item: "문구", fixed: true, f: [{ k: "t", l: "문구", t: "text" }] },
-    { k: "totalLabel", l: "금액 라벨", t: "text" }, { k: "btn", l: "다음 버튼 글자", t: "text" },
-    { note: "클래스 이름·일정·금액은 선택한 클래스 정보가 자동으로 들어와요. 첫 번째 체크(선수 과정)는 선수 과정이 있는 클래스에서만 보여요." }] },
-  method: { name: "3단계 · 결제 수단", sub: "수단 이름 · 버튼 · 결제 대기 문구", fields: [
-    { k: "title", l: "제목", t: "text" },
+    { k: "checks", l: "동의 체크 문구 (모두 체크해야 결제 수단이 열려요)", t: "list", item: "문구", fixed: true, f: [{ k: "t", l: "문구", t: "text" }] },
+    { k: "totalLabel", l: "금액 라벨", t: "text" }, { k: "btn", l: "결제 수단 여는 버튼 글자", t: "text" }, { k: "freeBtn", l: "0원 클래스 버튼 글자", t: "text" },
+    { note: "클래스 이름·일정·금액은 선택한 클래스 정보가 자동으로 들어와요. 첫 번째 체크(선수 과정)는 선수 과정이 있는 클래스에서만 보여요. 가격 옵션이 하나뿐이면 자동으로 골라지고, 여러 개인 클래스만 요약 박스에 고르는 칸이 보여요." }] },
+  method: { name: "2단계 · 결제 수단 패널", sub: "수단 이름 · 결제 버튼 · 결제 대기 문구", fields: [
+    { k: "title", l: "패널 제목", t: "text" },
     { k: "list", l: "결제 수단 (4개)", t: "list", item: "수단", fixed: true, f: [{ k: "t", l: "수단 이름", t: "text" }, { k: "s", l: "작은 설명", t: "text" }] },
-    { k: "totalLabel", l: "금액 라벨", t: "text" }, { k: "btnSuffix", l: "결제 버튼 뒤 글자", t: "text", hint: "앞에 금액이 붙어요 (예: 500,000원 결제하기)" },
-    { k: "wait", l: "결제 확인 중 제목", t: "text" }, { k: "waitSub", l: "결제 확인 중 설명", t: "text" }] },
+    { k: "btnSuffix", l: "결제 버튼 뒤 글자", t: "text", hint: "앞에 금액이 붙어요 (예: 500,000원 결제하기)" },
+    { k: "wait", l: "결제 확인 중 제목", t: "text" }, { k: "waitSub", l: "결제 확인 중 설명", t: "text" },
+    { note: "실제 결제 수단 칸은 토스페이먼츠 결제위젯이 그려요. 여기 목록은 미리보기용이에요." }] },
   fail: { name: "결제 실패 화면", sub: "제목 · 안내 · 버튼", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "text", hint: "실제 실패 사유(한도 초과 등)가 자동으로 들어가요" },
     { k: "box", l: "안내 박스", t: "textarea" }, { k: "btn1", l: "첫 번째 버튼", t: "text" }, { k: "btn2", l: "두 번째 버튼", t: "text" }, { k: "note", l: "하단 문의 안내", t: "text" }] },
-  done: { name: "4단계 · 신청 완료", sub: "완료 제목 · 안내 목록 · 버튼", fields: [
+  done: { name: "3단계 · 신청 완료", sub: "완료 제목 · 안내 목록 · 버튼", fields: [
     { k: "ok", l: "결제 완료 제목", t: "text" }, { k: "pending", l: "입금 대기 제목 (가상계좌)", t: "text" }, { k: "pendingBox", l: "입금 대기 박스 문구", t: "text" },
     { k: "guideTitle", l: "안내 박스 제목", t: "text" },
     { k: "offline", l: "오프라인 클래스 안내", t: "textarea", hint: "한 줄에 하나" },

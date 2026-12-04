@@ -316,16 +316,17 @@ export const DEF_MY = {
 export const DEF_PAY = {
   order: ["flow", "form", "method", "fail", "done"],
   visible: { flow: true, form: true, method: true, fail: true, done: true },
-  flow: { list: [{ t: "클래스 상세" }, { t: "신청 정보" }, { t: "결제" }, { t: "완료" }] },
+  /* 12.04 시안: 4단계 → 3단계 (신청 정보와 결제를 한 화면으로) */
+  flow: { list: [{ t: "클래스 상세" }, { t: "신청·결제" }, { t: "완료" }] },
   form: {
     title: "신청자 정보", labels: [{ t: "이름" }, { t: "휴대폰 번호" }, { t: "이메일" }, { t: "근무 매장 (선택)" }],
     checkTitle: "확인 사항", checks: [{ t: "선수 과정 이수 여부를 확인했어요" }, { t: "환불 규정을 확인했어요" }, { t: "이용약관 및 개인정보 수집에 동의해요" }],
-    totalLabel: "결제 예정 금액", btn: "결제 단계로",
+    totalLabel: "결제 금액", btn: "결제 수단 고르기", freeBtn: "무료 신청하기",
   },
   method: {
-    title: "결제 수단을 선택해주세요",
+    title: "결제 수단",
     list: [{ t: "신용·체크카드", s: "국내 모든 카드사" }, { t: "간편결제", s: "카카오페이 · 네이버페이 · 토스페이" }, { t: "실시간 계좌이체", s: "모든 은행" }, { t: "가상계좌", s: "무통장 입금" }],
-    totalLabel: "최종 결제 금액", btnSuffix: "결제하기", wait: "결제를 확인하고 있어요", waitSub: "잠시만 기다려주세요. 창을 닫지 마세요.",
+    btnSuffix: "결제하기", wait: "결제를 확인하고 있어요", waitSub: "잠시만 기다려주세요. 창을 닫지 마세요.",
   },
   fail: { title: "결제가 완료되지 않았어요", desc: "카드 한도 초과로 결제가 승인되지 않았어요.", box: "결제 금액은 청구되지 않았어요. 다시 시도하시거나 다른 결제 수단을 이용해주세요.", btn1: "다시 결제하기", btn2: "다른 수단으로 결제하기", note: "계속 문제가 있다면 카카오채널로 문의해주세요." },
   done: {
