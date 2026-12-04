@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { RefundLink } from "@/components/site/RefundPopup";
 import { ROUTES } from "@/data/site";
 import { getClassDetail } from "@/lib/classes";
@@ -11,12 +11,16 @@ import { earlyActive, optionCompare, optionPrice } from "@/lib/pricing";
 import { useLoginName } from "@/lib/loginState";
 import { CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass } from "@/lib/types";
-import TossWidget, { type PendingOrder } from "./TossWidget";
+import TossWidget, { type PendingOrder, type TossWidgetHandle } from "./TossWidget";
 
-/* 4단계(완료)는 토스 결제 후 /checkout/success 에서 서버가 보여준다 */
-type Step = 2 | 3 | 4;
+/*
+ * 12.04 시안: 4단계 → 3단계 (클래스 상세 › 신청·결제 › 완료).
+ * 신청 정보 입력과 결제 수단을 한 화면에 두고, 오른쪽 요약 박스에서 금액을 확인하고 결제한다.
+ * 3단계(완료)는 토스 결제 후 /checkout/success 에서 서버가 보여준다.
+ * 주문 생성(/api/orders)·토스 결제 호출·금액은 이전과 같다 — 화면 배치와 문구만 바뀜.
+ */
+const flowLabels = (free: boolean) => ["클래스 상세", free ? "무료 신청" : "신청·결제", "완료"];
 
-const FLOW_LABELS = ["클래스 상세", "신청 정보", "결제", "완료"];
 function summaryRows(c: AcademyClass): [string, string][] {
   if (c.type === "online") {
     return [
@@ -26,19 +30,20 @@ function summaryRows(c: AcademyClass): [string, string][] {
     ];
   }
   return [
-    ["개강일", c.date ? fullDate(c.date) : "미정"],
+    ["수업 날짜", c.date ? fullDate(c.date) : "미정"],
     ["시간", c.time ?? "-"],
-    ["정원", `${c.capacity}명 중 ${c.applied}명 신청`],
     ["장소", c.place ?? "-"],
   ];
 }
 
-function Flow({ step, slug }: { step: Step; slug: string }) {
+function Flow({ slug, free }: { slug: string; free: boolean }) {
+  const step = 2;
+  const labels = flowLabels(free);
   return (
     <div className="flowbar">
       <div className="wrap">
         <div className="flow">
-          {FLOW_LABELS.map((l, i) => {
+          {labels.map((l, i) => {
             const n = i + 1;
             const cls = n < step ? "done" : n === step ? "current" : "";
             const inner = (
@@ -49,12 +54,12 @@ function Flow({ step, slug }: { step: Step; slug: string }) {
             );
             return (
               <span key={l} style={{ display: "contents" }}>
-                {n === 1 && step < 4 ? (
+                {n === 1 ? (
                   <Link className={`flow-step ${cls}`} href={ROUTES.classDetail(slug)}>{inner}</Link>
                 ) : (
                   <div className={`flow-step ${cls}`}>{inner}</div>
                 )}
-                {i < FLOW_LABELS.length - 1 && <div className={`flow-line${n < step ? " done" : ""}`} />}
+                {i < labels.length - 1 && <div className={`flow-line${n < step ? " done" : ""}`} />}
               </span>
             );
           })}
@@ -84,13 +89,17 @@ export default function CheckoutFlow({
   loggedIn?: boolean;
   initialOption?: number;
 }) {
-  const [step, setStep] = useState<Step>(2);
+  /* 가격 옵션 — 하나뿐이면 자동으로 그 옵션(0번). 여러 개인 클래스만 요약 박스에서 고른다 */
   const [optionIdx, setOptionIdx] = useState(c?.options?.[initialOption] ? initialOption : 0);
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [form, setForm] = useState(prefill ?? { name: "", phone: "", email: "", shop: "" });
   const [formError, setFormError] = useState("");
+  /* 주문이 만들어지면(= 결제 수단 열림) 신청 정보는 잠긴다. '신청 정보 고치기'로 풀면 다시 주문을 만든다 (예전 '이전 단계로'와 같음) */
   const [order, setOrder] = useState<PendingOrder | null>(null);
   const [busy, setBusy] = useState(false);
+  const toss = useRef<TossWidgetHandle>(null);
+  const [payReady, setPayReady] = useState(false);
+  const [paying, setPaying] = useState(false);
   const router = useRouter();
   /* 로그인 전이면 '로그인이 필요해요' 안내 → 카카오 로그인 화면 (로그인 후 이 신청 화면으로 돌아옴) */
   const loginName = useLoginName();
@@ -105,15 +114,13 @@ export default function CheckoutFlow({
     setGateAgain(false);
   };
 
-  const go = (s: Step) => {
-    setStep(s);
-    window.scrollTo(0, 0);
-  };
-
   const topbar = (
     <div className="topbar">
       <div className="wrap topbar-inner">
-        <Link href={ROUTES.home} className="co-logo"><span className="dot" />비주얼아카데미</Link>
+        <Link href={ROUTES.home} className="co-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-img" src="/images/brand/logo.png" alt="비주얼아카데미" width={231} height={20} />
+        </Link>
         {c && (
           <div className="crumb">
             <Link href={ROUTES.classes}>클래스</Link> &nbsp;›&nbsp; <Link href={ROUTES.classList(c.cat)}>{CATEGORY_LABELS[c.cat]}</Link> &nbsp;›&nbsp; {c.name}
@@ -148,14 +155,21 @@ export default function CheckoutFlow({
   const d = getClassDetail(c);
   const option = c.options?.[optionIdx];
   const price = option ? optionPrice(option) : c.price!;
+  /* 주문이 이미 만들어졌으면(= 서버가 유료라고 답함) 무료 화면으로 보지 않는다 */
+  const free = price === 0 && !order;
+  const locked = !!order;
+  const multiOption = !!c.options && c.options.length > 1;
+  /* 요약 박스 금액 — 주문이 만들어진 뒤에는 서버가 정한 주문 금액을 그대로 보여준다 */
+  const shownAmount = order ? order.amount : price;
   const requiredChecks = [
     ...(d.needPrereq ? [{ k: "prereq", label: "선수 과정 이수 여부를 확인했어요", link: null }] : []),
+    /* 12.02 결정은 '신청 화면 환불 문구 제거'지만, /api/orders 가 agreements.refund 를 필수로 검사해서 동의 칸은 남긴다 (백엔드 필요) */
     { k: "refund", label: "환불 규정을 확인했어요", link: "refund" },
     { k: "terms", label: "이용약관 및 개인정보 수집에 동의해요", link: ROUTES.privacy },
   ];
   const allChecked = requiredChecks.every((r) => checks[r.k]);
 
-  /* 결제 단계로 — 서버에 주문을 만들어 주문번호·금액을 받는다 (금액은 서버가 정함) */
+  /* 결제 수단 열기 — 서버에 주문을 만들어 주문번호·금액을 받는다 (금액은 서버가 정함) */
   const toPay = async () => {
     if (needLogin) {
       setGateAgain(true);
@@ -182,95 +196,132 @@ export default function CheckoutFlow({
         router.push(`/checkout/success?free=1&orderId=${encodeURIComponent(data.orderNo)}`);
         return;
       }
+      setPayReady(false);
       setOrder(data as PendingOrder);
-      go(3);
+      requestAnimationFrame(() => document.getElementById("co-pay")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } finally {
       setBusy(false);
     }
   };
 
-  let body: React.ReactNode;
-  if (step === 2) {
-    body = (
-      <div className="wrap">
-        <div className="order-grid">
-          <div>
-            <div className="panel">
-              <h3>신청자 정보</h3>
-              {(
-                [
-                  ["name", "이름", "홍길동", "text"],
-                  ["phone", "휴대폰 번호", "010-0000-0000", "tel"],
-                  ["email", "이메일", "example@email.com", "email"],
-                  ["shop", "근무 매장 (선택)", "매장명을 입력해주세요", "text"],
-                ] as const
-              ).map(([k, label, ph, type]) => (
-                <div key={k} className="field">
-                  <label htmlFor={`co-${k}`}>{label}</label>
-                  <input id={`co-${k}`} type={type} placeholder={ph} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
-                </div>
-              ))}
-              {formError && <div className="field"><p className="err">{formError}</p></div>}
-            </div>
+  /* 결제하기 — 토스 위젯의 결제 요청을 그대로 부른다 */
+  const payNow = async () => {
+    if (!toss.current) return;
+    setPaying(true);
+    try {
+      await toss.current.pay();
+    } finally {
+      setPaying(false);
+    }
+  };
 
-            <div className="panel">
-              <h3>확인 사항</h3>
-              {requiredChecks.map((r) => (
-                <label key={r.k} className="check-row">
-                  <input type="checkbox" checked={!!checks[r.k]} onChange={(e) => setChecks({ ...checks, [r.k]: e.target.checked })} />
-                  <div>
-                    <span className="cr-title">{r.label}</span>
-                    {r.link === "refund" ? (
-                      <RefundLink className="cr-link">보기</RefundLink>
-                    ) : (
-                      r.link && <Link className="cr-link" href={r.link} target="_blank">보기</Link>
-                    )}
-                  </div>
+  /* 신청 정보 고치기 — 결제 수단을 닫고 입력칸을 다시 연다 */
+  const editInfo = () => {
+    setOrder(null);
+    setPayReady(false);
+  };
+
+  const mainBtn = order ? (
+    <button type="button" className="btn btn-mint" disabled={!payReady || paying} onClick={payNow}>
+      {payReady ? `${won(order.amount)} 결제하기` : "결제 화면 불러오는 중…"}
+    </button>
+  ) : free ? (
+    <button type="button" className="btn btn-mint" disabled={!allChecked || busy} onClick={toPay}>{busy ? "신청서 저장 중…" : "무료 신청하기"}</button>
+  ) : (
+    <button type="button" className="btn btn-mint" disabled={!allChecked || busy} onClick={toPay}>{busy ? "신청서 저장 중…" : "결제 수단 고르기"}</button>
+  );
+
+  const body = (
+    <div className="wrap">
+      <div className="order-grid">
+        <div>
+          <div className="panel">
+            <h3>신청자 정보</h3>
+            {(
+              [
+                ["name", "이름", "홍길동", "text"],
+                ["phone", "휴대폰 번호", "010-0000-0000", "tel"],
+                ["email", "이메일", "example@email.com", "email"],
+                ["shop", "근무 매장 (선택)", "매장명을 입력해주세요", "text"],
+              ] as const
+            ).map(([k, label, ph, type]) => (
+              <div key={k} className="field">
+                <label htmlFor={`co-${k}`}>{label}</label>
+                <input id={`co-${k}`} type={type} placeholder={ph} value={form[k]} disabled={locked} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+              </div>
+            ))}
+            {formError && <div className="field"><p className="err">{formError}</p></div>}
+          </div>
+
+          <div className="panel">
+            <h3>확인 사항</h3>
+            {requiredChecks.map((r) => (
+              <label key={r.k} className="check-row">
+                <input type="checkbox" checked={!!checks[r.k]} disabled={locked} onChange={(e) => setChecks({ ...checks, [r.k]: e.target.checked })} />
+                <div>
+                  <span className="cr-title">{r.label}</span>
+                  {r.link === "refund" ? (
+                    <RefundLink className="cr-link">보기</RefundLink>
+                  ) : (
+                    r.link && <Link className="cr-link" href={r.link} target="_blank">보기</Link>
+                  )}
+                </div>
+              </label>
+            ))}
+          </div>
+
+          {!free && (
+            <div className="panel" id="co-pay">
+              <h3>결제 수단</h3>
+              {order ? (
+                <>
+                  <TossWidget ref={toss} order={order} customer={form} slug={c.slug} onReadyChange={setPayReady} />
+                  <button type="button" className="btn btn-ghost" onClick={editInfo}>신청 정보 고치기</button>
+                </>
+              ) : (
+                <p className="pay-hold">신청자 정보와 확인 사항을 마친 뒤 <b>결제 수단 고르기</b>를 누르면 여기에서 결제 수단을 고를 수 있어요.</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="summary-box">
+          <p className="sb-title">{CATEGORY_LABELS[c.cat]}</p>
+          <p className="sb-class">{c.name}</p>
+          <dl>
+            {summaryRows(c).map(([k, v]) => (
+              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+            {option && !multiOption && <div><dt>옵션</dt><dd>{option.label}</dd></div>}
+          </dl>
+          {/* 가격 옵션이 여러 개인 클래스만 고르는 칸을 보여준다 (하나뿐이면 자동 선택) */}
+          {multiOption && (
+            <div className="sb-options" role="radiogroup" aria-label="수강 옵션">
+              {c.options!.map((o, i) => (
+                <label key={o.label} className={`sb-option${i === optionIdx ? " on" : ""}`}>
+                  <input type="radio" name="price-option" checked={i === optionIdx} disabled={locked} onChange={() => setOptionIdx(i)} />
+                  <span className="so-label">
+                    {o.label}
+                    {earlyActive(o) && <em className="so-early">얼리버드 ~{o.earlyUntil!.slice(5).replace("-", "/")}</em>}
+                  </span>
+                  {optionCompare(o) && <s className="so-before">{won(optionCompare(o)!)}</s>}
+                  <span className="so-price">{won(optionPrice(o))}</span>
                 </label>
               ))}
             </div>
-          </div>
-
-          <div className="summary-box">
-            <p className="sb-title">{CATEGORY_LABELS[c.cat]}</p>
-            <p className="sb-class">{c.name}</p>
-            <dl>
-              {summaryRows(c).map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-            {c.options && c.options.length > 0 && (
-              <div className="sb-options" role="radiogroup" aria-label="수강 옵션">
-                {c.options.map((o, i) => (
-                  <label key={o.label} className={`sb-option${i === optionIdx ? " on" : ""}`}>
-                    <input type="radio" name="price-option" checked={i === optionIdx} onChange={() => setOptionIdx(i)} />
-                    <span className="so-label">
-                      {o.label}
-                      {earlyActive(o) && <em className="so-early">얼리버드 ~{o.earlyUntil!.slice(5).replace("-", "/")}</em>}
-                    </span>
-                    {optionCompare(o) && <s className="so-before">{won(optionCompare(o)!)}</s>}
-                    <span className="so-price">{won(optionPrice(o))}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            <div className="sb-total"><span className="lbl">결제 예정 금액</span><span className="amt">{won(price)}</span></div>
-            <p className="tax-note">{taxNote(price, c.taxType)}</p>
-            <button type="button" className="btn btn-mint" disabled={!allChecked || busy} onClick={toPay}>{busy ? "신청서 저장 중…" : price === 0 ? "무료로 신청하기" : "결제 단계로"}</button>
-          </div>
+          )}
+          <div className="sb-total"><span className="lbl">{free ? "신청 금액" : "결제 금액"}</span><span className="amt">{free ? "무료" : won(shownAmount)}</span></div>
+          {!free && <p className="tax-note">{taxNote(shownAmount, c.taxType)}</p>}
+          {mainBtn}
         </div>
       </div>
-    );
-  } else {
-    body = order && (
-      <TossWidget order={order} customer={form} slug={c.slug} onBack={() => go(2)} taxLine={taxNote(price, c.taxType)} />
-    );
-  }
+    </div>
+  );
 
   return (
     <>
       {topbar}
-      <Flow step={step} slug={c.slug} />
+      <Flow slug={c.slug} free={free} />
       {body}
       {footer}
       {showGate && (

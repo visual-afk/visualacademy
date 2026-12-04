@@ -37,6 +37,7 @@
 | POST | `/api/me/applications/:id/cancel` | 취소 신청 (환불 규정 적용) |
 | GET | `/api/me/payments`, `/api/me/payments/:id/receipt` | 결제 내역·영수증(과세/면세) |
 | GET | `/api/me/enrollments` | 온라인 수강권한·진도 |
+| — | 마이페이지 12.04 시안 남은 것 | 내 정보 저장(PATCH `/api/me`) · 탈퇴(DELETE) 전까지 화면은 읽기 전용+카카오채널 안내. 취소 API가 온라인 강의 시청 여부·당일 여부를 서버에서 막지 않음(화면에서만 막음). 수강 후기 작성·적립금(글 1,000원 / 포토 1,500원) 저장·지급 API 없음 |
 
 ## 신청 · 결제
 

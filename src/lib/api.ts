@@ -12,6 +12,8 @@ import { parseDate, today } from "./format";
 import { serviceRoleConfigured } from "./supabase/env";
 import type { AcademyClass, ClassDetail, Inquiry, InquiryType, Instructor, Payment } from "./types";
 
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getClassDetail } from "./classes";
 
 export { getClassDetail, refundPolicy } from "./classes";
@@ -24,7 +26,22 @@ const MOCK_TODAY = "2026-10-14";
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 let shifted: { day: string; list: AcademyClass[] } | null = null;
 
+/*
+ * 로컬 미리보기: scripts/build-local-preview.ts 가 아임웹에서 받아 둔 실제 클래스(.local-preview/classes.json)가 있으면
+ * 목업 대신 그걸 보여준다. 키가 있으면(serviceRoleConfigured) 이 함수는 불리지 않는다.
+ */
+let localPreview: AcademyClass[] | null | undefined;
+function localPreviewClasses(): AcademyClass[] | null {
+  if (localPreview !== undefined) return localPreview;
+  const file = join(process.cwd(), ".local-preview", "classes.json");
+  if (!existsSync(file)) return (localPreview = null);
+  const list = JSON.parse(readFileSync(file, "utf8")) as AcademyClass[];
+  return (localPreview = list.map((c) => (c.detail ? { ...c, detail: { ...getClassDetail({ ...c, detail: undefined }), ...c.detail } } : c)));
+}
+
 function mockClasses(): AcademyClass[] {
+  const local = localPreviewClasses();
+  if (local) return local;
   const t = today();
   const day = iso(t);
   if (shifted?.day === day) return shifted.list;

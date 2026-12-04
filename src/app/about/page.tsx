@@ -3,7 +3,6 @@ import { Fragment } from "react";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import TabBar, { pickTab } from "@/components/site/TabBar";
-import { COMPANY } from "@/data/site";
 import { getAboutContent, getMainContent } from "@/data/siteContent";
 import InstructorSlider from "../InstructorSlider";
 import PartnerForm from "./PartnerForm";
@@ -85,7 +84,7 @@ function IntroPanel() {
           <h2>{C.facility.title}</h2>
           <div className="trio-grid facility-compact">
             {C.facility.list.map((f, i) => (
-              <div key={i}><div className={photoCls("trio-photo", f.img, ["p1", "p2", "p6", "p4", "p5", "p3"][i % 6])} style={bg(f.img)} /><p className="trio-cap"><b>{f.b}</b>{f.d}</p></div>
+              <div key={i}><div className={photoCls("trio-photo", f.img, ["p1", "p2", "p6", "p4", "p5", "p3"][i % 6])} style={bg(f.img)} /><p className="trio-cap"><b>{f.b}</b><Rich text={f.d} /></p></div>
             ))}
           </div>
         </div>
@@ -95,8 +94,16 @@ function IntroPanel() {
         <div className="section qa-block">
           <div className="split-section light reverse">
             <div className="split-text">
-              <p className="qtag">{C.ifbs.tag}</p>
-              <h3><Rich text={C.ifbs.title} /></h3>
+              {C.ifbs.logo ? (
+                /* 협회 로고 (11.17) — 로고가 있으면 작은 제목·제목 대신 */
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="ifbs-logo" src={C.ifbs.logo} alt={`${C.ifbs.tag} ${C.ifbs.title.replace(/\n/g, " ")}`} width={300} height={63} />
+              ) : (
+                <>
+                  <p className="qtag">{C.ifbs.tag}</p>
+                  <h3><Rich text={C.ifbs.title} /></h3>
+                </>
+              )}
               {C.ifbs.paras.map((x, i) => <p key={i}><Rich text={x.p} /></p>)}
             </div>
             <div className={photoCls("split-photo", C.ifbs.img, "p3")} style={bg(C.ifbs.img)} />
@@ -200,7 +207,6 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
               <div className="info-list">
                 <div className="info-row"><span className="info-label">주소</span><span className="info-val"><Rich text={C.way.addr} /></span></div>
                 <div className="info-row"><span className="info-label">전화</span><span className="info-val">{C.way.tel}</span></div>
-                <div className="info-row"><span className="info-label">카카오톡</span><span className="info-val">채널 {COMPANY.kakao}</span></div>
                 <div className="info-row"><span className="info-label">운영 시간</span><span className="info-val">{C.way.hours}</span></div>
               </div>
             </div>

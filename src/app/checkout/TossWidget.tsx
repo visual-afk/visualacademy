@@ -1,24 +1,29 @@
 "use client";
 
 import { loadTossPayments, type TossPaymentsWidgets } from "@tosspayments/tosspayments-sdk";
-import { useEffect, useRef, useState } from "react";
-import { won } from "@/lib/format";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 export type PendingOrder = { orderNo: string; amount: number; orderName: string; customerKey: string };
 
-/** 토스 결제위젯 — 결제수단·약관 UI 를 그리고, 결제하기를 누르면 토스 결제창 → /checkout/success 로 돌아온다 */
+/** 신청·결제 화면의 요약 박스에 있는 결제 버튼이 부르는 손잡이 */
+export type TossWidgetHandle = { pay: () => Promise<void> };
+
+/**
+ * 토스 결제위젯 — 결제수단·약관 UI 를 그린다. 결제 버튼은 신청·결제 화면 오른쪽 요약 박스에 있고(ref.pay),
+ * 누르면 토스 결제창 → /checkout/success 로 돌아온다. (12.04 시안: 정보 입력과 결제를 한 화면으로 — 결제 호출 자체는 그대로)
+ */
 export default function TossWidget({
+  ref,
   order,
   customer,
   slug,
-  onBack,
-  taxLine,
+  onReadyChange,
 }: {
+  ref?: Ref<TossWidgetHandle>;
   order: PendingOrder;
   customer: { name: string; phone: string; email: string };
   slug: string;
-  onBack: () => void;
-  taxLine: string;
+  onReadyChange?: (ready: boolean) => void;
 }) {
   const widgets = useRef<TossPaymentsWidgets | null>(null);
   const [ready, setReady] = useState(false);
@@ -47,6 +52,10 @@ export default function TossWidget({
     };
   }, [order]);
 
+  useEffect(() => {
+    onReadyChange?.(ready);
+  }, [ready, onReadyChange]);
+
   const pay = async () => {
     if (!widgets.current) return;
     setError("");
@@ -67,19 +76,15 @@ export default function TossWidget({
     }
   };
 
+  useImperativeHandle(ref, () => ({ pay }));
+
   return (
-    <div className="pay-wrap">
-      <h2>결제 수단을 선택해주세요</h2>
+    <div className="toss-box">
+      {!ready && !error && <p className="toss-loading">결제 수단을 불러오는 중…</p>}
       <div id="toss-methods" />
       <div id="toss-agreement" />
-      <div className="pay-total"><span className="lbl">최종 결제 금액</span><span className="amt">{won(order.amount)}</span></div>
-      <p className="tax-note">{taxLine}</p>
       {error && <p className="err" style={{ textAlign: "center" }}>{error}</p>}
-      <button type="button" className="btn btn-mint" disabled={!ready} onClick={pay}>
-        {ready ? `${won(order.amount)} 결제하기` : "결제 화면 불러오는 중…"}
-      </button>
-      <button type="button" className="btn btn-ghost" onClick={onBack}>이전 단계로</button>
-      <p className="tax-note">주문번호 {order.orderNo}</p>
+      <p className="tax-note toss-order-no">주문번호 {order.orderNo}</p>
     </div>
   );
 }

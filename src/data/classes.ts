@@ -68,7 +68,7 @@ export const classes: AcademyClass[] = [
     id: 4, slug: "designer-level-4", name: "디자이너의 정석 레벨 4", cat: "정석", field: "모발과학", target: "원장·창업",
     day: null, time: null, place: null, date: null, capacity: null, applied: null,
     price: null, type: "upcoming", cert: true, noob: false, step: 4, level: 4, taxType: "taxable", weeks: 10,
-    summary: "시술에서 벗어나 운영으로 성장하는 미용 경영의 신 단계",
+    summary: "시술에서 벗어나 운영으로 성장하는 오토 사장 단계",
   },
 
   /* ── 단독 특강 ── */
@@ -186,7 +186,7 @@ export const classes: AcademyClass[] = [
     },
   },
   {
-    id: 12, slug: "auto-owner", name: "미용 경영의 신", cat: "온라인", field: "경영·마케팅", target: "원장·창업",
+    id: 12, slug: "auto-owner", name: "오토사장반", cat: "온라인", field: "경영·마케팅", target: "원장·창업",
     day: "상시", time: "-", place: "온라인", date: null, capacity: null, applied: 8,
     price: 890000, type: "online", cert: false, noob: false, step: 4, taxType: "taxable", months: 9,
     summary: "시술에서 벗어나 매장이 스스로 돌아가게 만드는 자동화 운영 시스템",
