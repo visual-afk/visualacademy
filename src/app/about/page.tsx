@@ -3,7 +3,6 @@ import { Fragment } from "react";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import TabBar, { pickTab } from "@/components/site/TabBar";
-import { COMPANY } from "@/data/site";
 import { getAboutContent, getMainContent } from "@/data/siteContent";
 import InstructorSlider from "../InstructorSlider";
 import PartnerForm from "./PartnerForm";
@@ -85,7 +84,7 @@ function IntroPanel() {
           <h2>{C.facility.title}</h2>
           <div className="trio-grid facility-compact">
             {C.facility.list.map((f, i) => (
-              <div key={i}><div className={photoCls("trio-photo", f.img, ["p1", "p2", "p6", "p4", "p5", "p3"][i % 6])} style={bg(f.img)} /><p className="trio-cap"><b>{f.b}</b>{f.d}</p></div>
+              <div key={i}><div className={photoCls("trio-photo", f.img, ["p1", "p2", "p6", "p4", "p5", "p3"][i % 6])} style={bg(f.img)} /><p className="trio-cap"><b>{f.b}</b><Rich text={f.d} /></p></div>
             ))}
           </div>
         </div>
@@ -208,7 +207,6 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
               <div className="info-list">
                 <div className="info-row"><span className="info-label">주소</span><span className="info-val"><Rich text={C.way.addr} /></span></div>
                 <div className="info-row"><span className="info-label">전화</span><span className="info-val">{C.way.tel}</span></div>
-                <div className="info-row"><span className="info-label">카카오톡</span><span className="info-val">채널 {COMPANY.kakao}</span></div>
                 <div className="info-row"><span className="info-label">운영 시간</span><span className="info-val">{C.way.hours}</span></div>
               </div>
             </div>

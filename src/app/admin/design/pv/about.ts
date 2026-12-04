@@ -3,7 +3,6 @@
  * 디자인 모드 미리보기 — 아카데미 소개(src/app/about/page.tsx) · 대표 인사(src/app/about/greeting/page.tsx).
  * 실제 페이지와 같은 마크업·클래스. 아카데미 소개는 실제로는 탭 하나씩 보이지만, 미리보기에서는 모든 탭 내용을 차례로 보여준다.
  */
-import { COMPANY } from "@/data/site";
 import { bg, commonAfter, commonBefore, esc, instructorSlider, nl, sp, tag, url, type PagePreview, type R } from "./kit";
 
 /** **굵게**(em=true면 <em>) + 줄바꿈 — about/page.tsx 의 Rich */
@@ -30,7 +29,7 @@ const ABOUT: Record<string, R> = {
   diff: (d) => `<div class="section qa-block"><div class="qa-head"><span class="qtag">Q.</span><h2>${esc(d.q)}</h2></div>
     <div class="trio-grid">${(d.list || []).map((x: any, i: number) => `<div>${photo("trio-photo", x.img, ["p3", "p2", "p6"][i % 3])}<p class="trio-cap"><b>${esc(x.b)}</b>${esc(x.d)}</p></div>`).join("")}</div></div>`,
   price: (d) => `<div class="section qa-block"><div class="split-section"><div class="split-text"><p class="qtag">${esc(d.q)}</p><h3>${rich(d.title)}</h3><p>${rich(d.text)}</p></div>${photo("split-photo", d.img, "p5")}</div></div>`,
-  facility: (d) => `<div class="section"><h2>${esc(d.title)}</h2><div class="trio-grid facility-compact">${(d.list || []).map((x: any, i: number) => `<div>${photo("trio-photo", x.img, ["p1", "p2", "p6", "p4", "p5", "p3"][i % 6])}<p class="trio-cap"><b>${esc(x.b)}</b>${esc(x.d)}</p></div>`).join("")}</div></div>`,
+  facility: (d) => `<div class="section"><h2>${esc(d.title)}</h2><div class="trio-grid facility-compact">${(d.list || []).map((x: any, i: number) => `<div>${photo("trio-photo", x.img, ["p1", "p2", "p6", "p4", "p5", "p3"][i % 6])}<p class="trio-cap"><b>${esc(x.b)}</b>${rich(x.d)}</p></div>`).join("")}</div></div>`,
   ifbs: (d) => `<div class="section qa-block"><div class="split-section light reverse"><div class="split-text">${url(d.logo) ? `<img class="ifbs-logo" src="${url(d.logo)}" alt="${esc(d.tag)}">` : `<p class="qtag">${esc(d.tag)}</p><h3>${rich(d.title)}</h3>`}${(d.paras || []).map((x: any) => `<p>${rich(x.p)}</p>`).join("")}</div>${photo("split-photo", d.img, "p3")}</div></div>`,
   welcome: (d) => `<div class="section qa-block"><div class="split-section light"><div class="split-text"><p class="qtag">${esc(d.tag)}</p><h3>${rich(d.title)}</h3>${(d.paras || []).map((x: any) => `<p>${rich(x.p)}</p>`).join("")}</div>${photo("split-photo", d.img, "p5")}</div></div>`,
   stats: (d) => `<div class="section dark-section"><div class="dark-inner"><div class="stats-dark"><h3>${esc(d.title)}</h3>
@@ -43,7 +42,6 @@ const ABOUT: Record<string, R> = {
   way: (d) => `<div class="section"><h2>${esc(d.title)}</h2>${url(d.mapImg) ? `<img class="map-img" src="${esc(url(d.mapImg))}" alt="${esc(d.title)} 약도">` : `<div class="map-box">${PIN}<p>${esc(d.mapNote)}</p></div>`}
     <div class="info-list"><div class="info-row"><span class="info-label">주소</span><span class="info-val">${rich(d.addr)}</span></div>
     <div class="info-row"><span class="info-label">전화</span><span class="info-val">${esc(d.tel)}</span></div>
-    <div class="info-row"><span class="info-label">카카오톡</span><span class="info-val">채널 ${esc(COMPANY.kakao)}</span></div>
     <div class="info-row"><span class="info-label">운영 시간</span><span class="info-val">${esc(d.hours)}</span></div></div></div>`,
   partner: (d) => `<div class="section"><h2>${esc(d.title)}</h2><p class="lead" style="margin-bottom:24px">${esc(d.lead)}</p>
     <form class="contact-form">

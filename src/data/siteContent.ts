@@ -187,9 +187,10 @@ export const DEF_ABOUT = {
   facility: {
     title: "시설 안내",
     list: [
-      { img: "/images/about/studio-a.jpg", b: "프로페셔널 스튜디오 A", d: "최대 40명, 정규 과정 강의실" }, { img: "/images/about/studio-b.jpg", b: "프로페셔널 스튜디오 B", d: "최대 20명, 그룹 수업 공간" },
+      { img: "/images/about/studio-a.jpg", b: "프로페셔널 스튜디오 A", d: "넓고 트인 공간으로 최대 40명\n프로젝터, 전자칠판, 샴푸대, 시술 트레이, 이동식 거울, 바닥 콘센트 등 완비" },
+      { img: "/images/about/studio-b.jpg", b: "프로페셔널 스튜디오 B", d: "그룹 수업, 집중 가능한 공간으로 최대 20명\n전자 칠판, 샴푸대, 시술 트레이, 이동식 거울, 바닥 콘센트 등 완비" },
       { img: "/images/about/lounge.jpg", b: "라운지 / 셀프바", d: "안락한 휴게 공간" }, { img: "/images/about/locker.jpg", b: "프라이빗 락커", d: "36개의 개인 보관함" },
-      { img: "/images/about/meeting.jpg", b: "미팅룸 / CEO룸", d: "상담·회의 전용 공간" }, { img: "/images/about/desk.jpg", b: "데스크", d: "수강 안내 · 방문 접수" },
+      { img: "/images/about/meeting.jpg", b: "미팅룸 / CEO룸", d: "상담·회의 전용 공간" }, { img: "/images/about/desk.jpg", b: "데스크(인포메이션)", d: "수강생들에게 정보를 제공하는 공간. 교육 프로그램, 일정, 수업 내용 안내. 재료 구매." },
     ],
   },
   ifbs: {
@@ -208,8 +209,9 @@ export const DEF_ABOUT = {
     ],
   },
   stats: {
-    title: "비주얼아카데미가 만들어온 시간",
-    list: [{ n: "4,200+", l: "누적 수강생" }, { n: "180+", l: "배출 원장" }, { n: "7개", l: "비주얼살롱 지점" }, { n: "11년", l: "교육 운영 연차" }],
+    /* 12.04 — 근거 없는 누적 수치(수강생·원장·연차) 대신 확인 가능한 숫자만 */
+    title: "비주얼아카데미 한눈에 보기",
+    list: [{ n: "7개", l: "비주얼살롱 지점" }, { n: "40명", l: "스튜디오 A 최대 인원" }, { n: "20명", l: "스튜디오 B 최대 인원" }, { n: "36개", l: "개인 락커" }],
     salon: "비주얼살롱 7개 지점과 함께합니다", region: "서울·부산",
     branches: "사가정1호점, 사가정2호점, 마곡나루점, 성수점, 강남신사점, 서면전포점, 서초방배점",
   },
@@ -225,7 +227,7 @@ export const DEF_ABOUT = {
     title: "아카데미 공간 & 수업 현장",
     list: [{ img: "/images/about/studio-a.jpg", c: "프로페셔널 스튜디오 A" }, { img: "/images/about/studio-b.jpg", c: "프로페셔널 스튜디오 B" }, { img: "/images/about/lounge.jpg", c: "라운지 & 셀프바" }, { img: "/images/about/locker.jpg", c: "프라이빗 락커" }, { img: "/images/about/ceo.jpg", c: "미팅룸 / CEO룸" }, { img: "/images/about/certificate.jpg", c: "IFBS 협회 인증 현장" }],
   },
-  way: { title: "비주얼아카데미 강남 본원", mapImg: "", mapNote: "지도 영역 (약도 이미지가 준비되면 이 자리에 들어가요)", addr: "**서울 강남구 언주로 622** (논현동, 구암빌딩) 1층", tel: "010-2755-7452", hours: "평일 10:00 ~ 19:00 (주말·공휴일 휴무)" },
+  way: { title: "비주얼아카데미 강남 본원", mapImg: "", mapNote: "지도 영역 (약도 이미지가 준비되면 이 자리에 들어가요)", addr: "**서울 강남구 언주로 622** (논현동, 구암빌딩) 1층", tel: "010-2755-7452", hours: "강의 일정에 따라 달라요. 방문 전에 전화로 확인해주세요." },
   partner: {
     title: "제휴 · 가맹 문의", lead: "매장 제휴, 가맹 개설, 교육 협업 등 궁금하신 점을 남겨주시면 담당자가 확인 후 연락드려요.",
     types: [{ t: "가맹 개설 문의" }, { t: "교육 제휴 문의" }, { t: "기업 단체 교육 문의" }, { t: "기타" }], btn: "문의 남기기",
