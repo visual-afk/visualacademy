@@ -260,7 +260,7 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
                 <p>
                   {modal.a.status === "입금 대기"
                     ? "아직 입금 전이라 바로 취소돼요."
-                    : "환불 규정(개강 7일 전 전액 · 3일 전 50%)에 따라 확인 후 환불해 드려요."}
+                    : "환불 규정(개강 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% · 당일부터 불가)에 따라 확인 후 환불해 드려요."}
                 </p>
                 <div className="modal-actions">
                   <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>닫기</button>

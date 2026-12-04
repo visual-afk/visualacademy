@@ -44,7 +44,7 @@ export const DEF_MAIN = {
     ],
   },
   online: {
-    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜 · 미용 경영의 신 — 원하는 시간에 들으세요.",
+    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜 · 오토사장반 — 원하는 시간에 들으세요.",
     feats: "", btn: "온라인 강의 보기", priceName: "이천플랜", price: "1,800,000원",
   },
   /*
@@ -56,7 +56,7 @@ export const DEF_MAIN = {
     cats: "레벨교육, 어프로치·연화, 모발과학, 온라인 클래스",
     levelOrder: "리현, 준모, 창민, 성실, 호승",
     list: [
-      { name: "이유경", role: "대표원장", img: "/images/instructors/lee-yukyung.jpg", insta: "", cats: "온라인 클래스", tags: "미용 경영의 신, 월 2000플랜", career: "", career2Title: "", career2: "", intro: "", link: "/about/greeting" },
+      { name: "이유경", role: "대표원장", img: "/images/instructors/lee-yukyung.jpg", insta: "", cats: "온라인 클래스", tags: "오토사장반, 월 2000플랜", career: "", career2Title: "", career2: "", intro: "", link: "/about/greeting" },
       { name: "순돌", role: "이사 · 원장", img: "/images/instructors/soondol.jpg", insta: "visual_soondol", cats: "모발과학", tags: "",
         career: "",
         career2Title: "",
@@ -115,9 +115,9 @@ export const DEF_MAIN = {
     rfTitle: "환불 규정",
     rfTh: [{ t: "구분" }, { t: "환불 기준" }, { t: "환불 비율" }],
     rfCats: [
-      { name: "정규 레벨 과정", sub: "(디자이너의 정석)", rows: [{ c: "개강 7일 전까지", r: "전액 환불" }, { c: "개강 3일 전까지", r: "50% 환불" }, { c: "개강 3일 전 이후 / 1회차 출석 이후", r: "환불 불가" }] },
-      { name: "단독 특강 · 세미나", sub: "(1일 과정)", rows: [{ c: "개강 7일 전까지", r: "전액 환불" }, { c: "개강 3일 전까지", r: "50% 환불" }, { c: "개강 3일 전 이후", r: "환불 불가" }] },
-      { name: "온라인 강의", sub: "", rows: [{ c: "첫 강의 시청 전", r: "전액 환불" }, { c: "첫 강의 시청 후", r: "환불 제한" }] },
+      { name: "정규 레벨 과정", sub: "(디자이너의 정석)", rows: [{ c: "개강 7일 전까지", r: "100% 환불" }, { c: "개강 6~4일 전", r: "90% 환불" }, { c: "개강 3~1일 전", r: "50% 환불" }, { c: "개강 당일부터", r: "환불 불가" }] },
+      { name: "단독 특강 · 세미나", sub: "(1일 과정)", rows: [{ c: "개강 7일 전까지", r: "100% 환불" }, { c: "개강 6~4일 전", r: "90% 환불" }, { c: "개강 3~1일 전", r: "50% 환불" }, { c: "개강 당일부터", r: "환불 불가" }] },
+      { name: "온라인 강의", sub: "", rows: [{ c: "시청 시작 전", r: "100% 환불" }, { c: "시청을 시작한 뒤", r: "환불 불가" }] },
     ],
     rfNoteTitle: "안내",
     rfNote: "위 환불 규정은 전자상거래 등에서의 소비자보호에 관한 법률 등 관련 법령에 따라 운영돼요. 천재지변, 강사·시설 사정 등 학원 귀책 사유로 인한 휴강·폐강 시에는 규정과 무관하게 전액 환불돼요.\n환불 신청은 마이페이지 또는 카카오채널을 통해 접수하며, 신청일로부터 영업일 기준 3~5일 이내 처리돼요.",
@@ -136,7 +136,7 @@ export const DEF_LIST = {
       { label: "초보", name: "레벨 1", chips: "", card: "STEP 1 · 초보 — 디자이너의 정석 레벨 1", meta: "월요일반 · 10주 · 강남 본원" },
       { label: "중급", name: "레벨 2", chips: "", card: "STEP 2 · 중급 — 디자이너의 정석 레벨 2", meta: "화요일반 · 10주 · 레벨1 수료 필요" },
       { label: "고급", name: "레벨 3", chips: "손상모 연화 노하우", card: "STEP 3 · 고급 — 디자이너의 정석 레벨 3", meta: "수요일반 · 10주 · 레벨2 수료 필요" },
-      { label: "미용 경영의 신", name: "레벨 4", chips: "창업·경영 컨설팅, 미용 경영의 신 (온라인), 월 2000플랜 (온라인)", card: "STEP 4 · 미용 경영의 신 — 디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요" },
+      { label: "오토 사장", name: "레벨 4", chips: "창업·경영 컨설팅, 오토사장반 (온라인), 월 2000플랜 (온라인)", card: "STEP 4 · 오토 사장 — 디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요" },
     ],
   },
   filters: {
