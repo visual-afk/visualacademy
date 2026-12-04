@@ -7,30 +7,27 @@ import { useToast } from "@/components/common/useToast";
 import SiteHeader from "@/components/site/SiteHeader";
 import TabBar from "@/components/site/TabBar";
 import {
+  appBadge,
+  appNotice,
   applications as mockApplications,
+  CLAIM_REASONS,
+  claimInfo,
   me as mockMe,
   MY_TABS,
   myCourses as mockCourses,
   myPayments as mockPayments,
-  type ApplicationStatus,
+  showInApply,
   type MyApplication,
   type MyCourse,
   type MyPayment,
   type MyPaymentStatus,
 } from "@/data/mypage";
 import { ROUTES } from "@/data/site";
+import { dday, taxNote, won } from "@/lib/format";
 import { logout } from "@/lib/loginState";
-import { taxNote, won } from "@/lib/format";
 
 type MyTab = (typeof MY_TABS)[number]["key"];
 
-const APP_BADGE: Record<ApplicationStatus, string> = {
-  "수강 확정": "badge-mint",
-  "입금 대기": "badge-amber",
-  "수강 완료": "badge-line",
-  "취소 요청": "badge-amber",
-  "신청 취소": "badge-red",
-};
 const PAY_BADGE: Record<MyPaymentStatus, string> = {
   결제완료: "badge-mint",
   "입금 대기": "badge-amber",
@@ -38,47 +35,106 @@ const PAY_BADGE: Record<MyPaymentStatus, string> = {
   환불완료: "badge-red",
 };
 
-type Receipt = MyPayment;
-type Modal = { kind: "receipt"; p: Receipt } | { kind: "cancel"; a: MyApplication } | { kind: "withdraw" } | { kind: "withdrawn" } | { kind: "logout" } | null;
+type Modal = { kind: "receipt"; p: MyPayment } | { kind: "claim"; list: MyApplication[] } | { kind: "withdraw" } | { kind: "logout" } | null;
 
 export type MyInfo = typeof mockMe;
 export type MyData = { applications: MyApplication[]; payments: MyPayment[]; courses: MyCourse[] };
 
 const MOCK: MyData = { applications: mockApplications, payments: mockPayments, courses: mockCourses };
 
+/** 2026-10-25T10:00:00Z → 2026.10.25 */
+const dotDate = (iso: string) => iso.slice(0, 10).replace(/-/g, ".");
+
+/** 온라인 수강 카드 오른쪽 — 수강 버튼 · 남은 기간, 또는 상태 뱃지 */
+function CourseRight({ c, app, onMock }: { c: MyCourse; app?: MyApplication; onMock: () => void }) {
+  if (app?.status === "취소 요청") return <span className="badge badge-amber">취소·환불 접수</span>;
+  if (app?.status === "신청 취소") return <span className="badge badge-red">{app.refunded ? "환불 완료" : "신청 취소"}</span>;
+  const left = c.expiresAt ? dday(c.expiresAt) : null;
+  if (left != null && left < 0) return <span className="badge badge-line">시청 기간 종료</span>;
+  const label = c.done ? "다시보기" : c.pct > 0 ? "이어보기" : "바로 수강하기";
+  const cls = `btn ${c.done ? "btn-ghost" : "btn-mint"} btn-sm`;
+  return (
+    <>
+      {c.classId ? (
+        <Link className={cls} href={`/mypage/courses/${c.classId}`}>{label}</Link>
+      ) : (
+        <button type="button" className={cls} onClick={onMock}>{label}</button>
+      )}
+      <span className="course-expiry">
+        {left != null && left <= 14 ? `D-${left} · ` : ""}
+        {c.expiry}까지 시청 가능
+      </span>
+    </>
+  );
+}
+
 /** me·data: 로그인한 회원 정보와 신청·결제·수강 내역 (DB 미연결이면 목업) */
 export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyTab; me?: MyInfo; data?: MyData }) {
   const { applications, payments: myPayments, courses: myCourses } = data;
   const router = useRouter();
-  const [cancelling, setCancelling] = useState<string | null>(null);
-
-  const cancel = async (a: MyApplication) => {
-    setModal(null);
-    if (!a.orderId) return showToast("취소 신청이 접수됐어요 · 환불 규정에 따라 처리돼요");
-    setCancelling(a.orderId);
-    try {
-      const res = await fetch(`/api/me/orders/${a.orderId}/cancel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) return showToast(d.error ?? "취소하지 못했어요");
-      showToast(d.status === "신청취소" ? "신청을 취소했어요" : "취소 요청이 접수됐어요 · 환불 규정에 따라 처리돼요");
-      router.refresh();
-    } finally {
-      setCancelling(null);
-    }
-  };
   const [modal, setModal] = useState<Modal>(null);
-  const [pwError, setPwError] = useState("");
-  const { toast, showToast } = useToast();
+  const { toast, showToast } = useToast(2400);
 
-  const saveInfo = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const pw = String(fd.get("pw") ?? "");
-    const pw2 = String(fd.get("pw2") ?? "");
-    if (pw && pw.length < 8) return setPwError("비밀번호는 8자 이상으로 입력해주세요");
-    if (pw !== pw2) return setPwError("새 비밀번호가 서로 달라요");
-    setPwError("");
-    showToast("정보를 저장했어요");
+  /* 취소·환불 탭 */
+  const [picked, setPicked] = useState<string[]>([]);
+  const [why, setWhy] = useState<string>(CLAIM_REASONS[0]);
+  const [memo, setMemo] = useState("");
+  const [sending, setSending] = useState(false);
+  const [claimDone, setClaimDone] = useState<string[]>([]);
+
+  const applyList = applications.filter(showInApply);
+  const claimRows = applications.flatMap((a, i) => {
+    const info = claimInfo(a, myCourses);
+    return info ? [{ a, info, key: a.orderId ?? `mock-${i}` }] : [];
+  });
+  const claimable = claimRows.filter((r) => r.info.ok).length;
+  const requested = applications.filter((a) => a.status === "취소 요청");
+  const togglePick = (key: string) => setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
+
+  const submitClaim = async (list: MyApplication[]) => {
+    setModal(null);
+    const reason = `${why}${memo.trim() ? ` · ${memo.trim()}` : ""}`.slice(0, 200);
+    const real = list.filter((a) => a.orderId);
+    // 목업(로그인 전 예시 화면)은 서버에 보내지 않는다
+    if (real.length === 0) {
+      setClaimDone(["예시 화면이라 실제로 접수되지는 않아요. 로그인하면 내 수강으로 신청할 수 있어요."]);
+      setPicked([]);
+      return;
+    }
+    setSending(true);
+    let asked = 0;
+    let cancelled = 0;
+    const fails: string[] = [];
+    try {
+      for (const a of real) {
+        try {
+          const res = await fetch(`/api/me/orders/${a.orderId}/cancel`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reason }),
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) fails.push(`${a.title} — ${d.error ?? "신청하지 못했어요"}`);
+          else if (d.status === "신청취소") cancelled++;
+          else asked++;
+        } catch {
+          fails.push(`${a.title} — 연결이 끊겼어요. 다시 시도해주세요`);
+        }
+      }
+    } finally {
+      setSending(false);
+    }
+    const msgs: string[] = [];
+    if (asked) msgs.push(`취소·환불 신청 ${asked}건이 접수됐어요. 바로 취소되지 않고, 관리자 확인 후 승인되면 환불이 진행돼요.`);
+    if (cancelled) msgs.push(`입금 전(또는 무료) 신청 ${cancelled}건은 바로 취소됐어요.`);
+    if (fails.length) msgs.push(`신청하지 못한 수강: ${fails.join(" / ")}`);
+    setClaimDone(msgs);
+    setPicked([]);
+    setMemo("");
+    if (asked || cancelled) {
+      showToast(asked ? "신청이 접수됐어요 · 관리자 확인 후 승인돼요" : "신청을 취소했어요");
+      router.refresh();
+    }
   };
 
   return (
@@ -93,7 +149,7 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
 
       <div className="wrap narrow pagehead">
         <h1>마이페이지</h1>
-        <p>신청 내역, 결제 내역, 온라인 수강권한을 한눈에 확인하세요.</p>
+        <p>수강 내역, 결제 내역, 온라인 수강을 한눈에 확인하세요.</p>
       </div>
 
       <div className="wrap narrow">
@@ -103,7 +159,7 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
             <p className="profile-name">
               {me.name} 님 <span className="badge badge-mint">{me.grade}</span>
             </p>
-            <p className="profile-meta">{me.email} · {me.phone}</p>
+            <p className="profile-meta">{[me.email, me.phone].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="profile-actions">
             <Link className="btn btn-ghost btn-sm" href="/mypage?tab=info">정보 수정</Link>
@@ -116,32 +172,35 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
           {tab === "apply" && (
             <div className="section">
               <div className="section-head">
-                <h2>신청 내역</h2>
-                <span className="count">총 {applications.length}건</span>
+                <h2>수강 내역</h2>
+                <span className="count">총 {applyList.length}건</span>
               </div>
-              {applications.length === 0 && <p className="empty-note">아직 신청한 클래스가 없어요. <Link href={ROUTES.classes}>클래스 둘러보기</Link></p>}
-              {applications.map((a) => (
-                <div key={a.orderId ?? a.title} className="app-card">
-                  <div className={`app-thumb ${a.thumb}`} />
-                  <div className="app-body">
-                    <p className="app-cat">{a.cat}</p>
-                    <p className="app-title">{a.slug ? <Link href={ROUTES.classDetail(a.slug)}>{a.title}</Link> : a.title}</p>
-                    <div className="app-meta">
-                      <span>{a.when}</span>
-                      <span>{a.place}</span>
+              {applyList.length === 0 && <p className="empty-note">아직 신청한 클래스가 없어요. <Link href={ROUTES.classes}>클래스 보러가기</Link></p>}
+              {applyList.map((a, i) => {
+                const [label, cls] = appBadge(a);
+                const notice = appNotice(a);
+                return (
+                  <div key={a.orderId ?? `${a.title}-${i}`} className="app-card">
+                    <div className={`app-thumb ${a.thumb}`} />
+                    <div className="app-body">
+                      <p className="app-cat">{a.cat}</p>
+                      <p className="app-title">{a.slug ? <Link href={ROUTES.classDetail(a.slug)}>{a.title}</Link> : a.title}</p>
+                      <div className="app-meta">
+                        <span>{a.when}</span>
+                        <span>{a.place}</span>
+                      </div>
                     </div>
+                    <div className="app-right">
+                      <span className={`badge ${cls}`}>{label}</span>
+                      <span className="app-price">{won(a.price)}</span>
+                      {(a.status === "수강 확정" || a.status === "입금 대기") && (
+                        <Link className="app-cancel" href="/mypage?tab=claim">취소·환불 신청</Link>
+                      )}
+                    </div>
+                    {notice && <div className="app-notice">{notice}</div>}
                   </div>
-                  <div className="app-right">
-                    <span className={`badge ${APP_BADGE[a.status]}`}>{a.status}</span>
-                    <span className="app-price">{won(a.price)}</span>
-                    {(a.status === "수강 확정" || a.status === "입금 대기") && (
-                      <button type="button" className="app-cancel" disabled={cancelling === a.orderId} onClick={() => setModal({ kind: "cancel", a })}>
-                        {cancelling === a.orderId ? "처리 중…" : "취소 신청"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -151,84 +210,158 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
                 <h2>결제 내역</h2>
                 <span className="count">총 {myPayments.length}건</span>
               </div>
-              <table className="pay-table">
-                <thead>
-                  <tr><th>결제일</th><th>상품명</th><th>결제수단</th><th>상태</th><th>금액</th><th>영수증</th></tr>
-                </thead>
-                <tbody>
-                  {myPayments.length === 0 && (
-                    <tr><td colSpan={6} className="empty-note">결제 내역이 없어요</td></tr>
-                  )}
-                  {myPayments.map((p, i) => (
-                    <tr key={`${p.item}-${i}`}>
-                      <td data-label="결제일">{p.date}</td>
-                      <td data-label="상품명" className="pay-item">{p.item}</td>
-                      <td data-label="결제수단">{p.method}</td>
-                      <td data-label="상태"><span className={`badge ${PAY_BADGE[p.status]}`}>{p.status}</span></td>
-                      <td data-label="금액" className="pay-amount">{won(p.amount)}</td>
-                      <td data-label="영수증">
-                        {p.status === "입금 대기" ? "—" : (
-                          <button type="button" className="receipt-link" onClick={() => setModal({ kind: "receipt", p })}>영수증</button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {myPayments.length === 0 ? (
+                <p className="empty-note">결제 내역이 아직 없어요.</p>
+              ) : (
+                <table className="pay-table">
+                  <thead>
+                    <tr><th>결제일</th><th>상품명</th><th>결제수단</th><th>상태</th><th>금액</th><th>영수증</th></tr>
+                  </thead>
+                  <tbody>
+                    {myPayments.map((p, i) => (
+                      <tr key={`${p.item}-${i}`}>
+                        <td data-label="결제일">{p.date}</td>
+                        <td data-label="상품명" className="pay-item">{p.item}</td>
+                        <td data-label="결제수단">{p.method}</td>
+                        <td data-label="상태"><span className={`badge ${PAY_BADGE[p.status]}`}>{p.status}</span></td>
+                        <td data-label="금액" className="pay-amount">{won(p.amount)}</td>
+                        <td data-label="영수증">
+                          {p.status === "입금 대기" ? "—" : (
+                            <button type="button" className="receipt-link" onClick={() => setModal({ kind: "receipt", p })}>영수증</button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           )}
 
           {tab === "online" && (
             <div className="section">
               <div className="section-head">
-                <h2>온라인 수강권한</h2>
+                <h2>온라인 수강</h2>
                 <span className="count">총 {myCourses.length}건</span>
               </div>
-              {myCourses.length === 0 && <p className="empty-note">수강 중인 온라인 강의가 없어요. <Link href={ROUTES.classList("온라인")}>온라인 강의 보기</Link></p>}
-              {myCourses.map((c) => (
-                <div key={c.title} className="course-card">
-                  <div className={`course-thumb ${c.thumb}`} />
-                  <div className="course-body">
-                    <p className="course-title">{c.title}</p>
-                    <p className="course-meta">{c.meta}</p>
-                    <div className="progress-row">
-                      <div className="progress-track"><div className="progress-fill" style={{ width: `${c.pct}%` }} /></div>
-                      <span className="progress-pct">{c.pct}%</span>
+              {myCourses.length === 0 && <p className="empty-note">구매한 온라인 강의가 아직 없어요. <Link href={ROUTES.classList("온라인")}>온라인 강의 보러가기</Link></p>}
+              {myCourses.map((c) => {
+                const app = c.classId != null ? applications.find((a) => a.online && a.classId === c.classId) : undefined;
+                return (
+                  <div key={c.classId ?? c.title} className="course-card">
+                    <div className={`course-thumb ${c.thumb}`} />
+                    <div className="course-body">
+                      <p className="course-title">{c.title}</p>
+                      <p className="course-meta">{c.meta}</p>
+                      <div className="progress-row">
+                        <div className="progress-track"><div className="progress-fill" style={{ width: `${c.pct}%` }} /></div>
+                        <span className="progress-pct">{c.pct}%</span>
+                      </div>
+                    </div>
+                    <div className="course-right">
+                      <CourseRight c={c} app={app} onMock={() => showToast("예시 화면이라 강의가 열리지 않아요")} />
                     </div>
                   </div>
-                  <div className="course-right">
-                    {c.classId ? (
-                      <Link className={`btn ${c.done ? "btn-ghost" : "btn-mint"} btn-sm`} href={`/mypage/courses/${c.classId}`}>
-                        {c.done ? "다시보기" : "이어보기"}
-                      </Link>
-                    ) : (
-                      <button type="button" className={`btn ${c.done ? "btn-ghost" : "btn-mint"} btn-sm`} onClick={() => showToast("강의 플레이어는 백엔드 연동 후 열려요")}>
-                        {c.done ? "다시보기" : "이어보기"}
-                      </button>
-                    )}
-                    <span className="course-expiry">수강기한 {c.expiry}까지</span>
-                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {tab === "claim" && (
+            <div className="section">
+              <div className="section-head">
+                <h2>취소 · 환불 신청</h2>
+                {claimable > 0 && <span className="count">신청 가능 {claimable}건</span>}
+              </div>
+              <p className="cl-lead">
+                취소하거나 환불받을 수강을 골라 신청해 주세요. <b>바로 취소되지 않고, 관리자 확인 후 승인해 드려요.</b> (입금 전·무료 신청은 바로 취소돼요)
+              </p>
+              {claimDone.length > 0 && (
+                <div className="cl-done" role="status">
+                  {claimDone.map((m) => <p key={m}>{m}</p>)}
                 </div>
-              ))}
+              )}
+              {claimRows.length === 0 && claimDone.length === 0 && <p className="empty-note">취소·환불을 신청할 수 있는 수강이 없어요.</p>}
+              {claimRows.length > 0 && (
+                <>
+                  {claimRows.map(({ a, info, key }) => (
+                    <label key={key} className={`cl-pick${info.ok ? "" : " off"}`}>
+                      <input type="checkbox" disabled={!info.ok || sending} checked={picked.includes(key)} onChange={() => togglePick(key)} />
+                      <div>
+                        <p className="t">{a.title}</p>
+                        <p className="m">{a.when}</p>
+                        <p className={`m${info.ok ? "" : " warn"}`}>{info.note}</p>
+                      </div>
+                      <div className="r">
+                        <span>{won(a.price)}</span>
+                        <span className={`badge ${a.status === "입금 대기" ? "badge-amber" : "badge-mint"}`}>{a.status === "입금 대기" ? "입금 대기" : "결제 완료"}</span>
+                      </div>
+                    </label>
+                  ))}
+                  <div className="cl-form">
+                    <div className="field">
+                      <label htmlFor="cl-why">사유</label>
+                      <select id="cl-why" value={why} onChange={(e) => setWhy(e.target.value)}>
+                        {CLAIM_REASONS.map((r) => <option key={r}>{r}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cl-memo">추가로 남길 말 (선택)</label>
+                      <input id="cl-memo" type="text" maxLength={150} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="관리자에게 전달돼요" />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-mint"
+                      disabled={picked.length === 0 || sending}
+                      onClick={() => setModal({ kind: "claim", list: claimRows.filter((r) => picked.includes(r.key)).map((r) => r.a) })}
+                    >
+                      {sending ? "신청하는 중…" : picked.length ? `선택한 ${picked.length}건 취소·환불 신청하기` : "취소·환불 신청하기"}
+                    </button>
+                  </div>
+                </>
+              )}
+              <p className="cl-policy">
+                환불 규정 — 오프라인: 수업 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% · 당일 환불 불가 / 온라인: 시청 전 전액 · 시청 후 환불 불가
+              </p>
+
+              {requested.length > 0 && (
+                <>
+                  <p className="cl-sub">신청 내역</p>
+                  {requested.map((a, i) => (
+                    <div key={a.orderId ?? `${a.title}-${i}`} className="app-card cl-req">
+                      <div className="app-body">
+                        <p className="app-title">{a.title}</p>
+                        <div className="app-meta">
+                          <span>{won(a.price)}</span>
+                          {a.cancelRequest && <span>{dotDate(a.cancelRequest.requestedAt)} 신청</span>}
+                          {a.cancelRequest?.reason && <span>사유: {a.cancelRequest.reason}</span>}
+                        </div>
+                      </div>
+                      <div className="app-right">
+                        <span className="badge badge-amber">관리자 확인 중</span>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           )}
 
           {tab === "info" && (
             <div className="section">
               <h2 style={{ marginBottom: 19 }}>내 정보</h2>
-              <form className="info-form" onSubmit={saveInfo}>
-                <div className="field"><label htmlFor="my-name">이름</label><input id="my-name" type="text" defaultValue={me.name} /></div>
-                <div className="field"><label htmlFor="my-email">이메일</label><input id="my-email" type="text" defaultValue={me.email} disabled /></div>
-                <div className="field"><label htmlFor="my-phone">휴대폰 번호</label><input id="my-phone" type="tel" defaultValue={me.phone} /></div>
-                <div className="field-row">
-                  <div className="field"><label htmlFor="my-pw">비밀번호 변경</label><input id="my-pw" name="pw" type="password" placeholder="새 비밀번호" autoComplete="new-password" /></div>
-                  <div className="field"><label htmlFor="my-pw2">비밀번호 확인</label><input id="my-pw2" name="pw2" type="password" placeholder="새 비밀번호 확인" autoComplete="new-password" /></div>
+              <div className="info-form">
+                <div className="field"><label htmlFor="my-name">이름</label><input id="my-name" type="text" value={me.name} readOnly disabled /></div>
+                <div className="field"><label htmlFor="my-email">이메일</label><input id="my-email" type="text" value={me.email} readOnly disabled /></div>
+                <div className="field">
+                  <label htmlFor="my-phone">휴대폰 번호</label>
+                  <input id="my-phone" type="tel" value={me.phone} readOnly disabled />
+                  <p className="field-hint">수업 시간·준비물 안내가 이 번호로 가요.</p>
                 </div>
-                {pwError && <p className="form-err">{pwError}</p>}
-                <button type="submit" className="btn btn-mint">정보 저장</button>
+                <p className="info-note">이름·휴대폰 번호는 아직 여기서 바꿀 수 없어요. 바뀐 정보가 있으면 카카오채널로 알려주세요.</p>
                 <div className="divider-line" />
                 <button type="button" className="danger-link" onClick={() => setModal({ kind: "withdraw" })}>회원 탈퇴</button>
-              </form>
+              </div>
             </div>
           )}
         </div>
@@ -254,34 +387,23 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
                 </div>
               </>
             )}
-            {modal.kind === "cancel" && (
+            {modal.kind === "claim" && (
               <>
-                <h3>{modal.a.status === "입금 대기" ? "신청을 취소할까요?" : "취소를 요청할까요?"}</h3>
+                <h3>{modal.list.length}건 취소·환불을 신청할까요?</h3>
                 <p>
-                  {modal.a.status === "입금 대기"
-                    ? "아직 입금 전이라 바로 취소돼요."
-                    : "환불 규정(개강 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% · 당일부터 불가)에 따라 확인 후 환불해 드려요."}
+                  신청해도 바로 취소되지 않아요. 관리자가 확인하고 승인하면 환불 규정에 따라 환불돼요.
+                  {modal.list.some((a) => a.status === "입금 대기" || a.price === 0) && " 입금 전·무료 신청은 바로 취소돼요."}
                 </p>
                 <div className="modal-actions">
                   <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>닫기</button>
-                  <button type="button" className="btn btn-danger" onClick={() => cancel(modal.a)}>취소하기</button>
+                  <button type="button" className="btn btn-danger" onClick={() => submitClaim(modal.list)}>신청하기</button>
                 </div>
               </>
             )}
             {modal.kind === "withdraw" && (
               <>
-                <h3>정말 탈퇴하시겠어요?</h3>
-                <p>수강 이력과 수강권한이 모두 삭제되며 복구할 수 없어요. 진행 중인 수강이 있으면 먼저 정리가 필요해요.</p>
-                <div className="modal-actions">
-                  <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>취소</button>
-                  <button type="button" className="btn btn-danger" onClick={() => setModal({ kind: "withdrawn" })}>탈퇴하기</button>
-                </div>
-              </>
-            )}
-            {modal.kind === "withdrawn" && (
-              <>
-                <h3>탈퇴 요청이 접수됐어요</h3>
-                <p>프로토타입 화면이라 실제로 처리되지는 않아요. 백엔드 연동 후 계정 삭제가 진행돼요.</p>
+                <h3>회원 탈퇴는 카카오채널로 요청해주세요</h3>
+                <p>탈퇴하면 수강 이력과 수강권한이 모두 삭제되며 복구할 수 없어요. 진행 중인 수강이 있으면 먼저 정리가 필요해요.</p>
                 <div className="modal-actions">
                   <button type="button" className="btn btn-mint" onClick={() => setModal(null)}>확인</button>
                 </div>

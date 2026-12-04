@@ -209,21 +209,23 @@ const SEC_MY: Record<string, SectionSchema> = {
   profile: { name: "내 프로필 카드", sub: "등급 뱃지 · 수정 버튼", fields: [
     { k: "badge", l: "회원 등급 뱃지", t: "text", hint: "예: 정회원" }, { k: "edit", l: "정보 수정 버튼 글자", t: "text" },
     { note: "이름·이메일·연락처는 로그인한 회원 정보가 자동으로 들어와요." }] },
-  tabs: { name: "탭 이름 (4개)", sub: "신청 · 결제 · 온라인 수강 · 내 정보", fields: [
+  tabs: { name: "탭 이름 (5개)", sub: "수강 · 결제 · 온라인 수강 · 취소·환불 · 내 정보", fields: [
     { k: "list", l: "탭", t: "list", item: "탭", fixed: true, f: [{ k: "t", l: "탭 이름", t: "text" }] }] },
-  apply: { name: "신청 내역 탭", sub: "제목", fields: [{ k: "title", l: "제목", t: "text" },
+  apply: { name: "수강 내역 탭", sub: "제목", fields: [{ k: "title", l: "제목", t: "text" },
     { note: "신청한 클래스 카드(이름·일정·금액·상태)는 신청자 목록에서 자동으로 들어와요." }] },
   pay: { name: "결제 내역 탭", sub: "제목 · 표 머리글", fields: [{ k: "title", l: "제목", t: "text" },
     { k: "th", l: "표 머리글 (6칸)", t: "list", item: "칸", fixed: true, f: [{ k: "t", l: "머리글", t: "text" }] },
     { k: "receipt", l: "영수증 보기 링크 글자", t: "text" },
     { note: "결제 내용은 매출 관리에서 자동으로 들어와요." }] },
-  online: { name: "온라인 수강권한 탭", sub: "제목 · 버튼 · 수강기한 문구", fields: [{ k: "title", l: "제목", t: "text" },
+  online: { name: "온라인 수강 탭", sub: "제목 · 버튼 · 수강기한 문구", fields: [{ k: "title", l: "제목", t: "text" },
     { k: "btn1", l: "진행 중 강의 버튼", t: "text" }, { k: "btn2", l: "수강 완료 강의 버튼", t: "text" },
     { k: "exp1", l: "수강기한 앞 글자", t: "text" }, { k: "exp2", l: "수강기한 뒤 글자", t: "text", hint: "날짜 뒤에 붙는 말 (예: 까지)" }] },
-  info: { name: "내 정보 탭", sub: "입력칸 이름 · 버튼 · 탈퇴 안내", fields: [{ k: "title", l: "제목", t: "text" },
+  claim: { name: "취소·환불 탭", sub: "제목 · 안내 문구 · 신청 버튼", fields: [{ k: "title", l: "제목", t: "text" },
+    { k: "lead", l: "안내 문구", t: "textarea" }, { k: "btn", l: "신청 버튼 글자", t: "text" },
+    { note: "신청할 수 있는 수강 목록·사유 선택지·신청 상태는 회원 데이터로 자동으로 들어와요. 신청은 관리자가 승인해야 환불이 진행돼요." }] },
+  info: { name: "내 정보 탭", sub: "입력칸 이름 · 안내 · 탈퇴 안내", fields: [{ k: "title", l: "제목", t: "text" },
     { k: "l1", l: "1번 입력칸 이름", t: "text" }, { k: "l2", l: "2번 입력칸 이름", t: "text" }, { k: "l3", l: "3번 입력칸 이름", t: "text" },
-    { k: "l4", l: "비밀번호 입력칸 이름", t: "text" }, { k: "l5", l: "비밀번호 확인 입력칸 이름", t: "text" },
-    { k: "save", l: "저장 버튼 글자", t: "text" }, { k: "out", l: "탈퇴 링크 글자", t: "text" },
+    { k: "note", l: "정보 변경 안내 문구", t: "textarea", hint: "내 정보 저장 기능이 생기기 전까지 보이는 안내" }, { k: "out", l: "탈퇴 링크 글자", t: "text" },
     { k: "outMsg", l: "탈퇴 확인 팝업 문구", t: "textarea" }] },
 };
 

@@ -21,7 +21,7 @@
 
   .tabbar{margin-bottom:38px}
   .tabbar-btn{padding:15px 6px;font-size:13.5px;letter-spacing:.008em}
-  /* 모바일: 탭 4개가 가로 스크롤 없이 한 줄에 들어가게 (11.12 모바일 여백 수정) */
+  /* 모바일: 탭 5개가 가로 스크롤 없이 한 줄에 들어가게 (11.12 모바일 여백 수정) */
   @media(max-width:640px){.tabbar-btn{flex:1 1 0;min-width:0;font-size:11.5px;padding:12px 3px}}
   .tab-panel{padding-bottom:118px}
 
@@ -111,6 +111,41 @@
   .receipt-dl dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   .receipt-tax{font-size:12px!important;color:var(--ink-3)!important;text-align:right;margin:2px 0 0!important;font-variant-numeric:tabular-nums}
   .modal-box .btn-danger{background:var(--red);color:#fff}
+
+  /* 수강 내역 카드 아래 안내 줄 (12.04 시안) */
+  .app-notice{flex-basis:100%;background:var(--surface-soft,var(--surface));border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink-2);line-height:1.6}
+  a.app-cancel{text-decoration:underline}
+
+  /* 취소·환불 탭 (12.04 시안) — 수강을 골라 사유와 함께 신청 → 관리자 승인 */
+  .cl-lead{margin:0 0 18px;font-size:14px;color:var(--ink-2);line-height:1.6}
+  .cl-lead b{color:var(--ink)}
+  .cl-pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:1.5px solid var(--line-strong);
+    border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;cursor:pointer;background:var(--bg)}
+  .cl-pick:has(input:checked){border-color:var(--mint);background:var(--mint-l)}
+  .cl-pick.off{cursor:default;border-color:var(--line);background:var(--surface-soft,var(--surface))}
+  .cl-pick.off .t{color:var(--ink-3)}
+  .cl-pick input{width:20px;height:20px;accent-color:var(--mint);margin:0}
+  .cl-pick .t{font-weight:700;font-size:15px;margin:0 0 4px}
+  .cl-pick .m{font-size:12.5px;color:var(--ink-3);margin:0}
+  .cl-pick .m.warn{color:var(--red-d)}
+  .cl-pick .r{text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+  .cl-form{margin-top:20px;padding-top:20px;border-top:1px solid var(--line);max-width:520px}
+  .cl-form .btn{width:100%;margin-top:6px}
+  .cl-done{border:1px solid var(--mint);background:var(--mint-l);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;font-size:14px;line-height:1.6;color:var(--mint-d)}
+  .cl-done p{margin:0}
+  .cl-done p+p{margin-top:6px}
+  .cl-policy{margin:22px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.7}
+  .cl-sub{font-size:14px;font-weight:700;margin:26px 0 10px}
+  .cl-req{margin-bottom:10px}
+  @media(max-width:520px){
+    .cl-pick{grid-template-columns:auto minmax(0,1fr)}
+    .cl-pick .r{grid-column:2;flex-direction:row;justify-content:space-between;align-items:center;width:100%}
+  }
+
+  .field select{width:100%;border:1.5px solid var(--line-strong);border-radius:15px;padding:11px 14px;font-size:14px;font-family:var(--font);color:var(--ink);background:var(--bg)}
+  .field select:focus{outline:none;border-color:var(--mint)}
+  .field-hint{font-size:12.5px;color:var(--ink-3);margin:6px 0 0}
+  .info-note{font-size:13px;color:var(--ink-2);background:var(--surface);border-radius:14px;padding:12px 14px;margin:4px 0 0;line-height:1.6}
 
   .site-footer{padding:65px 0 46px}
 
