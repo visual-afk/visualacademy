@@ -3,15 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ROUTES } from "@/data/site";
-
-/*
- * 오프라인 환불 비율 — 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% · 강의 당일 0%.
- * src/lib/classes.ts refundPolicy · src/data/mypage.ts refundRate 와 같은 규칙.
- * TODO: 공용 환불 규칙 파일(src/lib/refundRule.ts)이 생기면 그 refundRate 로 바꾼다 (지금은 병합 충돌을 피하려고 여기 둠).
- */
-function refundRate(daysBefore: number): number {
-  return daysBefore >= 7 ? 100 : daysBefore >= 4 ? 90 : daysBefore >= 1 ? 50 : 0;
-}
+/* 오프라인 환불 비율 — 환불·취소 처리 화면과 같은 공용 규칙 (7일 전 100% · 6~4일 전 90% · 3~1일 전 50% · 당일 0%) */
+import { refundRate } from "@/lib/refundRule";
 
 const RATES: { k: number; label: string; value: string }[] = [
   { k: 100, label: "7일 전까지", value: "100%" },

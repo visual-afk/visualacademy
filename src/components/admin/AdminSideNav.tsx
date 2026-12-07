@@ -19,7 +19,7 @@ const GROUPS: Group[] = [
       { label: "수강 관리" },
       { label: "신청자 목록", href: ROUTES.adminApplicants, match: (p) => p.startsWith(ROUTES.adminApplicants) },
       { label: "환불·취소 처리", href: ROUTES.adminClaims, match: (p) => p.startsWith(ROUTES.adminClaims) },
-      { label: "환불 계산" },
+      { label: "환불 계산", href: ROUTES.adminRefundCalc, match: (p) => p.startsWith(ROUTES.adminRefundCalc) },
       { label: "개설 알림", href: ROUTES.adminAlerts, match: (p) => p.startsWith(ROUTES.adminAlerts) },
     ],
   },
@@ -31,11 +31,11 @@ const GROUPS: Group[] = [
     items: [
       { label: "매출 현황", href: `${ROUTES.admin}#sales` },
       { label: "결제 내역 · 환불", href: ROUTES.adminPayments, match: (p) => p.startsWith(ROUTES.adminPayments) },
-      { label: "정산" },
+      { label: "정산", href: ROUTES.adminSettle, match: (p) => p.startsWith(ROUTES.adminSettle) },
     ],
   },
   { title: "소통", items: [{ label: "문의·구매평", href: ROUTES.adminInquiries, match: (p) => p.startsWith(ROUTES.adminInquiries) }] },
-  { title: "사이트", items: [{ label: "필수 안내" }, { label: "고객 구매창 미리보기" }] },
+  { title: "사이트", items: [{ label: "필수 안내" }, { label: "고객 구매창 미리보기", href: ROUTES.adminBuyPreview, match: (p) => p.startsWith(ROUTES.adminBuyPreview) }] },
 ];
 
 export default function AdminSideNav() {
