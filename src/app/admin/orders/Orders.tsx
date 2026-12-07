@@ -68,7 +68,7 @@ function Act({ o, today }: { o: OpsOrder; today: string }) {
           <label className="chip off"><input type="checkbox" disabled />입금시트</label>
           <label className="chip off"><input type="checkbox" disabled />안내 발송</label>
           <button className="btn btn-mint sm" type="button" disabled>수강완료</button>
-          <Link className="btn btn-danger sm" href={ROUTES.adminPayments}>환불</Link>
+          <Link className="btn btn-danger sm" href={ROUTES.adminPaymentFocus(o.orderNo, { refund: true })}>환불</Link>
           {!isToday && <span className="why full">수강완료는 강의 당일에 눌러요</span>}
         </>
       );

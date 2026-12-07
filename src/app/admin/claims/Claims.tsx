@@ -91,7 +91,7 @@ export default function Claims({ initial }: { initial: Claim[] }) {
                   </div>
                   {c.state === "wait" ? (
                     <div className="btns">
-                      <Link className="btn btn-mint sm" href={ROUTES.adminPayments}>승인하고 환불</Link>
+                      <Link className="btn btn-mint sm" href={ROUTES.adminPaymentFocus(c.orderNo, { refund: true, amount: c.rule.amount })}>승인하고 환불</Link>
                       <button className="btn btn-ghost sm" type="button" disabled>반려</button>
                       <span className="why">반려는 백엔드 연결 후 사용할 수 있어요</span>
                     </div>
