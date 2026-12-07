@@ -20,7 +20,7 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/api/
   const db = getAdminSupabase();
   const { data: order } = await db.from("orders").select("*").eq("order_no", orderNo).maybeSingle();
   if (!order) return bad("주문을 찾을 수 없어요", 404);
-  const { data: pay } = await db.from("payments").select("toss_payment_key, amount, status, refund").eq("order_id", order.id).maybeSingle();
+  const { data: pay } = await db.from("payments").select("toss_payment_key, amount, status, refund, tax_type").eq("order_id", order.id).maybeSingle();
   if (!pay?.toss_payment_key) return bad("토스 결제 정보가 없는 건이에요 (이관·수기 건은 직접 환불해주세요)");
   if (!["결제완료", "부분환불"].includes(pay.status)) return bad("환불할 수 있는 상태가 아니에요");
 
@@ -31,7 +31,9 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/api/
 
   try {
     const reason = b.memo ? `${b.reason} · ${b.memo}`.slice(0, 200) : b.reason;
-    const p = await cancelPayment(pay.toss_payment_key, reason, amount, `refund-${order.id}-${refunded}-${amount ?? "full"}`);
+    // 면세 결제는 취소 금액 전체가 면세 (전액 환불이면 남은 잔액 전체)
+    const taxFree = pay.tax_type === "exempt" ? (amount ?? balance) : 0;
+    const p = await cancelPayment(pay.toss_payment_key, reason, amount, `refund-${order.id}-${refunded}-${amount ?? "full"}`, taxFree);
     await applyTossPayment(order as OrderRow, p);
     const refundedNow = p.totalAmount - p.balanceAmount;
     // 계산서 금액 맞추기는 환불을 막지 않는다 — 실패하면 화면과 본사 채팅으로 알리고 팝빌에서 직접 처리
