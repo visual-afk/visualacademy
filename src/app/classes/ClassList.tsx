@@ -85,7 +85,8 @@ function ClassButton({ c, small }: { c: Row; small?: boolean }) {
       </button>
     );
   }
-  const href = c.type === "waitlist" || c.type === "upcoming" ? ROUTES.classDetail(c.slug) : ROUTES.checkout(c.slug);
+  /* 12.07: 목록에서 바로 신청·결제로 건너뛰지 않는다 — 항상 클래스 상세를 먼저 보여준다 */
+  const href = ROUTES.classDetail(c.slug);
   return (
     <Link className={cls} href={href}>
       {label}
