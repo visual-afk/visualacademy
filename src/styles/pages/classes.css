@@ -14,37 +14,49 @@
 }
 
 .site.pg-classes{
-  /* 단계별 컬러 그레이딩 — 단일 민트 계열, 단계가 올라갈수록 짙어짐 */
-  --s1-bg:#e8f6f5; --s1-ink:#08706c;
-  --s2-bg:#a9ddd9; --s2-ink:#08706c;
-  --s3-bg:#0aa6a1; --s3-ink:#ffffff;
-  --s4-bg:#08706c; --s4-ink:#ffffff;
+  /* 단계별 컬러 그레이딩 — 민트 한 가지(#67f7e0) 계열, 단계가 올라갈수록 짙어짐 (4단계만 흰 글자) */
+  --s1-bg:#e9fcf8; --s1-ink:#14161a;
+  --s2-bg:#b9f9ee; --s2-ink:#14161a;
+  --s3-bg:#67f7e0; --s3-ink:#14161a;
+  --s4-bg:#14161a; --s4-ink:#ffffff;
+  /* 레벨 카드 번호 동그라미는 12.07 정리 전 색 그대로 (예외 — 레벨 카드 구역은 이전 모습 유지) */
+  --node1-bg:#e8f6f5; --node1-ink:#08706c;
+  --node2-bg:#a9ddd9; --node2-ink:#08706c;
+  --node3-bg:#0aa6a1; --node3-ink:#ffffff;
+  --node4-bg:#08706c; --node4-ink:#ffffff;
 
   .badge-line{background:var(--surface);color:var(--ink-2)}
 
   /* page head */
-  .list-head{padding:56px 0 32px;border-bottom:1px solid var(--line)}
-  .list-head h1{font-size:30px;line-height:1.33;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
-  .list-head p{margin:0 0 22px;color:var(--ink-2);font-size:14.5px;line-height:1.5}
+  .list-head{padding:40px 0 24px;border-bottom:1px solid var(--line)}
+  .list-head h1{font-size:28px;line-height:1.33;font-weight:700;margin:0 0 8px;letter-spacing:-.02em}
+  .list-head p{margin:0 0 22px;color:var(--ink-2);font-size:14px;line-height:1.5}
   .searchrow{display:flex;gap:10px;max-width:520px}
-  .searchrow input{flex:1;min-width:0;border:1.5px solid var(--line-strong);border-radius:16px;padding:14px 18px;
-    font-size:14.5px;font-family:var(--font);color:var(--ink);background:var(--bg)}
-  .searchrow input:focus{outline:none;border-color:var(--mint)}
+  .searchrow input{flex:1;min-width:0;border:none;border-radius:10px;padding:14px 18px;
+    font-size:14px;font-family:var(--font);color:var(--ink);background:var(--surface)}
+  .searchrow input:focus{outline:2px solid var(--ink);outline-offset:-2px}
 
   /* 로드맵 — 목록 페이지용 크기 */
-  .roadmap-section{padding:56px 0 64px;border-bottom:1px solid var(--line);overflow:visible}
+  .roadmap-section{padding:44px 0 36px;border-bottom:1px solid var(--line);overflow:visible}
   .roadmap-section .section-head h2{font-size:22px;line-height:1.36;margin:0 0 8px;letter-spacing:-.015em}
   .roadmap-section .section-head p{font-size:14px;line-height:1.55}
   .roadmap-section .exp-tabs{margin:24px 0 64px}
-  .roadmap-section .etab{padding:9px 18px;font-size:13.5px;letter-spacing:.005em}
+  /* 경력 탭 — 테두리 없이 면으로, 모서리 10px */
+  .roadmap-section .etab{padding:9px 18px;font-size:14px;letter-spacing:.005em;border:none;border-radius:10px;background:var(--surface)}
+  .roadmap-section .etab:hover{background:var(--surface-2)}
+  .roadmap-section .etab.active{background:var(--ink);color:#fff}
+  /* 연결 강의 칩 — 테두리 없이, 3·4단계는 옅은 민트 면 + 잉크 글자 */
+  .roadmap-section .rextra-chip{border:none}
+  .roadmap-section .rextra-chip.s3,.roadmap-section .rextra-chip.s4{background:var(--mint-l);color:var(--ink)}
   /* 단계 글씨가 모두 위에 있어 레벨 4의 연결 강의 칩(최대 3줄)이 선 끝과 겹치지 않도록 높게 */
   .roadmap-section .rgraph{height:540px}
   .roadmap-section .rl-step{font-size:22px;margin:0 0 3px}
-  .roadmap-section .rl-name{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
+  .roadmap-section .rl-name{font-size:14px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
   .roadmap-section .rcards{margin-top:4px}
   .roadmap-section .rcard{max-width:280px;padding:20px 20px 18px}
   .roadmap-section .rcard .rc-meta{font-size:12px;margin:0 0 14px}
-  .roadmap-section .rcard .rc-cta{padding:11px;font-size:12.5px;margin-top:0}
+  /* 클래스 목록의 로드맵 카드 버튼은 민트 유지 (메인만 검정) */
+  .roadmap-section .rcard .rc-cta{padding:11px;font-size:12px;margin-top:0;border-radius:10px;background:var(--mint);color:var(--on-mint)}
   @media(max-width:900px){
     .roadmap-section{padding:36px 0 40px}
     .roadmap-section .rgraph{height:340px}
@@ -53,35 +65,35 @@
   }
 
   /* filters */
-  .filterbar{padding:28px 0 10px;border-bottom:1px solid var(--line)}
-  .filterbar .wrap{display:flex;flex-direction:column;gap:30px}
+  .filterbar{padding:22px 0 8px;border-bottom:1px solid var(--line)}
+  .filterbar .wrap{display:flex;flex-direction:column;gap:18px}
   .frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .frow .flabel{font-size:12px;color:var(--ink-3);width:44px;flex-shrink:0}
   .tab{border:none;background:var(--surface);color:var(--ink-2);
-    padding:9px 18px;border-radius:100px;font-size:13.5px;font-weight:600;letter-spacing:.005em;cursor:pointer;font-family:var(--font);transition:.15s}
+    padding:9px 18px;border-radius:10px;font-size:14px;font-weight:600;letter-spacing:.005em;cursor:pointer;font-family:var(--font);transition:.15s}
   .tab:hover{background:var(--surface-2)}
   .tab.on{background:var(--ink);color:#fff}
   .selectbar{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:18px}
-  .selectbar select{border:1px solid var(--line-strong);background:var(--bg);color:var(--ink-2);
-    padding:8px 12px;border-radius:10px;font-size:13px;font-family:var(--font);cursor:pointer}
-  .selectbar select:focus{outline:none;border-color:var(--mint)}
-  .reset-link{font-size:13px;color:var(--ink-3);text-decoration:underline;text-decoration-style:dotted;
+  .selectbar select{border:none;background:var(--surface);color:var(--ink-2);
+    padding:8px 12px;border-radius:10px;font-size:14px;font-family:var(--font);cursor:pointer}
+  .selectbar select:focus{outline:2px solid var(--ink);outline-offset:-2px}
+  .reset-link{font-size:14px;color:var(--ink-3);text-decoration:underline;text-decoration-style:dotted;
     cursor:pointer;background:none;border:none;font-family:var(--font);margin-left:12px;white-space:nowrap}
   .reset-link:hover{color:var(--ink)}
 
-  .tagchip{font-size:10.5px;color:var(--ink-3);background:var(--surface);padding:3px 8px;border-radius:8px;letter-spacing:.01em}
-  .step-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.01em;padding:5px 11px;border-radius:100px;white-space:nowrap}
+  .tagchip{font-size:12px;color:var(--ink-3);background:var(--surface);padding:3px 8px;border-radius:100px;letter-spacing:.01em}
+  .step-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;letter-spacing:.01em;padding:5px 11px;border-radius:100px;white-space:nowrap}
   .step-chip.s1{background:var(--s1-bg);color:var(--s1-ink)}
   .step-chip.s2{background:var(--s2-bg);color:var(--s2-ink)}
   .step-chip.s3{background:var(--s3-bg);color:var(--s3-ink)}
   .step-chip.s4{background:var(--s4-bg);color:var(--s4-ink)}
 
   /* 레벨별 보기 — 정석 순서 섹션 */
-  .order-section{padding:48px 0 16px}
+  .order-section{padding:36px 0 8px}
   .order-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;gap:12px;flex-wrap:wrap}
-  .order-head h2{font-size:18px;line-height:1.4;font-weight:800;margin:0 0 4px;letter-spacing:-.015em}
-  .order-head p{font-size:13px;color:var(--ink-2);line-height:1.55;margin:0}
-  .order-head a{font-size:13px;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+  .order-head h2{font-size:18px;line-height:1.4;font-weight:700;margin:0 0 4px;letter-spacing:-.015em}
+  .order-head p{font-size:14px;color:var(--ink-2);line-height:1.55;margin:0}
+  .order-head a{font-size:14px;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-strong);white-space:nowrap}
   .order-head a:hover{color:var(--ink);border-color:var(--ink)}
 
   .order-track{position:relative;padding-top:2px}
@@ -97,45 +109,53 @@
     .order-col{display:grid;grid-row:span 2;grid-template-rows:subgrid;gap:12px}
     .order-col>.linked-wrap{grid-row:2}
   }
-  .order-card{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:22px 20px;
+  /* 카드는 테두리 없이 연회색 면 (12.07) */
+  .order-card{background:var(--surface);border:none;border-radius:16px;padding:22px 20px;
     transition:box-shadow .18s ease,transform .18s ease;position:relative;display:flex;flex-direction:column}
   .order-card .headrow{align-items:flex-start;min-height:86px}
-  .order-card .badge{align-self:flex-start}
-  .order-card.active:hover{box-shadow:0 16px 32px -18px rgba(20,22,26,.18);transform:translateY(-2px)}
-  /* 준비 중(개설 예정) 레벨 — 점선 대신 옅은 그라데이션 카드 + COMING SOON */
-  .order-card.muted{background:linear-gradient(180deg,#fbfcfb,#f3f6f5);border-color:var(--line)}
-  .order-card.muted::after{content:'COMING SOON';position:absolute;top:18px;right:18px;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--ink-3)}
+  /* 레벨 카드 구역은 이전 글자 크기 유지 — 공통 배지(12px)를 원래 11px로 */
+  .order-card .badge{align-self:flex-start;font-size:11px}
+  .order-card.active:hover{box-shadow:none;transform:translateY(-2px)}
+  /* 준비 중(개설 예정) 레벨 — 다른 레벨 카드와 같은 면 + COMING SOON */
+  .order-card.muted{background:var(--surface)}
+  .order-card.muted::after{content:'COMING SOON';position:absolute;top:18px;right:18px;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--ink-3)}
   .order-card.muted h3,.order-card.muted .ostep{color:var(--ink-3)}
   .order-card.muted .thumb.tg{opacity:.55}
-  .order-card.flash{box-shadow:0 0 0 3px var(--mint)}
+  /* 로드맵에서 넘어왔을 때 잠깐 표시 — 민트 링 대신 잉크 윤곽선 */
+  .order-card.flash{outline:2px solid var(--ink);outline-offset:2px}
 
   .linked-wrap{display:flex;flex-direction:column;gap:10px}
-  /* 레벨에 연결된 특강·경영·온라인 — 왼쪽 분류 색상 띠 */
-  .linked-card{position:relative;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--cat,var(--mint));
-    border-radius:16px;padding:16px 16px 14px;transition:.15s;box-shadow:0 1px 2px rgba(20,22,26,.03)}
-  .linked-card[data-cat="특강"]{--cat:var(--cat-lecture)}
+  /* 레벨에 연결된 특강·경영·온라인 — 왼쪽 분류 색상 띠 (띠는 유지, 테두리·그림자 없이 연회색 면) */
+  .linked-card{position:relative;background:var(--surface);border:none;border-left:4px solid var(--cat,var(--mint));
+    border-radius:10px;padding:16px 16px 14px;transition:.15s;box-shadow:none}
+  .linked-card[data-cat="특강"]{--cat:var(--mint)}
   .linked-card[data-cat="세미나"]{--cat:var(--cat-seminar)}
   .linked-card[data-cat="경영"]{--cat:var(--cat-biz)}
   .linked-card[data-cat="온라인"]{--cat:var(--cat-online)}
   .linked-card.past{opacity:.55}
-  .linked-card:hover{box-shadow:0 12px 24px -16px rgba(20,22,26,.25);transform:translateY(-1px)}
+  .linked-card:hover{box-shadow:none;transform:translateY(-1px)}
   .linked-card h4{font-size:13.5px;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
   .linked-card .lc-meta{font-size:11.5px;color:var(--ink-2);margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px}
   .linked-card .lc-meta .sep{color:var(--line-strong)}
-  .linked-card .lc-price{font-size:13px;font-weight:800;margin:0 0 10px}
+  .linked-card .lc-price{font-size:13px;font-weight:700;margin:0 0 10px}
   .linked-card .btn{width:100%;padding:8px 12px;font-size:12.5px;margin-top:4px}
+  /* 카드(연회색 면) 안의 보조 버튼·배지·칩은 흰 면 */
+  .order-card .btn-ghost,.row-card .btn-ghost,.linked-card .btn-ghost{background:var(--bg)}
+  .order-card .btn-ghost:hover,.row-card .btn-ghost:hover,.linked-card .btn-ghost:hover{background:var(--surface-2)}
+  .order-card .badge-line,.row-card .badge-line,.linked-card .badge-line,.row-card .tagchip{background:var(--bg)}
 
-  .order-node{width:28px;height:28px;border-radius:50%;background:var(--surface-2);border:2px solid var(--bg);
-    box-shadow:0 0 0 2px var(--line-strong);display:flex;align-items:center;justify-content:center;
-    font-size:11.5px;font-weight:800;color:var(--ink-2);margin-bottom:16px}
-  .order-card.active .order-node.s1{background:var(--s1-bg);box-shadow:0 0 0 2px var(--s1-bg);color:var(--s1-ink)}
-  .order-card.active .order-node.s2{background:var(--s2-bg);box-shadow:0 0 0 2px var(--s2-bg);color:var(--s2-ink)}
-  .order-card.active .order-node.s3{background:var(--s3-bg);box-shadow:0 0 0 2px var(--s3-bg);color:var(--s3-ink)}
-  .order-card.active .order-node.s4{background:var(--s4-bg);box-shadow:0 0 0 2px var(--s4-bg);color:var(--s4-ink)}
+  /* 번호 동그라미 — 색·글자 크기는 12.07 정리 전 그대로(예외), 테두리·링만 없앰 */
+  .order-node{width:28px;height:28px;border-radius:50%;background:var(--bg);border:none;
+    box-shadow:none;display:flex;align-items:center;justify-content:center;
+    font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:16px}
+  .order-card.active .order-node.s1{background:var(--node1-bg);color:var(--node1-ink)}
+  .order-card.active .order-node.s2{background:var(--node2-bg);color:var(--node2-ink)}
+  .order-card.active .order-node.s3{background:var(--node3-bg);color:var(--node3-ink)}
+  .order-card.active .order-node.s4{background:var(--node4-bg);color:var(--node4-ink)}
   .order-card.muted .order-node{opacity:.5}
 
-  .order-card .ostep{font-size:11px;color:var(--mint-d);font-weight:700;margin:0 0 3px;letter-spacing:.01em}
-  .order-card h3{font-size:15.5px;line-height:1.4;font-weight:800;margin:0;letter-spacing:-.015em}
+  .order-card .ostep{font-size:11px;color:var(--ink);font-weight:700;margin:0 0 3px;letter-spacing:.01em}
+  .order-card h3{font-size:15.5px;line-height:1.4;font-weight:700;margin:0;letter-spacing:-.015em}
   .order-card h3 a,.row-card h3 a,.linked-card h4 a{text-decoration:none}
   .order-card h3 a:hover,.row-card h3 a:hover,.linked-card h4 a:hover{text-decoration:underline}
   /* 카드 어디를 눌러도 상세로 — 제목 링크를 카드 전체로 늘리고, 신청 버튼만 그 위에 */
@@ -144,14 +164,15 @@
   .order-card .btn,.linked-card .btn,.row-card .btn{position:relative;z-index:1}
   .order-card .ometa{font-size:12px;color:var(--ink-2);margin:0 0 12px;display:flex;flex-wrap:wrap;gap:4px;font-variant-numeric:tabular-nums}
   .order-card .ometa .sep{color:var(--line-strong)}
-  .order-card .oprice{font-size:17px;font-weight:800;margin:0 0 14px;font-variant-numeric:tabular-nums;letter-spacing:-.014em}
+  .order-card .oprice{font-size:17px;font-weight:700;margin:0 0 14px;font-variant-numeric:tabular-nums;letter-spacing:-.014em}
   .order-card .btn{width:100%;padding:10px 16px;font-size:13.5px;margin-top:auto}  /* 버튼은 카드 맨 아래 */
   .order-card .badge{margin-bottom:10px}
 
-  .thumb{aspect-ratio:1/1;width:56px;flex:0 0 56px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+  /* 썸네일 — 사진 칸은 테두리 없이 흰 면(카드가 연회색). 그라데이션 타일(.tg) 색·글자 크기는 12.07 정리 전 그대로(예외) */
+  .thumb{aspect-ratio:1/1;width:56px;flex:0 0 56px;border-radius:12px;background:var(--bg);border:none;
     display:flex;align-items:center;justify-content:center;color:var(--line-strong);overflow:hidden}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .thumb.tg{border:0;color:#fff;font-weight:800;font-size:15px;letter-spacing:-.02em;line-height:1.1;
+  .thumb.tg{border:0;color:#fff;font-weight:700;font-size:15px;letter-spacing:-.02em;line-height:1.1;
     background:linear-gradient(135deg,var(--g1),var(--g2))}
   .thumb.tg span{display:flex;flex-direction:column;align-items:center;gap:2px}
   .thumb.tg small{font-size:9px;font-weight:700;display:block;opacity:.8;letter-spacing:.04em;line-height:1}
@@ -160,42 +181,42 @@
   .linked-card .thumb{width:48px;flex:0 0 48px;border-radius:10px}
   .linked-card .lr-txt{min-width:0;flex:1}
   .linked-card .linkrow h4{margin:0 0 6px}
-  .linked-card .lr-txt .badge{margin-bottom:6px}
+  .linked-card .lr-txt .badge{margin-bottom:6px;font-size:11px}
 
   .headrow{display:flex;gap:12px;align-items:center;margin-bottom:12px}
   .headrow .ht{min-width:0;flex:1}
 
   /* 수업별 보기 — 카테고리 가로 스크롤 로우 */
-  .row-section{padding:40px 0;border-top:1px solid var(--line)}
+  .row-section{padding:32px 0;border-top:1px solid var(--line)}
   .row-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:12px}
-  .row-head h2{font-size:16px;font-weight:800;margin:0;letter-spacing:-.012em}
-  .row-head span{font-size:12.5px;color:var(--ink-3)}
+  .row-head h2{font-size:16px;font-weight:700;margin:0;letter-spacing:-.012em}
+  .row-head span{font-size:12px;color:var(--ink-3)}
   .row-scroll{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
   .row-scroll::-webkit-scrollbar{height:6px}
   .row-scroll::-webkit-scrollbar-track{background:transparent}
   .row-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:10px}
 
-  .row-card{position:relative;flex:0 0 258px;scroll-snap-align:start;border:1px solid var(--line);border-radius:22px;
-    padding:22px 20px;background:var(--bg);transition:box-shadow .18s ease,transform .18s ease;display:flex;flex-direction:column}
-  .row-card:hover{box-shadow:0 16px 32px -18px rgba(20,22,26,.18);transform:translateY(-2px)}
+  .row-card{position:relative;flex:0 0 258px;scroll-snap-align:start;border:none;border-radius:16px;
+    padding:22px 20px;background:var(--surface);transition:box-shadow .18s ease,transform .18s ease;display:flex;flex-direction:column}
+  .row-card:hover{box-shadow:none;transform:translateY(-2px)}
   .row-card.past{opacity:.5}
   .rctop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:6px}
-  .row-card h3{font-size:15.5px;margin:0;font-weight:700;letter-spacing:-.012em;line-height:1.4}
+  .row-card h3{font-size:16px;margin:0;font-weight:700;letter-spacing:-.012em;line-height:1.4}
   .row-card .headrow{margin-bottom:10px}
   .row-card .meta{font-size:12px;color:var(--ink-2);margin:2px 0;display:flex;flex-wrap:wrap;gap:5px;font-variant-numeric:tabular-nums}
   .row-card .meta .sep{color:var(--line-strong)}
   .row-card .tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
-  .row-card .price{font-size:19px;font-weight:800;margin:14px 0 14px;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
-  .row-card .btn{width:100%;padding:10px 16px;font-size:13.5px;margin-top:auto}
+  .row-card .price{font-size:18px;font-weight:700;margin:14px 0 14px;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+  .row-card .btn{width:100%;padding:10px 16px;font-size:14px;margin-top:auto}
   .row-card .tags{margin-bottom:14px}
 
   .viewtoggle{display:flex;gap:8px;margin:36px 0 4px}
-  .vtab{padding:10px 20px;border-radius:24px;border:1.5px solid var(--line-strong);background:var(--bg);
+  .vtab{padding:10px 20px;border-radius:10px;border:none;background:var(--surface);
     color:var(--ink-2);font-size:14px;font-weight:700;letter-spacing:-.003em;cursor:pointer;font-family:var(--font);transition:.2s}
-  .vtab:hover{border-color:var(--ink-3);color:var(--ink)}
-  .vtab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .vtab:hover{background:var(--surface-2);color:var(--ink)}
+  .vtab.active{background:var(--ink);color:#fff}
 
-  .resultmeta{padding:20px 0 4px;font-size:13.5px;color:var(--ink-2)}
+  .resultmeta{padding:20px 0 4px;font-size:14px;color:var(--ink-2)}
   .resultmeta b{color:var(--ink);font-variant-numeric:tabular-nums}
   .empty{text-align:center;padding:70px 20px;color:var(--ink-3)}
   .empty p.big{font-size:16px;color:var(--ink-2);margin:0 0 8px;font-weight:600}
