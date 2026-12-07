@@ -1,70 +1,70 @@
 /* 마이페이지 */
 .site.pg-mypage{
-  --radius:22px;
   .narrow{max-width:960px}
   .pagehead h1{margin-bottom:8px}
 
-  .badge{display:inline-flex;align-items:center;font-size:11.5px;letter-spacing:.009em;padding:4px 10px}
+  .badge{display:inline-flex;align-items:center;font-size:12px;letter-spacing:.009em;padding:4px 10px}
   .badge-mint{background:var(--mint-l);color:var(--mint-d)}
   .badge-amber{background:var(--amber-l);color:var(--amber-d)}
   .badge-red{background:var(--red-l);color:var(--red-d)}
   .badge-line{background:var(--surface);color:var(--ink-3)}
 
-  .profile-card{display:flex;align-items:center;gap:20px;border:1px solid var(--line);border-radius:var(--radius);
-    padding:30px 32px;box-shadow:var(--shadow);margin-bottom:38px;flex-wrap:wrap}
-  .profile-avatar{width:64px;height:64px;border-radius:50%;background:var(--mint-l);color:var(--mint-d);
-    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex-shrink:0}
+  .profile-card{display:flex;align-items:center;gap:20px;border:none;background:var(--surface);border-radius:var(--radius);
+    padding:30px 32px;box-shadow:none;margin-bottom:38px;flex-wrap:wrap}
+  .profile-avatar{width:64px;height:64px;border-radius:50%;background:var(--mint-l);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0}
   .profile-info{flex:1;min-width:180px}
-  .profile-name{font-size:18px;font-weight:800;letter-spacing:-.012em;margin:0 0 4px;display:flex;align-items:center;gap:8px}
-  .profile-meta{font-size:13px;color:var(--ink-2);margin:0;font-variant-numeric:tabular-nums}
+  .profile-name{font-size:18px;font-weight:700;letter-spacing:-.012em;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .profile-meta{font-size:14px;color:var(--ink-2);margin:0;font-variant-numeric:tabular-nums}
   .profile-actions{display:flex;gap:8px}
+  /* 카드(연회색 면) 안의 보조 버튼은 흰 면 */
+  .profile-card .btn-ghost,.app-card .btn-ghost,.course-card .btn-ghost,.info-form .btn-ghost,.cl-pick .btn-ghost{background:var(--bg)}
+  .profile-card .btn-ghost:hover,.app-card .btn-ghost:hover,.course-card .btn-ghost:hover,.info-form .btn-ghost:hover,.cl-pick .btn-ghost:hover{background:var(--surface-2)}
 
   .tabbar{margin-bottom:38px}
-  .tabbar-btn{padding:15px 6px;font-size:13.5px;letter-spacing:.008em}
+  .tabbar-btn{padding:15px 6px;font-size:14px;letter-spacing:.008em}
   /* 모바일: 탭 5개가 가로 스크롤 없이 한 줄에 들어가게 (11.12 모바일 여백 수정) */
-  @media(max-width:640px){.tabbar-btn{flex:1 1 0;min-width:0;font-size:11.5px;padding:12px 3px}}
+  @media(max-width:640px){.tabbar-btn{flex:1 1 0;min-width:0;font-size:12px;padding:12px 3px}}
   .tab-panel{padding-bottom:118px}
 
   .section{margin-bottom:42px}
   .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:19px}
   .section h2{margin:0}
-  .section .count{font-size:13px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .section .count{font-size:14px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
-  .app-card{border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:12px;
-    display:flex;align-items:center;gap:18px;flex-wrap:wrap;transition:box-shadow .15s,border-color .15s}
-  .app-card:hover{box-shadow:var(--shadow);border-color:var(--line-strong)}
-  .app-thumb{width:64px;height:64px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,#0aa6a1,#08706c)}
-  .app-thumb.t2{background:linear-gradient(135deg,#a9ddd9,#0aa6a1)}
-  .app-thumb.t3{background:linear-gradient(135deg,#c7ccc7,#8b9089)}
-  .app-thumb.t4{background:linear-gradient(135deg,#ffe08a,#ffca1a)}
+  .app-card{border:none;background:var(--surface);border-radius:var(--radius);padding:20px 22px;margin-bottom:12px;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .app-thumb{width:64px;height:64px;border-radius:10px;flex-shrink:0;background:var(--mint-l)}
+  .app-thumb.t2{background:var(--mint-l)}
+  .app-thumb.t3{background:var(--surface-2)}
+  .app-thumb.t4{background:var(--amber-l)}
   .app-body{flex:1;min-width:200px}
-  .app-cat{font-size:11.5px;color:var(--ink-3);font-weight:600;margin:0 0 3px}
-  .app-title{font-size:15px;font-weight:700;letter-spacing:-.01em;margin:0 0 6px}
+  .app-cat{font-size:12px;color:var(--ink-3);font-weight:600;margin:0 0 3px}
+  .app-title{font-size:16px;font-weight:700;letter-spacing:-.01em;margin:0 0 6px}
   .app-title a{text-decoration:none}
   .app-title a:hover{text-decoration:underline}
-  .app-meta{font-size:12.5px;color:var(--ink-2);display:flex;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+  .app-meta{font-size:12px;color:var(--ink-2);display:flex;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
   .app-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto}
-  .app-price{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.011em}
+  .app-price{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.011em}
   .app-cancel{font-size:12px;color:var(--ink-3);background:none;border:none;text-decoration:underline;cursor:pointer;padding:0;font-family:var(--font)}
   .app-cancel:hover{color:var(--red-d)}
   .app-cancel:disabled{opacity:.5;cursor:default}
-  .empty-note{font-size:14.5px;color:var(--ink-3);padding:36px 0;text-align:center}
-  .empty-note a{color:var(--mint-d);font-weight:700;margin-left:6px}
-  /* 빈 상태 카드 (신청 내역·온라인 수강권한) — 연한 민트 그라데이션 + 책갈피 아이콘 */
-  p.empty-note{border:1px solid var(--line);background:linear-gradient(180deg,var(--mint-l),var(--bg) 80%);border-radius:var(--radius);
-    padding:52px 24px;margin:0;font-size:13.5px}
+  .empty-note{font-size:14px;color:var(--ink-3);padding:36px 0;text-align:center}
+  .empty-note a{color:var(--ink);font-weight:700;margin-left:6px}
+  /* 빈 상태 카드 (신청 내역·온라인 수강권한) — 연회색 면 + 책갈피 아이콘(검정 칸) */
+  p.empty-note{border:none;background:var(--surface);border-radius:var(--radius);
+    padding:52px 24px;margin:0;font-size:14px}
   p.empty-note::before{content:"";display:block;width:44px;height:44px;margin:0 auto 14px;border-radius:14px;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b4a3f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14v16l-7-4-7 4z'/%3E%3C/svg%3E") center/22px no-repeat,var(--mint-grad);
-    box-shadow:var(--mint-glow)}
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14v16l-7-4-7 4z'/%3E%3C/svg%3E") center/22px no-repeat,var(--ink)}
 
-  .pay-table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .pay-table{width:100%;border-collapse:collapse;font-size:14px}
   .pay-table th{text-align:left;font-size:12px;color:var(--ink-3);font-weight:600;padding:0 12px 12px;border-bottom:1px solid var(--line)}
   .pay-table td{padding:16px 12px;border-bottom:1px solid var(--line);color:var(--ink-2);font-variant-numeric:tabular-nums}
   .pay-table td:first-child,.pay-table th:first-child{padding-left:0}
   .pay-table td:last-child,.pay-table th:last-child{padding-right:0;text-align:right}
   .pay-item{color:var(--ink);font-weight:600}
-  .pay-amount{color:var(--ink);font-weight:800;font-size:14.5px;letter-spacing:-.011em}
-  .receipt-link{font-size:12.5px;color:var(--mint-d);font-weight:600;background:none;border:none;cursor:pointer;padding:0;font-family:var(--font)}
+  .pay-amount{color:var(--ink);font-weight:700;font-size:14px;letter-spacing:-.011em}
+  .receipt-link{font-size:12px;color:var(--ink);font-weight:600;background:none;border:none;cursor:pointer;padding:0;font-family:var(--font)}
   .receipt-link:hover{text-decoration:underline}
   @media(max-width:700px){
     .pay-table thead{display:none}
@@ -74,37 +74,38 @@
     .pay-table td::before{content:attr(data-label);display:inline-block;width:84px;color:var(--ink-3);font-size:12px}
   }
 
-  .course-card{border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:12px;
+  .course-card{border:none;background:var(--surface);border-radius:var(--radius);padding:20px 22px;margin-bottom:12px;
     display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-  .course-thumb{width:88px;height:64px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,#0aa6a1,#08706c)}
-  .course-thumb.t2{background:linear-gradient(135deg,#08706c,#14161a)}
+  .course-thumb{width:88px;height:64px;border-radius:10px;flex-shrink:0;background:var(--mint-l)}
+  .course-thumb.t2{background:var(--mint-l)}
   .course-body{flex:1;min-width:200px}
-  .course-title{font-size:15px;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
-  .course-meta{font-size:12.5px;color:var(--ink-2);margin:0 0 10px;font-variant-numeric:tabular-nums}
+  .course-title{font-size:16px;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
+  .course-meta{font-size:12px;color:var(--ink-2);margin:0 0 10px;font-variant-numeric:tabular-nums}
   .progress-row{display:flex;align-items:center;gap:10px}
   .progress-track{flex:1;height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden;max-width:280px}
-  .progress-fill{height:100%;background:var(--mint-grad);border-radius:999px}
+  .progress-fill{height:100%;background:var(--mint);border-radius:999px}
   .progress-pct{font-size:12px;color:var(--ink-3);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
   .course-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-  .course-expiry{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .course-expiry{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
-  .info-form{border:1px solid var(--line);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);max-width:520px}
+  .info-form{border:none;background:var(--surface);border-radius:var(--radius);padding:28px;box-shadow:none;max-width:520px}
   .field{margin-bottom:16px}
-  .field label{display:block;font-size:12.5px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
-  .field input{width:100%;border:1.5px solid var(--line-strong);border-radius:15px;
-    padding:11px 14px;font-size:14px;font-family:var(--font);color:var(--ink);background:var(--bg)}
-  .field input:disabled{background:var(--surface);color:var(--ink-3)}
-  .field input:focus{outline:none;border-color:var(--mint)}
+  .field label{display:block;font-size:12px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
+  .field input{width:100%;border:none;border-radius:10px;
+    padding:11px 14px;font-size:14px;font-family:var(--font);color:var(--ink);background:var(--surface)}
+  .info-form .field input,.info-form .field select{background:var(--bg)}
+  .field input:disabled{color:var(--ink-3)}
+  .field input:focus{outline:2px solid var(--ink);outline-offset:-2px}
   .field-row{display:flex;gap:12px}
   .field-row .field{flex:1;min-width:0}
   @media(max-width:480px){.field-row{flex-direction:column;gap:0}}
   .form-err{font-size:12px;color:var(--red-d);margin:-6px 0 12px}
   .info-form .btn{width:100%;margin-top:4px}
   .divider-line{border-top:1px solid var(--line);margin:24px 0}
-  .danger-link{font-size:12.5px;color:var(--ink-3);background:none;border:none;cursor:pointer;padding:0;font-family:var(--font)}
+  .danger-link{font-size:12px;color:var(--ink-3);background:none;border:none;cursor:pointer;padding:0;font-family:var(--font)}
   .danger-link:hover{color:var(--red-d)}
 
-  .receipt-dl{margin:0;font-size:13.5px}
+  .receipt-dl{margin:0;font-size:14px}
   .receipt-dl div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);gap:12px}
   .receipt-dl div:first-child{border-top:none}
   .receipt-dl dt{color:var(--ink-2)}
@@ -113,28 +114,28 @@
   .modal-box .btn-danger{background:var(--red);color:#fff}
 
   /* 수강 내역 카드 아래 안내 줄 (12.04 시안) */
-  .app-notice{flex-basis:100%;background:var(--surface-soft,var(--surface));border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink-2);line-height:1.6}
+  .app-notice{flex-basis:100%;background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--ink-2);line-height:1.6}
   a.app-cancel{text-decoration:underline}
 
   /* 취소·환불 탭 (12.04 시안) — 수강을 골라 사유와 함께 신청 → 관리자 승인 */
   .cl-lead{margin:0 0 18px;font-size:14px;color:var(--ink-2);line-height:1.6}
   .cl-lead b{color:var(--ink)}
-  .cl-pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:1.5px solid var(--line-strong);
-    border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;cursor:pointer;background:var(--bg)}
-  .cl-pick:has(input:checked){border-color:var(--mint);background:var(--mint-l)}
-  .cl-pick.off{cursor:default;border-color:var(--line);background:var(--surface-soft,var(--surface))}
+  .cl-pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:none;
+    border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;cursor:pointer;background:var(--surface)}
+  .cl-pick:has(input:checked){background:var(--mint-l)}
+  .cl-pick.off{cursor:default;background:var(--surface)}
   .cl-pick.off .t{color:var(--ink-3)}
-  .cl-pick input{width:20px;height:20px;accent-color:var(--mint);margin:0}
-  .cl-pick .t{font-weight:700;font-size:15px;margin:0 0 4px}
-  .cl-pick .m{font-size:12.5px;color:var(--ink-3);margin:0}
+  .cl-pick input{width:20px;height:20px;accent-color:var(--ink);margin:0}
+  .cl-pick .t{font-weight:700;font-size:16px;margin:0 0 4px}
+  .cl-pick .m{font-size:12px;color:var(--ink-3);margin:0}
   .cl-pick .m.warn{color:var(--red-d)}
   .cl-pick .r{text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
   .cl-form{margin-top:20px;padding-top:20px;border-top:1px solid var(--line);max-width:520px}
   .cl-form .btn{width:100%;margin-top:6px}
-  .cl-done{border:1px solid var(--mint);background:var(--mint-l);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;font-size:14px;line-height:1.6;color:var(--mint-d)}
+  .cl-done{border:none;background:var(--mint-l);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;font-size:14px;line-height:1.6;color:var(--ink)}
   .cl-done p{margin:0}
   .cl-done p+p{margin-top:6px}
-  .cl-policy{margin:22px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.7}
+  .cl-policy{margin:22px 0 0;font-size:12px;color:var(--ink-3);line-height:1.7}
   .cl-sub{font-size:14px;font-weight:700;margin:26px 0 10px}
   .cl-req{margin-bottom:10px}
   @media(max-width:520px){
@@ -142,10 +143,10 @@
     .cl-pick .r{grid-column:2;flex-direction:row;justify-content:space-between;align-items:center;width:100%}
   }
 
-  .field select{width:100%;border:1.5px solid var(--line-strong);border-radius:15px;padding:11px 14px;font-size:14px;font-family:var(--font);color:var(--ink);background:var(--bg)}
-  .field select:focus{outline:none;border-color:var(--mint)}
-  .field-hint{font-size:12.5px;color:var(--ink-3);margin:6px 0 0}
-  .info-note{font-size:13px;color:var(--ink-2);background:var(--surface);border-radius:14px;padding:12px 14px;margin:4px 0 0;line-height:1.6}
+  .field select{width:100%;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:var(--font);color:var(--ink);background:var(--surface)}
+  .field select:focus{outline:2px solid var(--ink);outline-offset:-2px}
+  .field-hint{font-size:12px;color:var(--ink-3);margin:6px 0 0}
+  .info-note{font-size:14px;color:var(--ink-2);background:var(--bg);border-radius:10px;padding:12px 14px;margin:4px 0 0;line-height:1.6}
 
   .site-footer{padding:65px 0 46px}
 
@@ -153,7 +154,7 @@
   @media(max-width:640px){
     .pagehead{padding-top:40px}
     .profile-card{padding:22px 20px;gap:16px;margin-bottom:28px}
-    .profile-avatar{width:52px;height:52px;font-size:20px}
+    .profile-avatar{width:52px;height:52px;font-size:22px}
     .app-card,.course-card{padding:18px;gap:14px}
     .info-form{padding:22px 18px}
     .tabbar{margin-bottom:28px}
