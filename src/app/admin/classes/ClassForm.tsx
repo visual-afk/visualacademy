@@ -146,7 +146,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   );
   const [saleStatus, setSaleStatus] = useState<SaleStatus>(src?.saleStatus ?? "on");
   const setOpt = (i: number, change: Partial<OptionDraft>) => setOptions(options.map((x, j) => (j === i ? { ...x, ...change } : x)));
-  const [taxType, setTaxType] = useState<TaxType>(src?.taxType ?? "taxable");
+  const [taxType, setTaxType] = useState<TaxType>(src?.taxType ?? "exempt");
   const [summary, setSummary] = useState(src?.summary ?? "");
   const [forWhom, setForWhom] = useState(src?.detail?.checklist.join("\n") ?? "");
   const [prep, setPrep] = useState(src?.detail?.prep ?? "");
