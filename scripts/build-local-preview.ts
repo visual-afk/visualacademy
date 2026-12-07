@@ -89,12 +89,14 @@ function stripPaymentNotice(html: string): string {
 /* 로컬 미리보기는 이미지를 옮기지 않고 아임웹 주소 그대로 쓴다 (https 만 허용) */
 const clean = (raw: string) => stripPaymentNotice(stripShopFooter(sanitizeDetailHtml(raw, (s) => (/^https:\/\//.test(s) ? s : null))));
 
-async function fetchDetail(idx: number): Promise<string | null> {
+/** 판매 중인 상품 페이지 — 상세 본문과 지금 대표이미지(og:image, 크기 지정 ?w= 는 뗀다) */
+async function fetchPage(idx: number): Promise<{ html: string | null; thumb: string | null }> {
   const res = await fetch(`${SITE}/shop_view/?idx=${idx}`);
-  if (!res.ok) return null;
-  const m = (await res.text()).match(/<template id="prodDetailPC">([\s\S]*?)<\/template>/);
-  if (!m || !m[1].trim()) return null;
-  return clean(m[1]);
+  if (!res.ok) return { html: null, thumb: null };
+  const page = await res.text();
+  const m = page.match(/<template id="prodDetailPC">([\s\S]*?)<\/template>/);
+  const og = page.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/)?.[1] ?? null;
+  return { html: m && m[1].trim() ? clean(m[1]) : null, thumb: og && /^https:\/\//.test(og) ? og.replace(/\?.*$/, "") : null };
 }
 
 /** 상품 전체 엑셀에서 뽑은 값 — { 상품번호: { thumb, html } } */
@@ -116,11 +118,12 @@ async function main() {
     const { idx, thumb, day, place, step, noob, ...rest } = r;
     const ex = excel[String(idx)];
     /* 페이지 본문이 우선(엑셀은 긴 본문이 잘림), 안 열리면 엑셀 상세정보 */
-    const fetched = await fetchDetail(idx);
+    const page = await fetchPage(idx);
+    const fetched = page.html;
     const fromExcel = !fetched && ex?.html?.trim() ? clean(ex.html).trim() : "";
     const html = fetched || fromExcel || null;
-    /* 썸네일: 판매 중 강의는 아임웹 CDN 원본, 나머지는 엑셀 대표이미지 */
-    const thumbUrl = thumb ? CDN + thumb : ex?.thumb || null;
+    /* 썸네일: 페이지가 열리면(판매 중) 지금 대표이미지, 아니면 아임웹 CDN 원본 → 엑셀 대표이미지 순 */
+    const thumbUrl = page.thumb || (thumb ? CDN + thumb : ex?.thumb || null);
     out.push({
       ...rest, id: 101 + i, day: day ?? null, time: null, place: place ?? null, date: null, capacity: null,
       applied: r.type === "upcoming" ? null : 0, cert: false, noob: noob ?? false, step: step ?? null, taxType: "taxable",
