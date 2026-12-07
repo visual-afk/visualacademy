@@ -40,13 +40,11 @@ function metaLine(c: Row, withPlace: boolean) {
   if (!c.date) return `${optionLine(c) ?? "일정 미정"}${place}`;
   return `${c.date} (${ddayLabel(c.date)})${place}`;
 }
-/* ClassList ClassButton — 신청할 수 없으면 비활성 버튼, 아니면 상세로 가는 링크 (목록 카드에는 가격을 싣지 않는다) */
+/* ClassList ClassButton — 목록 카드 버튼은 모두 '커리큘럼 보기'(상세로 가는 링크). 신청할 수 없거나 개설 전이면 보조 버튼 */
 function classBtn(c: Row) {
-  const disabled = c.status === "종료" || c.status === "마감" || c.status === "품절";
-  const ghost = disabled || c.type === "waitlist" || c.type === "upcoming";
-  const cls = `btn ${ghost ? "btn-ghost" : "btn-mint"}`;
-  const label = esc(ctaLabel(c, c.status));
-  return disabled ? `<button type="button" class="${cls}" disabled>${label}</button>` : `<a class="${cls}">${label}</a>`;
+  const closed = c.status === "종료" || c.status === "마감" || c.status === "품절";
+  const ghost = closed || c.type === "waitlist" || c.type === "upcoming";
+  return `<a class="btn ${ghost ? "btn-ghost" : "btn-mint"}">커리큘럼 보기</a>`;
 }
 function orderCard(c: Row) {
   const upcoming = c.type === "upcoming";
