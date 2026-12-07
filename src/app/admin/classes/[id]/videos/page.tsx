@@ -4,6 +4,7 @@ import AdminTopbar from "@/components/admin/AdminTopbar";
 import { getClassById } from "@/lib/api";
 import { serviceRoleConfigured } from "@/lib/supabase/env";
 import { getClassVideos } from "@/lib/vod";
+import { vimeoConfigured } from "@/lib/vimeo";
 import VideoEditor from "./VideoEditor";
 
 export const metadata: Metadata = { title: "강의 영상 관리" };
@@ -18,6 +19,7 @@ export default async function VideosPage({ params }: PageProps<"/admin/classes/[
       <VideoEditor
         classId={c.id}
         name={c.name}
+        vimeoReady={vimeoConfigured()}
         initial={videos.map((v) => ({
           id: v.id,
           title: v.title,

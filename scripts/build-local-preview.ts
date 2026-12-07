@@ -3,9 +3,11 @@
  * 아임웹 공개 페이지에서 직접 받아 .local-preview/classes.json 에 저장한다 (깃에는 안 올라감).
  * 키(.env.local)가 있으면 api.ts 는 이 파일을 무시하고 실제 DB 를 읽는다.
  * 목록·상품번호는 import-imweb-classes.ts / import-imweb-soldout.ts 와 같다.
+ * 숨김·판매종료 상품은 아임웹 페이지가 안 열리므로, scripts/imweb-excel-to-json.mjs 로 만든
+ * .local-preview/imweb-export.json(상품 전체 엑셀)이 있으면 대표이미지·상세정보를 거기서 채운다.
  * 실행: node node_modules/tsx/dist/cli.mjs scripts/build-local-preview.ts
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { sanitizeDetailHtml } from "@/lib/detailHtml";
 import type { AcademyClass } from "@/lib/types";
 
@@ -84,14 +86,23 @@ function stripPaymentNotice(html: string): string {
   });
 }
 
-async function fetchDetail(idx: number): Promise<string | null> {
+/* 로컬 미리보기는 이미지를 옮기지 않고 아임웹 주소 그대로 쓴다 (https 만 허용) */
+const clean = (raw: string) => stripPaymentNotice(stripShopFooter(sanitizeDetailHtml(raw, (s) => (/^https:\/\//.test(s) ? s : null))));
+
+/** 판매 중인 상품 페이지 — 상세 본문과 지금 대표이미지(og:image, 크기 지정 ?w= 는 뗀다) */
+async function fetchPage(idx: number): Promise<{ html: string | null; thumb: string | null }> {
   const res = await fetch(`${SITE}/shop_view/?idx=${idx}`);
-  if (!res.ok) return null;
-  const m = (await res.text()).match(/<template id="prodDetailPC">([\s\S]*?)<\/template>/);
-  if (!m || !m[1].trim()) return null;
-  // 로컬 미리보기는 이미지를 옮기지 않고 아임웹 주소 그대로 쓴다 (https 만 허용)
-  return stripPaymentNotice(stripShopFooter(sanitizeDetailHtml(m[1], (s) => (/^https:\/\//.test(s) ? s : null))));
+  if (!res.ok) return { html: null, thumb: null };
+  const page = await res.text();
+  const m = page.match(/<template id="prodDetailPC">([\s\S]*?)<\/template>/);
+  const og = page.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/)?.[1] ?? null;
+  return { html: m && m[1].trim() ? clean(m[1]) : null, thumb: og && /^https:\/\//.test(og) ? og.replace(/\?.*$/, "") : null };
 }
+
+/** 상품 전체 엑셀에서 뽑은 값 — { 상품번호: { thumb, html } } */
+type ExcelRow = { thumb?: string; html?: string };
+const EXPORT = ".local-preview/imweb-export.json";
+const excel: Record<string, ExcelRow> = existsSync(EXPORT) ? JSON.parse(readFileSync(EXPORT, "utf8")) : {};
 
 async function main() {
   const out: (AcademyClass & { detail?: { detailHtml: string } })[] = [];
@@ -105,18 +116,25 @@ async function main() {
   ];
   for (const [i, r] of rows.entries()) {
     const { idx, thumb, day, place, step, noob, ...rest } = r;
-    const html = await fetchDetail(idx);
+    const ex = excel[String(idx)];
+    /* 페이지 본문이 우선(엑셀은 긴 본문이 잘림), 안 열리면 엑셀 상세정보 */
+    const page = await fetchPage(idx);
+    const fetched = page.html;
+    const fromExcel = !fetched && ex?.html?.trim() ? clean(ex.html).trim() : "";
+    const html = fetched || fromExcel || null;
+    /* 썸네일: 페이지가 열리면(판매 중) 지금 대표이미지, 아니면 아임웹 CDN 원본 → 엑셀 대표이미지 순 */
+    const thumbUrl = page.thumb || (thumb ? CDN + thumb : ex?.thumb || null);
     out.push({
       ...rest, id: 101 + i, day: day ?? null, time: null, place: place ?? null, date: null, capacity: null,
       applied: r.type === "upcoming" ? null : 0, cert: false, noob: noob ?? false, step: step ?? null, taxType: "taxable",
-      ...(thumb ? { images: { thumb: CDN + thumb } } : {}),
+      ...(thumbUrl ? { images: { thumb: thumbUrl } } : {}),
       ...(html ? { detail: { detailHtml: html } } : {}),
     } as AcademyClass & { detail?: { detailHtml: string } });
-    console.log(`${html ? "✓" : "-"} ${r.name}${html ? "" : " (상세 본문 없음)"}`);
+    console.log(`${html ? "✓" : "-"} ${r.name}${html ? (fromExcel ? " (엑셀 본문)" : "") : " (상세 본문 없음)"}${thumbUrl ? "" : " (썸네일 없음)"}`);
   }
   mkdirSync(".local-preview", { recursive: true });
   writeFileSync(".local-preview/classes.json", JSON.stringify(out, null, 1));
-  console.log(`\n${out.length}개 → .local-preview/classes.json (상세 본문 ${out.filter((c) => c.detail).length}개)`);
+  console.log(`\n${out.length}개 → .local-preview/classes.json (썸네일 ${out.filter((c) => c.images?.thumb).length}개 · 상세 본문 ${out.filter((c) => c.detail).length}개)`);
 }
 
 main().catch((e) => {

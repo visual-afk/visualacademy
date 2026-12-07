@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getUser } from "@/lib/auth";
+import { adoptMigratedProfile, getUser } from "@/lib/auth";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
 export type SignupState = { error: string; done?: { name: string } };
@@ -31,5 +31,8 @@ export async function saveSignup(_: SignupState, form: FormData): Promise<Signup
     ({ error } = await db.from("profiles").update(base).eq("user_id", user.id));
   }
   if (error) return { error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  // 예전 홈페이지(아임웹) 수강생이면 입력한 번호로 수강권을 이어 붙인다
+  const { data: me } = await db.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+  if (me) await adoptMigratedProfile(me.id, phone).catch((e) => console.error("[signup] adopt", e));
   return { error: "", done: { name } };
 }

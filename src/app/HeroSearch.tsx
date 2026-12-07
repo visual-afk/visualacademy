@@ -5,15 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { SearchIcon } from "@/components/site/SiteHeader";
 import { heroSuggestions } from "@/data/searchIndex";
 import { COMPANY, ROUTES } from "@/data/site";
-import { runSearch, type SearchResult } from "@/lib/search";
+import { runSearch, type SearchClassInfo, type SearchResult } from "@/lib/search";
 
 /** 히어로 내부 검색 — 입력 중 220ms 디바운스로 결과 갱신, Enter/버튼/추천 질문은 즉시 검색 */
 export default function HeroSearch({
   placeholder = "예) 3년차인데 뭐부터 들어야 할까요?",
   suggestions = heroSuggestions,
+  classes,
 }: {
   placeholder?: string;
   suggestions?: string[];
+  /** 실제 클래스 목록 — 가지치기 규칙으로 찾은 수업의 이름·소개를 최신으로 보여준다 */
+  classes?: SearchClassInfo[];
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -25,7 +28,7 @@ export default function HeroSearch({
   }, []);
 
   const search = (q: string, scroll = true) => {
-    const r = runSearch(q);
+    const r = runSearch(q, classes);
     if (!r) return;
     setResult(r);
     if (scroll) requestAnimationFrame(() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));

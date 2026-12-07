@@ -46,17 +46,27 @@ async function call<T>(path: string, init: { method: "GET" | "POST"; body?: unkn
   return data as T;
 }
 
-/** 결제 승인 — successUrl 로 돌아온 paymentKey·orderId·amount 로 호출 */
-export const confirmPayment = (paymentKey: string, orderId: string, amount: number) =>
-  call<TossPayment>("/payments/confirm", { method: "POST", body: { paymentKey, orderId, amount }, idempotencyKey: `confirm-${orderId}` });
+/**
+ * 결제 승인 — successUrl 로 돌아온 paymentKey·orderId·amount 로 호출.
+ * taxFreeAmount: 결제 금액 중 면세 금액 (복합과세 상점). 면세 클래스면 전액, 과세면 0 — 0이면 보내지 않는다.
+ */
+export const confirmPayment = (paymentKey: string, orderId: string, amount: number, taxFreeAmount = 0) =>
+  call<TossPayment>("/payments/confirm", {
+    method: "POST",
+    body: { paymentKey, orderId, amount, ...(taxFreeAmount > 0 ? { taxFreeAmount } : {}) },
+    idempotencyKey: `confirm-${orderId}`,
+  });
 
 export const getPaymentByOrderId = (orderId: string) => call<TossPayment>(`/payments/orders/${encodeURIComponent(orderId)}`, { method: "GET" });
 
-/** 결제 취소 — cancelAmount 없으면 전액 */
-export const cancelPayment = (paymentKey: string, reason: string, cancelAmount?: number, idempotencyKey?: string) =>
+/**
+ * 결제 취소 — cancelAmount 없으면 전액.
+ * taxFreeAmount: 취소 금액 중 면세 금액 (복합과세 상점). 면세 결제면 취소 금액 전체 — 0이면 보내지 않는다.
+ */
+export const cancelPayment = (paymentKey: string, reason: string, cancelAmount?: number, idempotencyKey?: string, taxFreeAmount = 0) =>
   call<TossPayment>(`/payments/${encodeURIComponent(paymentKey)}/cancel`, {
     method: "POST",
-    body: { cancelReason: reason, ...(cancelAmount ? { cancelAmount } : {}) },
+    body: { cancelReason: reason, ...(cancelAmount ? { cancelAmount } : {}), ...(taxFreeAmount > 0 ? { taxFreeAmount } : {}) },
     idempotencyKey,
   });
 

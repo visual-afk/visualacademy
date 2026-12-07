@@ -180,9 +180,13 @@ export async function finalizeOrder(profile: Profile, paymentKey: string, orderN
   if (hold === "full") return { ok: false, message: "아쉽게도 그 사이 정원이 다 찼어요. 결제는 진행되지 않았어요." };
   if (hold !== "ok") return { ok: false, message: "이미 처리된 주문이에요. 마이페이지에서 확인해주세요." };
 
+  // 면세 클래스는 결제 금액 전체를 면세로 승인받는다 (토스 매출·카드 영수증에 부가세가 잡히지 않도록)
+  const { data: cls } = await db.from("classes").select("tax_type").eq("id", order.class_id).maybeSingle();
+  const taxFree = cls?.tax_type === "exempt" ? amount : 0;
+
   let p: TossPayment;
   try {
-    p = await confirmPayment(paymentKey, orderNo, amount);
+    p = await confirmPayment(paymentKey, orderNo, amount, taxFree);
   } catch (e) {
     if (e instanceof TossError && e.code === "ALREADY_PROCESSED_PAYMENT") {
       p = await getPaymentByOrderId(orderNo);
@@ -234,6 +238,52 @@ export async function syncFromToss(orderNo: string) {
   return true;
 }
 
+/** 입금 기한이 지나고 이만큼 더 기다린 뒤에 정리한다 (토스 입금 통보가 조금 늦게 오는 경우 대비) */
+const VBANK_GRACE_MS = 10 * 60 * 1000;
+
+/**
+ * 입금 기한이 지난 가상계좌 주문 정리 — 매일 예약 작업(cron)이 부른다. 토스 웹훅이 안 온 경우를 위한 안전장치.
+ * 토스에 다시 물어서 입금됐으면 수강확정, 아직 입금 대기면 결제를 취소하고 신청취소(자리 반환)로 바꾼다.
+ */
+export async function expireUnpaidOrders(now = new Date()) {
+  const db = getAdminSupabase();
+  const { data, error } = await db.from("orders").select("*, payments(toss_payment_key, virtual_account, tax_type)").eq("status", "입금대기");
+  if (error) throw new Error(`입금대기 주문 조회 실패: ${error.message}`);
+
+  const result = { confirmed: 0, cancelled: 0, failed: [] as string[] };
+  type Pay = { toss_payment_key: string | null; virtual_account: { dueDate?: string } | null; tax_type: string };
+  for (const row of (data ?? []) as (OrderRow & { payments: Pay | Pay[] | null })[]) {
+    const pay = Array.isArray(row.payments) ? row.payments[0] : row.payments;
+    const due = pay?.virtual_account?.dueDate;
+    if (!due || new Date(due).getTime() + VBANK_GRACE_MS > now.getTime()) continue;
+
+    const { payments: _p, ...order } = row;
+    try {
+      let p = await getPaymentByOrderId(order.order_no);
+      if (p.status === "WAITING_FOR_DEPOSIT") {
+        try {
+          p = await cancelPayment(p.paymentKey, "입금 기한 만료 (자동 취소)", undefined, `expire-${order.id}`, pay?.tax_type === "exempt" ? p.balanceAmount : 0);
+        } catch (e) {
+          if (!(e instanceof TossError)) throw e;
+          // 기한이 지난 가상계좌는 입금이 막히므로, 토스가 취소를 거절해도 우리 쪽 신청만 취소해 자리를 돌려준다
+          await db.from("orders").update({ status: "신청취소", updated_at: now.toISOString() }).eq("id", order.id);
+          await db.from("payments").update({ status: "실패" }).eq("order_id", order.id);
+          await notifyHq(`⚠️ 입금 기한 만료 주문을 토스에서 취소하지 못해 신청만 취소했어요 · ${order.order_no} (${e.message})`);
+          result.cancelled++;
+          continue;
+        }
+      }
+      await applyTossPayment(order, p);
+      if (p.status === "DONE") result.confirmed++;
+      else result.cancelled++;
+    } catch (e) {
+      console.error("vbank expire failed", order.order_no, (e as Error).message);
+      result.failed.push(order.order_no);
+    }
+  }
+  return result;
+}
+
 /** 고객 취소: 입금 전(가상계좌 대기)이면 바로 취소, 수강확정이면 취소 신청 → 관리자가 규정대로 환불 */
 export async function requestCancel(profile: Profile, orderId: string, reason: string) {
   const db = getAdminSupabase();
@@ -241,9 +291,9 @@ export async function requestCancel(profile: Profile, orderId: string, reason: s
   if (!order) return { error: "신청 내역을 찾을 수 없어요" };
   const o = order as OrderRow;
   if (o.status === "입금대기") {
-    const { data: pay } = await db.from("payments").select("toss_payment_key").eq("order_id", o.id).maybeSingle();
+    const { data: pay } = await db.from("payments").select("toss_payment_key, amount, tax_type").eq("order_id", o.id).maybeSingle();
     if (pay?.toss_payment_key) {
-      const p = await cancelPayment(pay.toss_payment_key, reason || "고객 취소 (입금 전)", undefined, `cancel-${o.id}`);
+      const p = await cancelPayment(pay.toss_payment_key, reason || "고객 취소 (입금 전)", undefined, `cancel-${o.id}`, pay.tax_type === "exempt" ? pay.amount : 0);
       await applyTossPayment(o, p);
     } else {
       await db.from("orders").update({ status: "신청취소", updated_at: new Date().toISOString() }).eq("id", o.id);

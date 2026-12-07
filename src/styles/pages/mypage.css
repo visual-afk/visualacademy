@@ -112,6 +112,7 @@
   .receipt-dl dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   .receipt-tax{font-size:12px!important;color:var(--ink-3)!important;text-align:right;margin:2px 0 0!important;font-variant-numeric:tabular-nums}
   .modal-box .btn-danger{background:var(--red);color:#fff}
+  .receipt-invoice{font-size:12.5px!important;color:var(--ink-2)!important;background:var(--surface);border-radius:12px;padding:10px 12px;margin:14px 0 0!important}
 
   /* 수강 내역 카드 아래 안내 줄 (12.04 시안) */
   .app-notice{flex-basis:100%;background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--ink-2);line-height:1.6}
