@@ -83,6 +83,8 @@ export type Student = {
   phone: string;
   email: string;
   shop: string;
+  /** 새 홈페이지에 카카오로 가입해 이 수강권이 계정에 연결됐는지 (아임웹 이관분은 가입 전까지 false) */
+  joined: boolean;
   source: EnrollmentSource;
   expiresAt: string | null;
   progress: number;
@@ -99,14 +101,14 @@ export type Student = {
 export async function getStudents(classId: number): Promise<Student[]> {
   const { data, error } = await getAdminSupabase()
     .from("enrollments")
-    .select("id, source, expires_at, progress, note, created_at, last_watched_at, completed_at, unlock_all, ws_done, profiles(name, phone, email, shop), enrollment_changes(kind, prev_expires_at, new_expires_at, reason, actor, created_at)")
+    .select("id, source, expires_at, progress, note, created_at, last_watched_at, completed_at, unlock_all, ws_done, profiles(name, phone, email, shop, user_id), enrollment_changes(kind, prev_expires_at, new_expires_at, reason, actor, created_at)")
     .eq("class_id", classId)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`수강생 조회 실패: ${error.message}`);
   type Row = {
     id: string; source: EnrollmentSource; expires_at: string | null; progress: number; note: string | null; created_at: string;
     last_watched_at: string | null; completed_at: string | null; unlock_all: boolean; ws_done: string[] | null;
-    profiles: { name: string | null; phone: string | null; email: string | null; shop: string | null } | null;
+    profiles: { name: string | null; phone: string | null; email: string | null; shop: string | null; user_id: string | null } | null;
     enrollment_changes: { kind: ChangeKind; prev_expires_at: string | null; new_expires_at: string | null; reason: string | null; actor: string; created_at: string }[];
   };
   return ((data ?? []) as unknown as Row[]).map((r) => ({
@@ -115,6 +117,7 @@ export async function getStudents(classId: number): Promise<Student[]> {
     phone: r.profiles?.phone ?? "",
     email: r.profiles?.email ?? "",
     shop: r.profiles?.shop ?? "",
+    joined: Boolean(r.profiles?.user_id),
     source: r.source,
     expiresAt: r.expires_at,
     progress: r.progress,

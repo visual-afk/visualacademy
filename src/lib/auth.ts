@@ -69,8 +69,10 @@ export async function ensureProfile(user: User, kakao: KakaoAccount = { name: nu
         .eq("id", existing.id)
         .select(cols)
         .single();
+      await adoptMigratedProfile(existing.id, phone);
       return (data as Profile | null) ?? existing;
     }
+    await adoptMigratedProfile(existing.id, existing.phone);
     return existing;
   }
   const meta = user.user_metadata ?? {};
@@ -103,6 +105,52 @@ export async function ensureProfile(user: User, kakao: KakaoAccount = { name: nu
     .single();
   if (error) throw new Error(`회원 생성 실패: ${error.message}`);
   return data as Profile;
+}
+
+/**
+ * 아임웹에서 옮겨 둔 회원(로그인 계정 없음)과 휴대폰이 같으면, 그 회원의 신청·수강권·알림 신청을 지금 계정으로 옮긴다.
+ * 카카오 번호가 달라 첫 로그인 때 연결되지 못했어도, 가입 화면에 입력한 번호로 이어진다.
+ * 같은 강의 수강권이 이미 있으면 기한이 더 긴 쪽으로 맞추고, 옮겨 둔 회원 행은 남은 게 없을 때만 지운다.
+ */
+export async function adoptMigratedProfile(profileId: string, phone: string | null): Promise<number> {
+  if (!phone) return 0;
+  const db = getAdminSupabase();
+  const { data: olds } = await db.from("profiles").select("id, email, shop").is("user_id", null).eq("phone", phone).neq("id", profileId);
+  let moved = 0;
+  for (const old of olds ?? []) {
+    await db.from("orders").update({ profile_id: profileId }).eq("profile_id", old.id);
+    await db.from("waitlist_alerts").update({ profile_id: profileId }).eq("profile_id", old.id);
+    const { data: mine } = await db.from("enrollments").select("id, class_id, expires_at").eq("profile_id", profileId);
+    const { data: theirs } = await db.from("enrollments").select("id, class_id, expires_at").eq("profile_id", old.id);
+    let left = 0;
+    for (const en of theirs ?? []) {
+      const dup = (mine ?? []).find((m) => m.class_id === en.class_id);
+      if (!dup) {
+        const { error } = await db.from("enrollments").update({ profile_id: profileId }).eq("id", en.id);
+        if (error) left++;
+        else moved++;
+        continue;
+      }
+      // 같은 강의가 이미 있으면 기한이 더 긴 쪽으로 (기한 없음 = 무제한)
+      const longer = !dup.expires_at ? null : !en.expires_at ? en.expires_at : en.expires_at > dup.expires_at ? en.expires_at : dup.expires_at;
+      if (longer !== dup.expires_at) {
+        await db.from("enrollments").update({ expires_at: longer }).eq("id", dup.id);
+        await db.from("enrollment_changes").insert({ enrollment_id: dup.id, kind: "change", prev_expires_at: dup.expires_at, new_expires_at: longer, reason: "아임웹 이관 수강권과 합침", actor: "회원 연결" });
+      }
+      left++;
+    }
+    const patch: Record<string, string> = {};
+    if (old.email) patch.email = old.email;
+    if (old.shop) patch.shop = old.shop;
+    if (Object.keys(patch).length) {
+      // 빈 칸만 채운다
+      const { data: cur } = await db.from("profiles").select("email, shop").eq("id", profileId).single();
+      const fill = Object.fromEntries(Object.entries(patch).filter(([k]) => !cur?.[k as "email" | "shop"]));
+      if (Object.keys(fill).length) await db.from("profiles").update(fill).eq("id", profileId);
+    }
+    if (!left) await db.from("profiles").delete().eq("id", old.id);
+  }
+  return moved;
 }
 
 /** 카카오 계정이 관리자 허용 목록에 있는지 (미리 이메일로 등록해 둔 사람은 이때 user_id 를 연결) */

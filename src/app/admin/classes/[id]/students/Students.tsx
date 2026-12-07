@@ -10,7 +10,7 @@ import { daysLeft, expiryLabel, nextExpiry, type ExpiryChange } from "@/lib/expi
 import { formatPhone } from "@/lib/format";
 import { LEARNING_LABEL, learningStatus, type Learning } from "@/lib/learning";
 
-const FILTERS = ["수강 중", "챙겨야 할 사람", "30일 내 만료", "만료", "전체"] as const;
+const FILTERS = ["수강 중", "챙겨야 할 사람", "30일 내 만료", "미가입", "만료", "전체"] as const;
 /** 챙겨야 할 사람 = 7일 이상 안 봄 · 기한 임박인데 진도 낮음 (lib/learning.ts — 알림톡과 같은 기준) */
 const NEEDS_CARE: Learning[] = ["warn", "risk", "behind"];
 const LEARN_PILL: Record<Learning, string> = { ok: "p-결제완료", done: "p-발행완료", warn: "p-부분환불", risk: "p-입금대기", behind: "p-입금대기", expired: "p-환불완료" };
@@ -129,6 +129,7 @@ export default function Students({ cls, students }: { cls: Cls; students: Studen
     if (filter === "30일 내 만료" && x !== "만료 임박") return false;
     if (filter === "챙겨야 할 사람" && !NEEDS_CARE.includes(learning)) return false;
     if (filter === "만료" && x !== "만료") return false;
+    if (filter === "미가입" && (s.joined || x === "만료")) return false;
     const q = search.replace(/-/g, "");
     return !q || s.name.includes(q) || s.phone.includes(q);
   });
@@ -227,8 +228,8 @@ export default function Students({ cls, students }: { cls: Cls; students: Studen
             className="btn btn-ghost"
             disabled={list.length === 0}
             onClick={() =>
-              csv(`수강생-${cls.name}`, ["이름", "휴대폰", "이메일", "근무 매장", "경로", "진도(%)", "수강 시작", "마지막 시청", "수강기한", "상태", "메모"],
-                list.map(({ s, status: x }) => [s.name, formatPhone(s.phone), s.email, s.shop, SOURCE[s.source] ?? s.source, s.progress, kstDay(s.startedAt), s.lastWatchedAt ? kstDay(s.lastWatchedAt) : "", expiryLabel(s.expiresAt), x, s.note]))
+              csv(`수강생-${cls.name}`, ["이름", "휴대폰", "이메일", "근무 매장", "경로", "가입", "진도(%)", "수강 시작", "마지막 시청", "수강기한", "상태", "메모"],
+                list.map(({ s, status: x }) => [s.name, formatPhone(s.phone), s.email, s.shop, SOURCE[s.source] ?? s.source, s.joined ? "가입함" : "미가입", s.progress, kstDay(s.startedAt), s.lastWatchedAt ? kstDay(s.lastWatchedAt) : "", expiryLabel(s.expiresAt), x, s.note]))
             }
           >
             CSV 내보내기
@@ -266,7 +267,7 @@ export default function Students({ cls, students }: { cls: Cls; students: Studen
                 return (
                   <tr key={s.id}>
                     <td>
-                      <p className="cell-class">{s.name || "-"}</p>
+                      <p className="cell-class">{s.name || "-"}{!s.joined && <span style={{ color: "#c2410c", fontSize: 12, fontWeight: 600 }} title="새 홈페이지에 아직 카카오로 가입하지 않았어요. 가입하면 휴대폰 번호로 이 수강권이 자동으로 이어져요."> · 미가입</span>}</p>
                       <p className="cell-order">{SOURCE[s.source] ?? s.source}{s.unlockAll ? " · 잠금 해제" : ""}{s.shop ? ` · ${s.shop}` : ""}{s.note ? ` · 📝 ${s.note}` : ""}</p>
                     </td>
                     <td><p className="cell-applicant">{formatPhone(s.phone)}</p><p className="cell-order">{s.email}</p></td>
