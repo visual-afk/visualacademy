@@ -17,7 +17,7 @@ export interface SectionSchema {
 }
 
 const PH = "**굵게**처럼 별표 두 개로 감싸면 굵은 글씨가 돼요";
-const DASH = ROUTES.admin;
+const DASH = ROUTES.adminClasses;
 
 const SEC_MAIN: Record<string, SectionSchema> = {
   nav: { name: "상단 메뉴", sub: "로고 · 메뉴 3개 · 상담 버튼 (모든 페이지 공통)", fields: [
