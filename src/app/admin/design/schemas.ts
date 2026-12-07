@@ -49,7 +49,7 @@ const SEC_MAIN: Record<string, SectionSchema> = {
     { k: "cards", l: "카드", t: "list", item: "카드", fixed: true, f: [{ k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "textarea" },
       { k: "chips", l: "작은 태그", t: "text", hint: "쉼표로 구분 (예: 레벨 1~4, 10주 과정)" },
       { k: "link", l: "\"전체 보기\"가 열 분류", t: "select", o: [["정석", "디자이너의 정석"], ["특강", "단독 특강"], ["경영", "경영 · 컨설팅"], ["", "전체 클래스"]] }] },
-    { note: "카드 번호(01·02·03)와 아이콘은 순서대로 자동으로 붙어요." }] },
+    { note: "카드 번호(01·02·03)는 순서대로 자동으로 붙어요. 작은 태그는 카드 오른쪽 위에 작게 보여요." }] },
   online: { name: "온라인 강의 배너", sub: "태그 · 문구 · 특징 · 버튼 · 가격", fields: [
     { k: "tag", l: "작은 태그", t: "text", hint: "비우면 숨김" }, { k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "text" },
     { k: "feats", l: "특징 (체크 표시)", t: "text", hint: "쉼표로 구분" }, { k: "btn", l: "버튼 문구", t: "text" },

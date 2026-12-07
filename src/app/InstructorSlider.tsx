@@ -61,7 +61,7 @@ function Card({ d }: { d: Instructor }) {
             )}
             {d.intro.trim() && (
               <>
-                <h4>소개 / 인사말</h4>
+                <h4>인사말</h4>
                 <p className="ins-intro"><Bold text={d.intro.replace(/\n/g, " ")} /></p>
               </>
             )}

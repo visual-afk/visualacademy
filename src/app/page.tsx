@@ -13,13 +13,6 @@ import type { AcademyClass, ClassStatus } from "@/lib/types";
 import HeroSearch from "./HeroSearch";
 import InstructorSlider from "./InstructorSlider";
 
-/** 프로그램 카드 아이콘 (01 정석 · 02 특강 · 03 경영) */
-const PROG_ICONS = [
-  ["M4 20V10M10 20V4M16 20v-8M22 20H2"],
-  ["M13 2 4 14h7l-1 8 9-12h-7z"],
-  ["M3 9l9-5 9 5-9 5z", "M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"],
-];
-
 /*
  * 메인 페이지 — 영역 순서·노출과 모든 문구는 디자인 모드(페이지 관리 › 메인 페이지) 콘텐츠를 따른다.
  * 모집중 카드의 일정·정원·수강료는 클래스 데이터에서 자동으로 만든다.
@@ -133,7 +126,7 @@ export default async function HomePage() {
         <svg className="hero-strands" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden>
           {/* 물결 모션: 곡선 모양이 두 형태 사이를 천천히 오가며 일렁인다 (선마다 속도를 달리해 엇갈리게) */}
           {HERO_WAVES.map((w, i) => (
-            <path key={i} className={`hero-wave hero-wave-${i + 1}`} d={w.a} stroke="#4fc79d" strokeWidth="1" fill="none" opacity={w.opacity}>
+            <path key={i} className={`hero-wave hero-wave-${i + 1}`} d={w.a} stroke="#67f7e0" strokeWidth="1" fill="none" opacity={w.opacity}>
               <animate
                 attributeName="d"
                 values={`${w.a};${w.b};${w.a}`}
@@ -176,19 +169,17 @@ export default async function HomePage() {
       <section key="programs" id="academy">
         <div className="wrap">
           <div className="section-head"><h2>{C.programs.title}</h2><p>{C.programs.desc}</p></div>
-          <div className="prog3">
+          {/* (12.07) 모집중 카드와 같은 카드 틀 — 번호 배지 · 오른쪽 작은 태그(chips) · 설명 · '전체 보기'. 아이콘 없음 */}
+          <div className="cards3">
             {C.programs.cards.map((p, i) => (
-              <div key={p.title} className="prog-card">
-                <span className="prog-no">{String(i + 1).padStart(2, "0")}</span>
-                <div className="prog-ic">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    {(PROG_ICONS[i % PROG_ICONS.length]).map((d) => <path key={d} d={d} />)}
-                  </svg>
+              <div key={p.title} className="class-card">
+                <div className="cc-top">
+                  <span className="badge badge-line">{String(i + 1).padStart(2, "0")}</span>
+                  {split(p.chips).length > 0 && <span className="dday mute">{split(p.chips).join(" · ")}</span>}
                 </div>
                 <h3>{p.title}</h3>
-                <p>{p.desc}</p>
-                <div className="chips">{split(p.chips).map((t) => <span key={t}>{t}</span>)}</div>
-                <Link href={p.link ? ROUTES.classList(p.link) : ROUTES.classes}>전체 보기</Link>
+                <p className="cc-desc">{p.desc}</p>
+                <Link className="btn btn-ghost" href={p.link ? ROUTES.classList(p.link) : ROUTES.classes}>전체 보기</Link>
               </div>
             ))}
           </div>
