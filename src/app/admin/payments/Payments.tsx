@@ -43,15 +43,27 @@ function nowStamp() {
 type RefundDraft = { id: string; type: "full" | "partial"; amount: string; reason: string; memo: string; error: string };
 type InvoiceDraft = { id: string; bizNo: string; bizName: string; ceo: string; email: string; error: string };
 
-export default function Payments({ initial }: { initial: Payment[] }) {
+/** focus: 다른 화면(환불·취소 처리 등)에서 특정 주문을 열고 들어올 때 — 주문번호, 환불 창 바로 열기, 규정 환불 금액 */
+export type PaymentsFocus = { q: string; refund?: boolean; amount?: number };
+
+function focusRefund(initial: Payment[], focus?: PaymentsFocus): RefundDraft | null {
+  if (!focus?.refund) return null;
+  const p = initial.find((x) => x.id === focus.q);
+  if (!p || (p.status !== "결제완료" && p.status !== "부분환불")) return null;
+  const balance = p.amount - (p.refund?.amount ?? 0);
+  const partial = focus.amount != null && focus.amount > 0 && focus.amount < balance;
+  return { id: p.id, type: partial ? "partial" : "full", amount: partial ? String(focus.amount) : "", reason: REASONS[0], memo: "", error: "" };
+}
+
+export default function Payments({ initial, focus }: { initial: Payment[]; focus?: PaymentsFocus }) {
   const [payments, setPayments] = useState<Payment[]>(() => initial.map((p) => ({ ...p })));
   const periods = useMemo(() => [...new Set(payments.map((p) => p.paidAt.slice(0, 7)))].sort().reverse(), [payments]);
   const [status, setStatus] = useState<string>("all");
   const [method, setMethod] = useState("all");
-  const [period, setPeriod] = useState(periods[0] ?? "all");
-  const [search, setSearch] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [refund, setRefund] = useState<RefundDraft | null>(null);
+  const [period, setPeriod] = useState(focus ? "all" : (periods[0] ?? "all"));
+  const [search, setSearch] = useState(focus?.q ?? "");
+  const [expanded, setExpanded] = useState<string | null>(focus?.q ?? null);
+  const [refund, setRefund] = useState<RefundDraft | null>(() => focusRefund(initial, focus));
   const [invoice, setInvoice] = useState<InvoiceDraft | null>(null);
   const { toast, showToast } = useToast();
 

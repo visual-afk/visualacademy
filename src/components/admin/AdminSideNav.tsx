@@ -24,12 +24,12 @@ const GROUPS: Group[] = [
     ],
   },
   { title: "회원", items: [{ label: "회원 관리" }] },
-  /* 강의 목록은 대시보드 아래쪽 목록 — 강의 등록·수정·신청자·수강생 화면에서도 켜져 있어요 */
-  { title: "강의", items: [{ label: "강의 목록", href: `${ROUTES.admin}#classes`, match: (p) => p.startsWith("/admin/classes") }] },
+  /* 강의 목록 = 클래스 관리 화면(/admin/classes) — 강의 등록·수정·신청자·수강생 화면에서도 켜져 있어요 */
+  { title: "강의", items: [{ label: "강의 목록", href: ROUTES.adminClasses, match: (p) => p.startsWith(ROUTES.adminClasses) }] },
   {
     title: "매출",
     items: [
-      { label: "매출 현황", href: `${ROUTES.admin}#sales` },
+      { label: "매출 현황", href: `${ROUTES.adminClasses}#sales` },
       { label: "결제 내역 · 환불", href: ROUTES.adminPayments, match: (p) => p.startsWith(ROUTES.adminPayments) },
       { label: "정산", href: ROUTES.adminSettle, match: (p) => p.startsWith(ROUTES.adminSettle) },
     ],
