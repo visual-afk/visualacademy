@@ -75,11 +75,13 @@ export async function GET(request: NextRequest) {
     if (r.sent) result.expire30++;
   }
 
-  // ③ 온라인 강의 넛지 — 수강 중(만료 전·완강 전)인 수강권만
+  // ③ 온라인 강의 넛지 — 수강 중(만료 전·완강 전)인 수강권만.
+  // 아임웹 이관 수강생은 예전 플랫폼에서 듣던 진도가 여기 없어 0%로 보이므로 진도 기준 알림(③·④)에서 뺀다
   const now = new Date();
   const { data: learners } = await db
     .from("enrollments")
     .select("id, class_id, expires_at, progress, created_at, last_watched_at, completed_at, lesson_progress, ws_done, profiles(name, phone), classes(name)")
+    .neq("source", "imweb")
     .is("completed_at", null)
     .lt("progress", 100)
     .or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`);
@@ -150,6 +152,7 @@ export async function GET(request: NextRequest) {
   const { data: ended } = await db
     .from("enrollments")
     .select("id, expires_at, progress, profiles(name, phone), classes(name)")
+    .neq("source", "imweb")
     .is("completed_at", null)
     .lt("progress", 100)
     .gte("expires_at", new Date(`${y}T00:00:00+09:00`).toISOString())
