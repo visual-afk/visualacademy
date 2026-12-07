@@ -1,0 +1,38 @@
+/* 관리자 홈 '오늘 할 일' (12.07 통합 관리자 시안 p-home). .ops-head · .card 는 admin-ops.css 것을 같이 쓴다 (루트 .pg-ops.pg-home) */
+.admin-ui.pg-home{
+  .home{padding-bottom:60px}
+
+  .todo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+  @media(max-width:900px){.todo-grid{grid-template-columns:1fr}}
+  .todo{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;border:0;background:var(--bg);border-radius:16px;padding:22px;
+    box-shadow:0 1px 2px rgba(20,22,26,.03);transition:transform .12s;cursor:pointer;font-family:var(--font);color:var(--ink);text-decoration:none}
+  .todo:hover{transform:translateY(-2px)}
+  .todo .t{font-size:14px;color:var(--ink-2);font-weight:600}
+  .todo .v{font-size:28px;font-weight:700;letter-spacing:-.04em;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .todo .v small{font-size:16px;font-weight:700;margin-left:2px;color:var(--ink-2)}
+  .todo .h{font-size:14px;color:var(--ink-3)}
+  .todo .soon-tag{position:absolute;top:18px;right:18px;font-size:12px;font-weight:700;color:var(--ink-3);background:var(--surface-2);border-radius:100px;padding:2px 9px}
+
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .card-top h2{margin:0}
+  .stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:900px){.stat3{grid-template-columns:1fr}}
+  .stat3 .st{background:var(--surface-soft);border-radius:16px;padding:20px}
+  .stat3 .st p{margin:0}
+  .stat3 .big{font-size:28px;font-weight:700;letter-spacing:-.04em;line-height:1.2;color:var(--ink);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+  .tiny{font-size:12px;color:var(--ink-3)}
+  .note{margin:12px 0 0}
+  .note a{color:var(--ink);font-weight:700}
+
+  .flow-lead{margin:-4px 0 14px}
+  .lbl{font-size:14px;font-weight:700;color:var(--ink-2);margin:12px 0 8px}
+  .steps{display:flex;flex-wrap:wrap}
+  .step{flex:1 1 140px;padding:14px 16px;border-radius:10px;background:var(--surface-soft);margin:0 4px 8px 0}
+  .step p{margin:0}
+  .step .k{font-size:12px;font-weight:700;color:var(--ink-3)}
+  .step .s{font-weight:700;margin:2px 0}
+  .step .w{font-size:12px;color:var(--ink-2)}
+  /* 상태 색 유지: 자동(파랑) · 담당자(옅은 민트) */
+  .step.auto{background:#eaf2ff}
+  .step.me{background:var(--mint-l)}
+}

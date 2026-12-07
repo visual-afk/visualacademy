@@ -425,7 +425,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
       <div className="subbar">
         <div className="subbar-inner">
           <p className="crumb">
-            <Link href={ROUTES.admin}>클래스 관리</Link> /{" "}
+            <Link href={ROUTES.adminClasses}>클래스 관리</Link> /{" "}
             <b>{src ? (mode === "content" ? `${src.name} · 콘텐츠 관리` : `${src.name} 편집`) : "새 클래스 등록"}</b>
           </p>
           {savedAt && <span className="draft">임시저장됨 {savedAt}</span>}
@@ -836,7 +836,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
             )}
           </div>
           <div className="btn-group">
-            <button type="button" className="btn btn-ghost" onClick={() => router.push(ROUTES.admin)}>취소</button>
+            <button type="button" className="btn btn-ghost" onClick={() => router.push(ROUTES.adminClasses)}>취소</button>
             <button type="button" className="btn btn-mint" onClick={save} disabled={busy}>{busy ? "저장 중…" : src?.draft && mode === "basic" ? "저장하고 공개하기" : "저장하기"}</button>
           </div>
         </div>

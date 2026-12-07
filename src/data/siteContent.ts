@@ -20,31 +20,31 @@ export const DEF_MAIN = {
   visible: { nav: true, hero: true, roadmap: true, recruit: true, programs: true, online: true, instructors: true, reviews: false, salon: true, footer: true },
   nav: { logo: "비주얼아카데미", links: [{ label: "클래스" }, { label: "온라인 강의" }, { label: "아카데미 소개" }], cta: "상담 신청" },
   hero: {
-    eyebrow: "비주얼아카데미", title: "무엇이 궁금하세요? 물어보시면 바로 찾아드릴게요.", placeholder: "예) 3년차인데 뭐부터 들어야 할까요?",
+    eyebrow: "비주얼아카데미", title: "어떤 수업을 찾으세요? 고민을 적으면 바로 찾아드려요.", placeholder: "예) 3년차인데 뭐부터 들어야 할까요?",
     suggest: [{ t: "매출이 안 올라요" }, { t: "3년차인데 뭐부터?" }, { t: "지방에서도 되나요?" }],
-    badges: [{ t: "레벨 1~4 단계별 과정" }, { t: "비주얼살롱 7개 지점 운영" }],
+    badges: [{ t: "내 단계에 맞춰 배우는 레벨 1~4" }, { t: "7개 지점 비주얼살롱의 현직 강사진" }],
   },
   roadmap: {
-    title: "나에게 맞는 성장 로드맵", desc: "단계를 선택하면 연결된 강의를 확인할 수 있어요.",
+    title: "나에게 맞는 성장 로드맵", desc: "경력을 고르면 추천 단계를 알려드려요. 단계를 누르면 들을 수 있는 수업이 나와요.",
     tabs: [{ t: "1년 미만" }, { t: "1~3년" }, { t: "3년 이상" }],
     steps: [
-      { name: "초보- 비기너 단계의 디자이너", desc: "아직 손이 서툴고 기본기부터\n제대로 다지고 싶은 분", img: ROADMAP_IMAGES[0], cls: "1레벨 교육 : 헤어디자이너의 첫 스텝!", meta: "4회차 · 10회차 중 선택", chips: "" },
+      { name: "초보 디자이너", desc: "아직 손이 서툴고 기본기부터\n제대로 다지고 싶은 분", img: ROADMAP_IMAGES[0], cls: "1레벨 교육 : 헤어디자이너의 첫 스텝!", meta: "4회차 · 10회차 중 선택", chips: "" },
       { name: "중급 디자이너", desc: "기본은 되지만 어려운 모발과\n시술 앞에서 자신이 없는 분", img: ROADMAP_IMAGES[1], cls: "2레벨 교육 : 디자이너다운 감각을 키워요", meta: "4회차 · 10회차 중 선택", chips: "" },
       { name: "고급 디자이너", desc: "어떤 손님이 와도 흔들림 없는 실력으로\n지명 고객을 늘리고 싶은 분", img: ROADMAP_IMAGES[2], cls: "3레벨 교육 : 스타일 마스터", meta: "4회차 · 10회차 중 선택", chips: "" },
       { name: "오토 사장", desc: "내 매장을 열었거나, 시술에서 벗어나\n운영으로 성장하고 싶은 분", img: ROADMAP_IMAGES[3], cls: "4레벨 교육 : 프로페셔널 디자이너로 도약하는 마지막 관문", meta: "4회차 · 10회차 중 선택", chips: "오토사장반, 이천플랜" },
     ],
   },
-  recruit: { title: "이번 기수 모집중", desc: "클릭 전에 판단이 끝나도록 일정과 수강료를 먼저 보여드립니다.", count: "3", rule: "imminent" },
+  recruit: { title: "이번 기수 모집중", desc: "지금 신청할 수 있는 수업이에요. 일정과 수강료를 확인해 보세요.", count: "3", rule: "imminent" },
   programs: {
-    title: "프로그램", desc: "목적에 맞는 세 갈래 — 세부 클래스는 각 페이지에서 필터로 찾을 수 있어요.",
+    title: "프로그램", desc: "배우고 싶은 방향에 맞춰 골라 보세요.",
     cards: [
-      { title: "디자이너의 정석", desc: "레벨 1부터 4까지 단계별로 이어지는 과정이에요.", chips: "레벨 1~4", link: "정석" },
-      { title: "단독 특강", desc: "필요할 때 골라 듣는 단독 특강이에요.", chips: "골라 듣기", link: "특강" },
-      { title: "경영 · 컨설팅", desc: "원장을 위한 경영 실무 강의예요.", chips: "", link: "경영" },
+      { title: "디자이너의 정석", desc: "기본기부터 차근차근, 레벨 1에서 4까지 이어서 배워요.", chips: "레벨 1~4", link: "정석" },
+      { title: "단독 특강", desc: "필요한 기술만 골라서 집중해 배워요.", chips: "골라 듣기", link: "특강" },
+      { title: "경영 · 컨설팅", desc: "매장 운영과 매출이 고민인 원장님을 위한 수업이에요.", chips: "", link: "경영" },
     ],
   },
   online: {
-    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜 · 오토사장반 — 원하는 시간에 들으세요.",
+    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜과 오토사장반을 원하는 시간에, 어디서든 들을 수 있어요.",
     feats: "", btn: "온라인 강의 보기", priceName: "이천플랜", price: "1,800,000원",
   },
   /*
@@ -52,7 +52,7 @@ export const DEF_MAIN = {
    * career·career2·intro는 줄바꿈으로 구분, **글자**는 굵게(소개는 형광펜). link가 있으면 카드 전체가 프로필로 연결.
    */
   instructors: {
-    title: "강사 소개", desc: "아카데미는 결국 가르치는 사람이 상품입니다.",
+    title: "강사 소개", desc: "현장에서 일하는 원장과 디자이너가 직접 가르쳐요.",
     cats: "레벨교육, 어프로치·연화, 모발과학, 온라인 클래스",
     levelOrder: "리현, 준모, 창민, 성실, 호승",
     list: [
@@ -89,14 +89,14 @@ export const DEF_MAIN = {
     ],
   },
   reviews: {
-    title: "수강생 후기", desc: "실제 수강생들의 이야기입니다.",
+    title: "수강생 후기", desc: "먼저 들어 본 수강생들의 이야기예요.",
     list: [
       { q: "모발과학 너무 좋은 교육입니다. 실무에 바로 적용할 수 있었어요.", a: "양스헤어", course: "디자이너의 정석", sub: "수강생 · 헤어 디자이너" },
       { q: "교육비가 부담이었는데 첫 주차부터 오히려 값지다고 느꼈습니다.", a: "손수인", course: "디자이너의 정석", sub: "수강생 · 헤어 디자이너" },
       { q: "궁금한 부분, 어려운 부분을 교육이 끝난 후에도 물어보면 답을 주셔서 좋았어요.", a: "수강생", course: "수강 후기", sub: "수강생 · 헤어 디자이너" },
     ],
   },
-  salon: { tag: "VISUAL SALON", title: "비주얼살롱 7개 지점", desc: "서울 · 부산 — 직접 방문해서 체험해보세요.", regions: "서울, 부산", btn: "지점 찾기" },
+  salon: { tag: "VISUAL SALON", title: "비주얼살롱 7개 지점", desc: "서울과 부산에 있어요. 가까운 지점을 찾아보세요.", regions: "서울, 부산", btn: "지점 찾기" },
   footer: {
     desc: "모발과학을 기반으로 한 헤어 전문가 교육 기관",
     cols: [

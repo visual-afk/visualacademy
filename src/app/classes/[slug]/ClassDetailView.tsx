@@ -10,7 +10,7 @@ import { RefundLink } from "@/components/site/RefundPopup";
 import { COMPANY, ROUTES } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
-import { fullDate, ddayLabel, priceLabel, won } from "@/lib/format";
+import { fullDate, ddayLabel, optionWon, priceLabel, won } from "@/lib/format";
 import { discountPct, earlyActive, optionCompare, optionLine, optionPrice } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel } from "@/lib/status";
 import type { AcademyClass, ClassStatus, Instructor } from "@/lib/types";
@@ -459,7 +459,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
                       <span className="bb-opt-price">
                         {before && <s>{won(before)}</s>}
                         {before && <em className="bb-off">{discountPct(before, now)}%</em>}
-                        <b>{won(now)}</b>
+                        <b>{optionWon(c, now)}</b>
                       </span>
                     </li>
                   );

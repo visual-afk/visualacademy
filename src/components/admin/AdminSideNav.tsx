@@ -15,21 +15,27 @@ const GROUPS: Group[] = [
   { items: [{ label: "홈", href: ROUTES.admin, match: (p) => p === ROUTES.admin }] },
   {
     title: "수강 운영",
-    items: [{ label: "수강 관리" }, { label: "신청자 목록" }, { label: "환불·취소 처리" }, { label: "환불 계산" }, { label: "개설 알림" }],
+    items: [
+      { label: "수강 관리" },
+      { label: "신청자 목록", href: ROUTES.adminApplicants, match: (p) => p.startsWith(ROUTES.adminApplicants) },
+      { label: "환불·취소 처리", href: ROUTES.adminClaims, match: (p) => p.startsWith(ROUTES.adminClaims) },
+      { label: "환불 계산", href: ROUTES.adminRefundCalc, match: (p) => p.startsWith(ROUTES.adminRefundCalc) },
+      { label: "개설 알림", href: ROUTES.adminAlerts, match: (p) => p.startsWith(ROUTES.adminAlerts) },
+    ],
   },
   { title: "회원", items: [{ label: "회원 관리" }] },
-  /* 강의 목록은 대시보드 아래쪽 목록 — 강의 등록·수정·신청자·수강생 화면에서도 켜져 있어요 */
-  { title: "강의", items: [{ label: "강의 목록", href: `${ROUTES.admin}#classes`, match: (p) => p.startsWith("/admin/classes") }] },
+  /* 강의 목록 = 클래스 관리 화면(/admin/classes) — 강의 등록·수정·신청자·수강생 화면에서도 켜져 있어요 */
+  { title: "강의", items: [{ label: "강의 목록", href: ROUTES.adminClasses, match: (p) => p.startsWith(ROUTES.adminClasses) }] },
   {
     title: "매출",
     items: [
-      { label: "매출 현황", href: `${ROUTES.admin}#sales` },
+      { label: "매출 현황", href: `${ROUTES.adminClasses}#sales` },
       { label: "결제 내역 · 환불", href: ROUTES.adminPayments, match: (p) => p.startsWith(ROUTES.adminPayments) },
-      { label: "정산" },
+      { label: "정산", href: ROUTES.adminSettle, match: (p) => p.startsWith(ROUTES.adminSettle) },
     ],
   },
   { title: "소통", items: [{ label: "문의·구매평", href: ROUTES.adminInquiries, match: (p) => p.startsWith(ROUTES.adminInquiries) }] },
-  { title: "사이트", items: [{ label: "필수 안내" }, { label: "고객 구매창 미리보기" }] },
+  { title: "사이트", items: [{ label: "필수 안내" }, { label: "고객 구매창 미리보기", href: ROUTES.adminBuyPreview, match: (p) => p.startsWith(ROUTES.adminBuyPreview) }] },
 ];
 
 export default function AdminSideNav() {

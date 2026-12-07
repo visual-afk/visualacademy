@@ -96,3 +96,36 @@
 | GET / PUT | `/api/admin/inquiries/notify-settings` | `{ email: boolean, emails: string(쉼표 구분), kakao: boolean, phone: string }` — 기본 받는 메일 khn@visualacademy.co.kr. 실제 발송(이메일·카카오 알림톡·구글챗)은 `POST /api/inquiries` 의 `notifyHq` 옆에서 이 설정을 읽어 연결 |
 
 테이블에 없는 필드: `inquiries` 는 지금 `handled boolean` 뿐이라 처리 상태 3단계(`status text check in ('new','prog','done') default 'new'`)와 `memo text` 컬럼이 필요합니다 (임시로 `handled=true` → 완료, 그 외 → 신규로 읽음, `payload.status/memo` 가 있으면 우선). 처리 이력(확인·완료 시각, 담당자)을 남기려면 `status_changed_at`, `handled_by` 도 추가 권장. 알림 설정을 저장할 테이블(또는 설정 key-value)도 없음.
+
+## 관리자 운영 화면 (12.07 — 수강 운영 · 회원 · 정산 · 사이트)
+
+화면은 읽기 전용 조회(`src/lib/adminOps.ts`, `src/lib/adminMisc.ts`)로 먼저 세웠고, 아래가 없어서 해당 버튼·칸은 비활성(화면에 이유 표시)입니다. 메뉴: 열림 = 신청자 목록 · 환불·취소 처리 · 환불 계산 · 개설 알림 · 정산 · 고객 구매창 미리보기 / 준비 중 = 수강 관리 · 회원 관리 · 필수 안내.
+
+**수강 관리 (`/admin/orders`, 준비 중)**
+- 담당자 체크: `orders.ops jsonb` (`sheet_done`, `notice_sent` + 시각·담당자) 와 `PATCH /api/admin/orders/:id/ops`
+- 상태 버튼: 수강완료 API (수강확정 → 수강완료, 강의 당일 이후만), 온라인 '신청완료' 단계 — DB에 해당 단계가 없어 상태값 또는 플래그 추가 필요
+- 무통장(수동) 입금 확인·취소 API (가상계좌는 토스 웹훅으로 이미 자동)
+- 주문 수정(날짜·인원·금액, 수정 사유·이력) API, 정산 제외 `orders.exclude_from_settle boolean`
+
+**환불·취소 처리 (`/admin/claims`, 열림)**
+- 반려: `cancel_request` 에 `state('pending'|'approved'|'rejected')`, `rejectReason`, `handledAt`, `handledBy` 저장 + 반려 API(주문을 수강확정으로 되돌림) + 고객 알림톡·마이페이지 표시
+- 환불로 처리하면 `cancel_request.state='approved'` 기록 (지금은 '승인하고 환불'이 결제 내역 화면으로 이동)
+- 결제 내역 화면이 `?q=<주문번호>` 를 읽어 검색칸을 채우면 바로 그 건이 열림 (프런트 한 줄 — 필요하면 프런트에서 처리)
+
+**개설 알림 (`/admin/alerts`, 열림)**
+- 강의 단위 개설 알림 일괄 발송 API (`notify.ts` 의 `waitlist-open`) + `waitlist_alerts.notified_at` 기록
+
+**회원 관리 (`/admin/members`, 준비 중)**
+- 포인트: `point_ledger`(profile_id, delta, reason, actor, order_id, created_at) + 잔액, `orders.point_used int`, 지급·차감 API(사유 필수, 잔액 초과 차감 금지), 환불 시 포인트 되돌림
+- 이용 제한: `member_restrictions`(login/apply/write/watch, reason, until, 변경 기록) + 저장·해제 API + 서버 적용 4곳(로그인, 주문 생성, 후기·문의 작성, VOD 재생)
+- 직접 그룹: `member_groups`, `member_group_members`, 권한(시청 가능한 온라인 class_id, 신청 가능한 class_id) + CRUD API + 그룹 전용 강의 신청·시청 서버 확인
+- 관리자 메모: `profiles.admin_memo` + 저장 API
+
+**정산 (`/admin/settle`, 열림)**
+- 포인트가 생기면 '포인트 적용 후 실제 판매금액' 표시, 테스트 주문 제외 플래그(위 `exclude_from_settle`)
+
+**필수 안내 (`/admin/notice`, 준비 중)**
+- 오시는 길 · 공통 준비물 · 환불 규정 문구를 담을 설정 저장소(key/value) + 읽기·저장 API. 상세 화면 '꼭 확인해 주세요'(`ClassDetailView`), 알림톡, 구매창 미리보기가 모두 그걸 읽도록 교체
+
+**공통**
+- 목록 조회가 페이지 나누기 없이 전체를 읽음 — 데이터가 많아지면 서버 쪽 기간·상태 필터와 페이지 나누기 필요

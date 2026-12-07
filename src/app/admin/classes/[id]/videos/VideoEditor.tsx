@@ -164,7 +164,7 @@ export default function VideoEditor({ classId, name, initial, vimeoReady }: { cl
               </div>
             </div>
           )}
-          {error && <p className="err" style={{ color: "var(--red-d)", fontSize: 13, margin: "12px 0 0" }}>{error}</p>}
+          {error && <p className="err" style={{ color: "var(--red-d)", fontSize: 14, margin: "12px 0 0" }}>{error}</p>}
         </div>
       </div>
       <p className="cell-tax">

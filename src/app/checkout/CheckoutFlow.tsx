@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RefundLink } from "@/components/site/RefundPopup";
 import { ROUTES } from "@/data/site";
 import { getClassDetail } from "@/lib/classes";
@@ -77,6 +77,10 @@ function useHydrated() {
 
 export type Prefill = { name: string; phone: string; email: string; shop: string };
 
+/** 로그인하러 다녀오는 동안 입력한 신청 정보를 이 탭에만 잠깐 보관한다 */
+const draftKey = (slug: string) => `va-checkout-draft:${slug}`;
+type Draft = { form: Prefill; checks: Record<string, boolean>; optionIdx: number };
+
 /** loggedIn: 서버가 확인한 로그인 여부 (Supabase 키가 없는 목업 단계에선 undefined → 브라우저 표시를 따른다) */
 export default function CheckoutFlow({
   c,
@@ -101,18 +105,34 @@ export default function CheckoutFlow({
   const [payReady, setPayReady] = useState(false);
   const [paying, setPaying] = useState(false);
   const router = useRouter();
-  /* 로그인 전이면 '로그인이 필요해요' 안내 → 카카오 로그인 화면 (로그인 후 이 신청 화면으로 돌아옴) */
+  /* 12.07: 신청 정보 입력까지는 로그인 없이. 결제 수단을 열 때 로그인 전이면 안내 → 카카오 로그인 (로그인 후 이 신청 화면으로 돌아옴) */
   const loginName = useLoginName();
   const hydrated = useHydrated();
-  const [gateClosed, setGateClosed] = useState(false);
-  const [gateAgain, setGateAgain] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const needLogin = hydrated && !(loggedIn ?? loginName);
-  const showGate = needLogin && (!gateClosed || gateAgain);
+  const showGate = needLogin && gateOpen;
+  const closeGate = () => setGateOpen(false);
 
-  const closeGate = () => {
-    setGateClosed(true);
-    setGateAgain(false);
-  };
+  /* 로그인하고 돌아왔을 때 입력하던 내용 복원 — sessionStorage 는 하이드레이션 뒤에만 읽을 수 있어 effect 안에서 한다 */
+  const slugForDraft = c?.slug;
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!slugForDraft) return;
+    try {
+      const raw = sessionStorage.getItem(draftKey(slugForDraft));
+      if (!raw) return;
+      sessionStorage.removeItem(draftKey(slugForDraft));
+      const d = JSON.parse(raw) as Draft;
+      /* 회원 정보로 채워진 칸은 그대로 두고, 비어 있는 칸만 입력하던 값으로 채운다 */
+      setForm((f) => ({ name: f.name || d.form.name, phone: f.phone || d.form.phone, email: f.email || d.form.email, shop: f.shop || d.form.shop }));
+      setChecks(d.checks ?? {});
+      if (Number.isInteger(d.optionIdx) && c?.options?.[d.optionIdx]) setOptionIdx(d.optionIdx);
+    } catch {
+      /* 저장공간을 못 쓰는 브라우저면 그냥 넘어간다 */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slugForDraft]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const topbar = (
     <div className="topbar">
@@ -172,7 +192,12 @@ export default function CheckoutFlow({
   /* 결제 수단 열기 — 서버에 주문을 만들어 주문번호·금액을 받는다 (금액은 서버가 정함) */
   const toPay = async () => {
     if (needLogin) {
-      setGateAgain(true);
+      try {
+        sessionStorage.setItem(draftKey(c.slug), JSON.stringify({ form, checks, optionIdx } satisfies Draft));
+      } catch {
+        /* 보관을 못 해도 로그인은 진행한다 */
+      }
+      setGateOpen(true);
       return;
     }
     if (!form.name.trim() || !/^01[0-9]-?\d{3,4}-?\d{4}$/.test(form.phone.trim())) {
@@ -328,8 +353,8 @@ export default function CheckoutFlow({
         <div className="login-gate" onClick={(e) => e.target === e.currentTarget && closeGate()}>
           <div className="lg-box" role="dialog" aria-modal="true" aria-label="로그인이 필요해요">
             <h3>로그인이 필요해요</h3>
-            <p>카카오 계정으로 로그인하면 바로 신청할 수 있어요.</p>
-            <Link className="lg-kakao" href={ROUTES.login(ROUTES.checkout(c.slug))}>카카오로 로그인</Link>
+            <p>결제 전에 카카오 로그인이 필요해요. 입력한 내용은 그대로 남아 있어요.</p>
+            <Link className="lg-kakao" href={ROUTES.login(ROUTES.checkout(c.slug) + (optionIdx ? `&opt=${optionIdx}` : ""))}>카카오로 로그인</Link>
             <button type="button" className="lg-close" onClick={closeGate}>닫기</button>
           </div>
         </div>
