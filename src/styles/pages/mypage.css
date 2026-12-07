@@ -4,7 +4,7 @@
   .pagehead h1{margin-bottom:8px}
 
   .badge{display:inline-flex;align-items:center;font-size:12px;letter-spacing:.009em;padding:4px 10px}
-  .badge-mint{background:var(--mint-l);color:var(--mint-d)}
+  .badge-mint{background:var(--mint);color:var(--on-mint)}
   .badge-amber{background:var(--amber-l);color:var(--amber-d)}
   .badge-red{background:var(--red-l);color:var(--red-d)}
   .badge-line{background:var(--surface);color:var(--ink-3)}

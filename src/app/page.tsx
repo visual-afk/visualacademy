@@ -208,7 +208,7 @@ export default async function HomePage() {
       <section key="instructors">
         <div className="wrap">
           <div className="section-head"><h2>{C.instructors.title}</h2><p>{C.instructors.desc}</p></div>
-          <InstructorSlider data={C.instructors} />
+          <InstructorSlider data={C.instructors} introTitle="인사말" />
         </div>
       </section>
     ),

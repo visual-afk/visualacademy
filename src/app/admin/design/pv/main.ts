@@ -87,7 +87,7 @@ export const PV_MAIN: PagePreview = {
     online: (d) => `<section class="bg-surface tight" id="online"><div class="wrap"><div class="online-banner"><div>
         ${d.tag ? `<div class="ob-tag"><i></i>${esc(d.tag)}</div>` : ""}<h3>${esc(d.title)}</h3><p>${esc(d.desc)}</p><div class="ob-feat">${sp(d.feats).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>
       <div class="ob-cta"><a class="btn btn-mint">${esc(d.btn)}</a>${d.price ? `<small>${esc(d.priceName)} <b>${esc(d.price)}</b></small>` : ""}</div></div></div></section>`,
-    instructors: (d) => `<section><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>${instructorSlider(d)}</div></section>`,
+    instructors: (d) => `<section><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>${instructorSlider(d, "인사말")}</div></section>`,
     reviews: (d) => `<section class="bg-surface" id="reviews"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
       <div class="testi-grid">${(d.list || []).map((r: any) => `<div class="testi-card"><div class="qm" aria-hidden="true">&ldquo;</div>${r.course ? `<span class="tcourse">${esc(r.course)}</span>` : ""}
         <p class="tq">${esc(r.q)}</p><div class="testi-who"><div class="testi-av" aria-hidden="true">${esc(String(r.a || "").slice(0, 1))}</div><div><b>${esc(r.a)}</b><span>${esc(r.sub)}</span></div></div></div>`).join("")}</div></div></section>`,

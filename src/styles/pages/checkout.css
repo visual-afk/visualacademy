@@ -4,7 +4,7 @@
   --line:#eceeec; --line-strong:#e1e4e0;
   --ink:#14161a; --ink-2:#5b615a; --ink-3:#8b9089;
   --amber-d:#e4ae00; --red-d:#ff474b;
-  --shadow:0 1px 2px rgba(20,22,26,.04), 0 10px 28px -16px rgba(20,22,26,.14);
+  --shadow:none;
   background:var(--page);font-size:16px;line-height:1.6;
 
   .wrap{max-width:1120px;padding:0 24px}
