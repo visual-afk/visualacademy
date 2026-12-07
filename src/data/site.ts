@@ -29,6 +29,9 @@ export const ROUTES = {
   terms: "/terms",
   admin: "/admin",
   adminPayments: "/admin/payments",
+  adminApplicants: "/admin/applicants",
+  adminClaims: "/admin/claims",
+  adminAlerts: "/admin/alerts",
   /** 문의함 (11.12) — 제휴·가맹·교육·기업 문의 */
   adminInquiries: "/admin/inquiries",
   adminNewClass: "/admin/classes/new",

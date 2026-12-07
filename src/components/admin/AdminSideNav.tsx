@@ -15,7 +15,13 @@ const GROUPS: Group[] = [
   { items: [{ label: "홈", href: ROUTES.admin, match: (p) => p === ROUTES.admin }] },
   {
     title: "수강 운영",
-    items: [{ label: "수강 관리" }, { label: "신청자 목록" }, { label: "환불·취소 처리" }, { label: "환불 계산" }, { label: "개설 알림" }],
+    items: [
+      { label: "수강 관리" },
+      { label: "신청자 목록", href: ROUTES.adminApplicants, match: (p) => p.startsWith(ROUTES.adminApplicants) },
+      { label: "환불·취소 처리", href: ROUTES.adminClaims, match: (p) => p.startsWith(ROUTES.adminClaims) },
+      { label: "환불 계산" },
+      { label: "개설 알림", href: ROUTES.adminAlerts, match: (p) => p.startsWith(ROUTES.adminAlerts) },
+    ],
   },
   { title: "회원", items: [{ label: "회원 관리" }] },
   /* 강의 목록은 대시보드 아래쪽 목록 — 강의 등록·수정·신청자·수강생 화면에서도 켜져 있어요 */
