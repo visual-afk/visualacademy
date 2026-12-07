@@ -26,7 +26,7 @@ function Bold({ text }: { text: string }) {
   );
 }
 
-function Card({ d }: { d: Instructor }) {
+function Card({ d, introTitle }: { d: Instructor; introTitle: string }) {
   const cats = split(d.cats);
   const career = lines(d.career);
   const career2 = lines(d.career2);
@@ -61,7 +61,7 @@ function Card({ d }: { d: Instructor }) {
             )}
             {d.intro.trim() && (
               <>
-                <h4>소개 / 인사말</h4>
+                <h4>{introTitle}</h4>
                 <p className="ins-intro"><Bold text={d.intro.replace(/\n/g, " ")} /></p>
               </>
             )}
@@ -80,7 +80,8 @@ function Card({ d }: { d: Instructor }) {
   );
 }
 
-export default function InstructorSlider({ data }: { data: Section }) {
+/** introTitle: 강사 카드의 소개 글 제목 — 메인은 '인사말'(12.07), 아카데미 소개는 예전 '소개 / 인사말' 유지 */
+export default function InstructorSlider({ data, introTitle = "소개 / 인사말" }: { data: Section; introTitle?: string }) {
   const [cur, setCur] = useState(ALL);
   const track = useRef<HTMLDivElement>(null);
   const [nav, setNav] = useState({ prev: false, next: false, show: false, w: 100, left: 0 });
@@ -137,7 +138,7 @@ export default function InstructorSlider({ data }: { data: Section }) {
       <div className="ins-wrap">
         <button type="button" className="ins-arrow prev" aria-label="이전 강사" disabled={!nav.prev} onClick={() => move(-1)}>‹</button>
         <div className="ins-track" ref={track} onScroll={update}>
-          {list.map((d) => <Card key={d.name} d={d} />)}
+          {list.map((d) => <Card key={d.name} d={d} introTitle={introTitle} />)}
         </div>
         <button type="button" className="ins-arrow next" aria-label="다음 강사" disabled={!nav.next} onClick={() => move(1)}>›</button>
         <div className="ins-bar" style={{ visibility: nav.show ? undefined : "hidden" }}>

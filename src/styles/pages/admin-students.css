@@ -3,23 +3,23 @@
   .page-head .row-actions{align-self:flex-end}
   .prog{width:90px;height:6px;border-radius:100px;background:var(--surface-2);overflow:hidden;margin-bottom:4px}
   .prog span{display:block;height:100%;background:var(--mint);border-radius:100px}
-  .modal input[type="date"]{width:100%;border:none;border-radius:13px;padding:12px 14px;font-size:13.5px;
+  .modal input[type="date"]{width:100%;border:none;border-radius:10px;padding:12px 14px;font-size:14px;
     font-family:var(--font);color:var(--ink);background:var(--surface)}
-  .modal input[type="date"]:focus{outline:2px solid var(--mint-l)}
+  .modal input[type="date"]:focus{outline:2px solid var(--ink);outline-offset:-2px}
   .reason-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   .reason-chips .fchip{padding:7px 12px;font-size:12px}
   .m-section{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
   .m-help{font-size:12px;color:var(--ink-3);margin:0 0 10px;line-height:1.6}
-  .link-btn{border:none;background:none;padding:0;font-family:var(--font);font-size:12.5px;font-weight:700;color:var(--ink-2);cursor:pointer}
-  .history{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .link-btn{border:none;background:none;padding:0;font-family:var(--font);font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer}
+  .history{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;font-size:12px;font-variant-numeric:tabular-nums}
   .history b{font-weight:700}
-  .history span{display:block;color:var(--ink-3);font-size:11.5px;margin-top:2px}
+  .history span{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
 }
 
 /* 관리자 — 강의 영상 편집: 워크시트 연결 칸 */
 .admin-ui.pg-payments{
   .ws-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .ws-pick select{border:none;background:var(--surface);border-radius:100px;padding:9px 12px;font-family:var(--font);font-size:13px}
-  .ws-pick label{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
-  .ws-pick input{width:44px;border:none;background:var(--surface);border-radius:10px;padding:9px 8px;font-family:var(--font);font-size:13px;text-align:center}
+  .ws-pick select{border:none;background:var(--surface);border-radius:10px;padding:9px 12px;font-family:var(--font);font-size:14px}
+  .ws-pick label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+  .ws-pick input{width:44px;border:none;background:var(--surface);border-radius:10px;padding:9px 8px;font-family:var(--font);font-size:14px;text-align:center}
 }

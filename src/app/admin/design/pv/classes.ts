@@ -10,6 +10,7 @@ import { COMPANY } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
 import { dayLabel, ddayLabel, fullDate, priceLabel } from "@/lib/format";
+import { optionLine } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel, STEP_NAMES } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 import { commonAfter, commonBefore, esc, img, nl, sp, tag, type PagePreview } from "./kit";
@@ -33,14 +34,19 @@ function thumb(c: AcademyClass) {
 function metaLine(c: Row, withPlace: boolean) {
   const place = withPlace ? ` · ${c.place}` : "";
   if (c.status === "종료") return `${c.date} 종료됨${place}`;
+  if (c.status === "품절") return "지금은 신청을 받지 않아요";
   if (c.type === "online") return withPlace ? `상시 · 수강 기간 ${c.months}개월` : "상시";
   if (c.type === "waitlist") return `일정 미정${place}`;
-  return `${c.date} (${ddayLabel(c.date!)})${place}`;
+  if (!c.date) return `${optionLine(c) ?? "일정 미정"}${place}`;
+  return `${c.date} (${ddayLabel(c.date)})${place}`;
 }
+/* ClassList ClassButton — 신청할 수 없으면 비활성 버튼, 아니면 상세로 가는 링크 (목록 카드에는 가격을 싣지 않는다) */
 function classBtn(c: Row) {
-  const disabled = c.status === "종료" || c.status === "마감";
+  const disabled = c.status === "종료" || c.status === "마감" || c.status === "품절";
   const ghost = disabled || c.type === "waitlist" || c.type === "upcoming";
-  return `<a class="btn ${ghost ? "btn-ghost" : "btn-mint"}">${esc(ctaLabel(c, c.status))}</a>`;
+  const cls = `btn ${ghost ? "btn-ghost" : "btn-mint"}`;
+  const label = esc(ctaLabel(c, c.status));
+  return disabled ? `<button type="button" class="${cls}" disabled>${label}</button>` : `<a class="${cls}">${label}</a>`;
 }
 function orderCard(c: Row) {
   const upcoming = c.type === "upcoming";
@@ -48,20 +54,22 @@ function orderCard(c: Row) {
     <div class="headrow">${thumb(c)}<div class="ht"><p class="ostep">STEP ${c.level} · ${esc(STEP_NAMES[(c.level ?? 1) - 1])}</p><h3><a class="card-link">${esc(c.name)}</a></h3></div></div>
     ${upcoming
       ? `<span class="badge badge-line">개설 예정</span><p class="ometa">일정이 정해지면 가장 먼저 알려드려요</p>`
-      : `<span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span><p class="ometa">${esc(c.date)} (${esc(ddayLabel(c.date!))})<span class="sep">·</span>${esc(c.place)}</p><p class="oprice">${esc(priceLabel(c))}</p>`}
+      : `<span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span><p class="ometa">${c.date
+        ? `${esc(c.date)} (${esc(ddayLabel(c.date))})<span class="sep">·</span>${esc(c.place)}`
+        : esc(optionLine(c) ?? c.place)}</p>`}
     ${classBtn(c)}</div>`;
 }
 function linkedCard(c: Row) {
   const ended = c.status === "종료";
   return `<div class="linked-card${ended ? " past" : ""}" data-cat="${esc(c.cat)}"><div class="linkrow">${thumb(c)}<div class="lr-txt"><span class="badge ${ended ? "badge-ended" : "badge-line"}">${ended ? "종료" : esc(c.cat)}</span><h4><a class="card-link">${esc(c.name)}</a></h4></div></div>
-    <p class="lc-meta">${esc(metaLine(c, false))}<span class="sep">·</span>${esc(c.place)}</p><p class="lc-price">${esc(priceLabel(c))}</p>${classBtn(c)}</div>`;
+    <p class="lc-meta">${esc(metaLine(c, false))}<span class="sep">·</span>${esc(c.place)}</p>${classBtn(c)}</div>`;
 }
 function rowCard(c: Row) {
-  return `<div class="row-card${c.status === "종료" ? " past" : ""}"><div class="rctop"><span class="badge badge-line">${esc(c.cat)}</span><span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span></div>
+  return `<div class="row-card${c.status === "종료" || c.status === "품절" ? " past" : ""}"><div class="rctop"><span class="badge badge-line">${esc(c.cat)}</span><span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span></div>
     <div class="headrow">${thumb(c)}<div class="ht"><h3><a class="card-link">${esc(c.name)}</a></h3></div></div>
-    <p class="meta">${esc(dayLabel(c.day))}<span class="sep">·</span>${esc(c.time)}</p><p class="meta" style="margin-top:2px">${esc(metaLine(c, true))}</p>
+    ${c.status !== "품절" ? `<p class="meta">${esc(dayLabel(c.day))}<span class="sep">·</span>${esc(c.time)}</p>` : ""}<p class="meta" style="margin-top:2px">${esc(metaLine(c, true))}</p>
     <div class="tags">${c.step ? `<span class="step-chip s${c.step}">STEP ${c.step} · ${esc(STEP_NAMES[c.step - 1])}</span>` : ""}${c.cert ? `<span class="tagchip">수료증 발급</span>` : ""}${c.noob ? `<span class="tagchip">비전공자 가능</span>` : ""}</div>
-    <p class="price">${esc(priceLabel(c))}</p>${classBtn(c)}</div>`;
+    ${classBtn(c)}</div>`;
 }
 
 /* ── GrowthRoadmap (목록용: 상태 배지·연결 강의 칩, 추천 = 1단계) ── */

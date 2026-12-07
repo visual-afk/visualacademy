@@ -10,11 +10,6 @@ import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 import { esc, ICON_SEARCH, img, instructorSlider, nl, siteFooter, siteHeader, sp, tag, type PagePreview } from "./kit";
 
-const PROG_ICONS = [
-  ["M4 20V10M10 20V4M16 20v-8M22 20H2"],
-  ["M13 2 4 14h7l-1 8 9-12h-7z"],
-  ["M3 9l9-5 9 5-9 5z", "M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"],
-];
 const HERO_WAVES = [
   { a: "M-40,120 C260,40 420,260 720,140 C980,40 1160,180 1260,80", o: 0.35 },
   { a: "M-60,620 C240,720 460,540 760,660 C1000,750 1180,600 1280,680", o: 0.28 },
@@ -77,7 +72,7 @@ export const PV_MAIN: PagePreview = {
     nav: (d, all) => siteHeader(d, { hero: all.visible.hero && all.order.indexOf("hero") === all.order.indexOf("nav") + 1 }),
     hero: (d) => `<section class="hero" id="heroSection">
       <div class="hero-bigtext" aria-hidden="true"><div class="hero-bigtext-track"><span>VISUAL ACADEMY</span><span>VISUAL ACADEMY</span></div></div>
-      <svg class="hero-strands" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HERO_WAVES.map((w, i) => `<path class="hero-wave hero-wave-${i + 1}" d="${w.a}" stroke="#4fc79d" stroke-width="1" fill="none" opacity="${w.o}"></path>`).join("")}</svg>
+      <svg class="hero-strands" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HERO_WAVES.map((w, i) => `<path class="hero-wave hero-wave-${i + 1}" d="${w.a}" stroke="#67f7e0" stroke-width="1" fill="none" opacity="${w.o}"></path>`).join("")}</svg>
       ${d.badges?.[0] ? `<div class="hero-badge badge-tl"><span class="dot"></span>${esc(d.badges[0].t)}</div>` : ""}${d.badges?.[1] ? `<div class="hero-badge badge-br"><span class="dot"></span>${esc(d.badges[1].t)}</div>` : ""}
       <div class="hero-inner"><p class="hero-eyebrow">${esc(d.eyebrow)}</p><h1>${esc(d.title)}</h1>
         <div class="searchbox" id="search"><input type="text" readonly tabindex="-1" placeholder="${esc(d.placeholder)}"><button type="button" class="btn btn-mint" aria-label="검색">${ICON_SEARCH(20, 2.2)}</button></div>
@@ -87,13 +82,12 @@ export const PV_MAIN: PagePreview = {
     recruit: (d) => `<section class="bg-surface" id="program"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
       <div class="cards3">${pickRecruit(d.rule, Number(d.count) || 3).map((c, i) => recruitCard(c, i === 0)).join("")}</div></div></section>`,
     programs: (d) => `<section id="academy"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
-      <div class="prog3">${(d.cards || []).map((p: any, i: number) => `<div class="prog-card"><span class="prog-no">${String(i + 1).padStart(2, "0")}</span>
-        <div class="prog-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PROG_ICONS[i % PROG_ICONS.length].map((x) => `<path d="${x}"></path>`).join("")}</svg></div>
-        <h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p><div class="chips">${sp(p.chips).map((t) => `<span>${esc(t)}</span>`).join("")}</div><a>전체 보기</a></div>`).join("")}</div></div></section>`,
+      <div class="cards3">${(d.cards || []).map((p: any, i: number) => `<div class="class-card"><div class="cc-top"><span class="badge badge-line">${String(i + 1).padStart(2, "0")}</span>${sp(p.chips).length ? `<span class="dday mute">${esc(sp(p.chips).join(" · "))}</span>` : ""}</div>
+        <h3>${esc(p.title)}</h3><p class="cc-desc">${esc(p.desc)}</p><a class="btn btn-ghost">전체 보기</a></div>`).join("")}</div></div></section>`,
     online: (d) => `<section class="bg-surface tight" id="online"><div class="wrap"><div class="online-banner"><div>
         ${d.tag ? `<div class="ob-tag"><i></i>${esc(d.tag)}</div>` : ""}<h3>${esc(d.title)}</h3><p>${esc(d.desc)}</p><div class="ob-feat">${sp(d.feats).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>
       <div class="ob-cta"><a class="btn btn-mint">${esc(d.btn)}</a>${d.price ? `<small>${esc(d.priceName)} <b>${esc(d.price)}</b></small>` : ""}</div></div></div></section>`,
-    instructors: (d) => `<section><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>${instructorSlider(d)}</div></section>`,
+    instructors: (d) => `<section><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>${instructorSlider(d, "인사말")}</div></section>`,
     reviews: (d) => `<section class="bg-surface" id="reviews"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
       <div class="testi-grid">${(d.list || []).map((r: any) => `<div class="testi-card"><div class="qm" aria-hidden="true">&ldquo;</div>${r.course ? `<span class="tcourse">${esc(r.course)}</span>` : ""}
         <p class="tq">${esc(r.q)}</p><div class="testi-who"><div class="testi-av" aria-hidden="true">${esc(String(r.a || "").slice(0, 1))}</div><div><b>${esc(r.a)}</b><span>${esc(r.sub)}</span></div></div></div>`).join("")}</div></div></section>`,
