@@ -44,11 +44,25 @@ export function won(n: number): string {
   return n.toLocaleString("ko-KR") + "원";
 }
 
-export function priceLabel(c: Pick<AcademyClass, "price" | "options">): string {
-  if (c.options && c.options.length > 1) return `${won(Math.min(...c.options.map((o) => optionPrice(o))))}~`;
-  if (c.options?.length === 1) return won(optionPrice(c.options[0]));
+/** 디자이너의 정석 레벨 1~4 — 금액이 0으로 들어가 있으면 '0원'·'무료' 대신 '가격 문의'로 보여준다 (12.07) */
+export const PRICE_ASK = "가격 문의";
+export function isLevelClass(c: Partial<Pick<AcademyClass, "cat" | "level">>): boolean {
+  return c.cat === "정석" && c.level != null && c.level >= 1 && c.level <= 4;
+}
+
+/** 가격 옵션 한 줄 금액 — 레벨 1~4의 0원은 '가격 문의' */
+export function optionWon(c: Partial<Pick<AcademyClass, "cat" | "level">>, n: number): string {
+  return n === 0 && isLevelClass(c) ? PRICE_ASK : won(n);
+}
+
+export function priceLabel(c: Pick<AcademyClass, "price" | "options"> & Partial<Pick<AcademyClass, "cat" | "level">>): string {
+  if (c.options && c.options.length > 1) {
+    const min = Math.min(...c.options.map((o) => optionPrice(o)));
+    return min === 0 && isLevelClass(c) ? PRICE_ASK : `${won(min)}~`;
+  }
+  if (c.options?.length === 1) return optionWon(c, optionPrice(c.options[0]));
   if (c.price === null) return "미정";
-  if (c.price === 0) return "무료";
+  if (c.price === 0) return isLevelClass(c) ? PRICE_ASK : "무료";
   return won(c.price);
 }
 
