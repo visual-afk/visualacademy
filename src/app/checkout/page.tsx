@@ -15,9 +15,9 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   const cls = Array.isArray(raw) ? raw[0] : raw;
   // 상세 페이지에서 고른 가격 옵션 (?opt=1)
   const opt = Number(Array.isArray(sp.opt) ? sp.opt[0] : sp.opt);
-  const c = await getClass(cls);
   const user = await getUser();
   const p = user ? await getProfile(user.id) : null;
+  const c = await getClass(cls, p?.id);
   const prefill: Prefill | undefined = p
     ? { name: p.name ?? "", phone: p.phone ? formatPhone(p.phone) : "", email: p.email ?? "", shop: p.shop ?? "" }
     : undefined;
