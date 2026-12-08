@@ -7,6 +7,8 @@ export interface Env {
   FROM_EMAIL: string;
   ALLOWED_ORIGIN: string;
   CLAUDE_MODEL: string;
+  SITE_WEBHOOK_URL?: string; // 비주얼아카데미 사이트 — 채점 끝 알림 (lib/site.ts)
+  SITE_WEBHOOK_SECRET?: string;
   MAX_ATTEMPTS: string;
   CLUB_REQUIRED_LECTURES?: string; // 2000클럽 자격 강의 수 (기본 8)
   IMWEB_WEBHOOK_SECRET?: string; // 아임웹 결제 웹훅 인증 토큰 (URL ?token= 또는 헤더로 전달)

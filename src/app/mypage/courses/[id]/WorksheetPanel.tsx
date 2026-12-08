@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { COMPANY } from "@/data/site";
 import type { WsState } from "@/lib/twokplan";
 import type { CourseVideo, WorksheetSync } from "@/lib/vod";
 
 /*
  * 강의 아래 워크시트 — 기존 2000플랜·오토사장반 위젯을 iframe 으로 띄운다 (public/worksheets, scripts/sync-worksheet-widgets.mjs).
- * 채점·결과 메일은 기존 Workers 가 하고, 여기선 제출되면 서버에 다시 확인을 요청해 다음 강의를 연다.
+ * 이메일은 묻지 않는다: 회원을 구분하는 주소(twokplan.worksheetIdentity)를 위젯에 미리 넣고, 위젯의 이메일 칸은 숨긴다(?site=1).
+ * 채점은 기존 Workers 가 하고, 결과는 여기(결과 HTML iframe)에서 보고 카카오 알림톡으로 알린다 (메일은 안 보냄).
  */
+
+const CHANNEL_URL = `https://pf.kakao.com/${COMPANY.kakao}/friend`;
+/** 채점 중이면 이만큼마다 다시 확인 (보통 1~3분) */
+const POLL_MS = 20_000;
+const POLL_MAX = 30;
 
 const widgetUrl = (v: CourseVideo, email: string) => {
   const ws = v.ws!;
-  const q = new URLSearchParams({ email });
+  const q = new URLSearchParams({ email, site: "1" });
   if (ws.source === "2000plan") {
     q.set("part", String(ws.part));
     q.set("lecture", String(ws.lecture ?? 0));
@@ -24,28 +31,26 @@ type Props = {
   classId: number;
   video: CourseVideo;
   watched: boolean;
-  email: string | null;
+  /** 워크시트에서 이 회원을 구분하는 주소 (묻지 않음) */
+  email: string;
   state: WsState | undefined;
+  /** 카카오톡 채널 친구면 true — 아니거나 모르면 채널 추가를 권한다 */
+  channelAdded: boolean;
   onSync: (s: WorksheetSync) => void;
 };
 
-export default function WorksheetPanel({ classId, video, watched, email, state, onSync }: Props) {
-  const [editing, setEditing] = useState(!email);
-  const [draft, setDraft] = useState(email ?? "");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+export default function WorksheetPanel({ classId, video, watched, email, state, channelAdded, onSync }: Props) {
   const [rewrite, setRewrite] = useState(false);
+  const [showResult, setShowResult] = useState(true);
   const [height, setHeight] = useState(720);
+  const [resultHeight, setResultHeight] = useState(640);
+  const [resultError, setResultError] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
-  const sync = async (body: { email?: string } = {}) => {
-    const res = await fetch(`/api/me/courses/${classId}/worksheets`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).catch(() => null);
+  const sync = async () => {
+    const res = await fetch(`/api/me/courses/${classId}/worksheets`, { method: "POST" }).catch(() => null);
     const d = await res?.json().catch(() => null);
-    if (!res?.ok) throw new Error(d?.error ?? "확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    if (!res?.ok) throw new Error(d?.error ?? "확인하지 못했어요");
     onSync(d as WorksheetSync);
     return d as WorksheetSync;
   };
@@ -60,6 +65,7 @@ export default function WorksheetPanel({ classId, video, watched, email, state, 
         const s = await sync().catch(() => null);
         if (!s?.states[video.id]) setTimeout(() => sync().catch(() => {}), 3000);
         setRewrite(false);
+        setShowResult(true);
       }
     };
     window.addEventListener("message", onMessage);
@@ -67,54 +73,83 @@ export default function WorksheetPanel({ classId, video, watched, email, state, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 강의가 바뀔 때만 다시 건다
   }, [video.id]);
 
-  const saveEmail = async () => {
-    setError("");
-    setBusy(true);
+  // 채점 중이면 결과가 나올 때까지 가끔 다시 확인 (알림톡도 가지만, 화면에 있으면 바로 보이게)
+  const grading = state?.status === "grading";
+  useEffect(() => {
+    if (!grading) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (++n > POLL_MAX) clearInterval(t);
+      sync().catch(() => {});
+    }, POLL_MS);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 강의·상태가 바뀔 때만
+  }, [grading, video.id]);
+
+  const fitResult = (el: HTMLIFrameElement) => {
     try {
-      await sync({ email: draft });
-      setEditing(false);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
+      const doc = el.contentDocument;
+      if (!doc || doc.contentType === "application/json") return setResultError(true);
+      setResultError(false);
+      setResultHeight(Math.max(320, doc.documentElement.scrollHeight + 8));
+    } catch {
+      /* 높이를 못 재면 기본 높이로 둔다 */
     }
   };
+
+  const channel = !channelAdded && (
+    <div className="ws-channel">
+      <p>
+        <b>비주얼아카데미 카카오톡 채널을 추가해 주세요</b>
+        채점이 끝나면 카카오톡으로 알려드려요. 채널을 추가해 두면 강의 소식도 놓치지 않아요.
+      </p>
+      <a className="btn ws-kakao" href={CHANNEL_URL} target="_blank" rel="noopener noreferrer">채널 추가하기</a>
+    </div>
+  );
 
   return (
     <section className="ws-panel">
       <div className="ws-head">
         <h2>워크시트</h2>
-        <p>강의 내용을 내 매장에 대입해 써 보세요. 제출하면 AI 첨삭 결과가 이메일로 와요.</p>
+        <p>강의 내용을 내 매장에 대입해 써 보세요. 제출하면 AI 첨삭 결과가 이곳에 나오고 카카오톡으로 알려드려요.</p>
       </div>
 
       {!watched ? (
         <p className="ws-wait">영상을 끝까지 보면 워크시트를 쓸 수 있어요. 워크시트를 내야 다음 강의가 열려요.</p>
-      ) : editing || !email ? (
-        <div className="ws-email">
-          <label htmlFor="ws-email">채점 결과를 받을 이메일</label>
-          <p className="ws-sub">아임웹에서 2000플랜·오토사장반 워크시트를 낸 적 있다면 그때 쓴 이메일을 넣어 주세요. 지난 제출이 이어져요.</p>
-          <div className="ws-email-row">
-            <input id="ws-email" type="email" inputMode="email" placeholder="you@example.com" value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <button type="button" className="btn btn-mint" onClick={saveEmail} disabled={busy || !draft.trim()}>{busy ? "확인 중…" : "저장"}</button>
-            {email && <button type="button" className="btn btn-ghost" onClick={() => { setEditing(false); setDraft(email); setError(""); }}>취소</button>}
-          </div>
-          {error && <p className="ws-error">{error}</p>}
-        </div>
       ) : (
         <>
-          <div className="ws-status">
-            {state ? (
+          {channel}
+          {state && (
+            <div className="ws-status">
               <p>
-                <b>✓ 제출했어요</b> · {state.status === "scored" ? `채점 결과를 ${email}로 보냈어요` : `채점 중이에요. 몇 분 안에 ${email}로 결과가 와요`}
+                {state.status === "scored" ? (
+                  <><b>✓ 채점이 끝났어요</b> · AI 첨삭 결과를 확인해 보세요</>
+                ) : (
+                  <><b>✓ 제출했어요</b> · AI가 채점하고 있어요. 보통 몇 분 걸리고, 끝나면 여기에 결과가 나오고 카카오톡으로 알려드려요</>
+                )}
               </p>
-            ) : (
-              <p>채점 결과는 <b>{email}</b>로 보내드려요</p>
-            )}
-            <div className="ws-actions">
-              <button type="button" className="link-btn" onClick={() => setEditing(true)}>이메일 바꾸기</button>
-              {state && <button type="button" className="link-btn" onClick={() => setRewrite((r) => !r)}>{rewrite ? "닫기" : "다시 제출하기"}</button>}
+              <div className="ws-actions">
+                {state.status === "scored" && !rewrite && (
+                  <button type="button" className="link-btn" onClick={() => setShowResult((r) => !r)}>{showResult ? "결과 접기" : "결과 보기"}</button>
+                )}
+                <button type="button" className="link-btn" onClick={() => setRewrite((r) => !r)}>{rewrite ? "닫기" : "다시 제출하기"}</button>
+              </div>
             </div>
-          </div>
+          )}
+          {state?.status === "scored" && showResult && !rewrite && (
+            <>
+              <iframe
+                key={`${video.id}-${state.at}`}
+                className="ws-result"
+                src={`/api/me/courses/${classId}/worksheets/result?video=${encodeURIComponent(video.id)}&t=${encodeURIComponent(state.at)}`}
+                title={`${video.title} AI 첨삭 결과`}
+                sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                style={{ height: resultHeight }}
+                onLoad={(e) => fitResult(e.currentTarget)}
+              />
+              {resultError && <p className="ws-wait">결과를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>}
+            </>
+          )}
           {(!state || rewrite) && (
             <iframe
               ref={frame}

@@ -24,6 +24,7 @@ const MAX_AUTO_REQUEUE = 3;
 import { gradeSubmission } from './claude';
 import { buildEmailHtml } from './email';
 import { sendEmail } from './resend';
+import { notifySite } from './site';
 
 // 제목: lecture가 0이면 파트 단위 워크시트 → "파트N-0강"이 되지 않게 한다.
 function buildSubject(part: number, lecture: number, score: number, maxScore: number): string {
@@ -141,6 +142,7 @@ export async function gradeOne(
 
   // 채점 결과부터 저장한다 — 여기까지 오면 학생의 답변과 피드백은 절대 잃지 않는다.
   await markScored(env, submissionId, { score: feedback.total_score, feedback, email_html: html });
+  await notifySite(env, '2000plan', submissionId);
 
   // 발송 실패는 여기서 삼킨다. 예외를 위로 던지면 호출부의 markError가 status를
   // scored → error로 덮고, cron은 pending만 집으므로 영원히 재시도되지 않았다.

@@ -7,6 +7,8 @@ export interface Env {
   FROM_EMAIL: string;
   ALLOWED_ORIGIN: string;
   CLAUDE_MODEL: string;
+  SITE_WEBHOOK_URL?: string; // 비주얼아카데미 사이트 — 채점 끝 알림 (lib/site.ts)
+  SITE_WEBHOOK_SECRET?: string;
 }
 
 // ---- 제출 데이터 (프론트 localStorage 구조 그대로, PRD PART0 §9-4) ----
