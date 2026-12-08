@@ -40,6 +40,7 @@ export const ROUTES = {
   adminRefundCalc: "/admin/refund-calc",
   adminSettle: "/admin/settle",
   adminBuyPreview: "/admin/buy-preview",
+  adminPopups: "/admin/popups",
   /** 문의함 (11.12) — 제휴·가맹·교육·기업 문의 */
   adminInquiries: "/admin/inquiries",
   adminNewClass: "/admin/classes/new",

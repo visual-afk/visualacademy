@@ -259,7 +259,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
   const thumb = c.images?.thumb;
   const detailImage = d.detailImage ?? c.images?.detail;
   const [line1, line2] = topLines(c);
-  const highlights = (c.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 5);
+  const highlights = (c.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean);
   const unit = c.type === "online" ? `${c.months}개월 수강` : c.cat === "정석" ? "/ 전체 과정" : "1인 기준";
   const catLabel = c.cat === "온라인" ? "온라인 강의" : CATEGORY_LABELS[c.cat];
 
@@ -322,7 +322,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
               <h1 className="dtitle">{c.name}</h1>
               <p className="top-sum">{line1}</p>
               <p className="top-sum">{line2}</p>
-              {/* 핵심 설명 — 지금은 '한 줄 요약'(summary)을 줄바꿈 단위로 나눠 보여준다. 여러 줄 입력은 관리자 폼·DB 확장 필요 */}
+              {/* 핵심 설명 — '요약 소개'(summary, 150자)를 줄바꿈 단위로 나눠 자르지 않고 전부 보여준다 (12.08) */}
               {highlights.length > 0 && (
                 <ul className="top-hl">
                   {highlights.map((t) => <li key={t}>{t}</li>)}
