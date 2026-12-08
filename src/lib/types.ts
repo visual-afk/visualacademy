@@ -216,6 +216,9 @@ export interface Inquiry {
   topic?: InquiryTopic;
   /** 강의 문의 — 비공개로 남겼는지 */
   isPrivate?: boolean;
+  /** 강의 문의 답변 (고객 화면 강의 상세에 보임) · 답변 시각 KST "YYYY-MM-DD HH:mm" */
+  reply?: string;
+  repliedAt?: string;
 }
 
 export type InquirySource = "class" | "kakao" | "biz";

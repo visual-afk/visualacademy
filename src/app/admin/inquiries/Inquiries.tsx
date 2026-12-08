@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
+import type { InquiryNotify } from "@/lib/settings";
 import type { Inquiry, InquiryStatus, InquiryTopic, InquiryType } from "@/lib/types";
 
 const TYPES: InquiryType[] = ["가맹 개설 문의", "교육 제휴 문의", "기업 단체 교육 문의", "기타"];
@@ -19,7 +20,14 @@ const SHEET_MQ = "(max-width: 1000px)";
 
 const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
-export default function Inquiries({ initial }: { initial: Inquiry[] }) {
+async function send<T = unknown>(url: string, method: string, body: unknown): Promise<T> {
+  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "저장하지 못했어요. 잠시 후 다시 시도해주세요.");
+  return data as T;
+}
+
+export default function Inquiries({ initial, notify }: { initial: Inquiry[]; notify: InquiryNotify }) {
   const [items, setItems] = useState<Inquiry[]>(() => initial.map((d) => ({ ...d })));
   const [sel, setSel] = useState<string | null>(null);
   const [fType, setFType] = useState<InquiryType | "all">("all");
@@ -28,8 +36,9 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
   const [fTopic, setFTopic] = useState<InquiryTopic | "">("");
   const [q, setQ] = useState("");
   const [memo, setMemo] = useState("");
+  const [reply, setReply] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [noti, setNoti] = useState({ email: true, emails: "khn@visualacademy.co.kr", kakao: false, phone: "" });
+  const [noti, setNoti] = useState<InquiryNotify>(notify);
   const { toast, showToast } = useToast();
 
   const query = q.trim();
@@ -48,31 +57,47 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
 
   const patch = (id: string, change: Partial<Inquiry>) => setItems((xs) => xs.map((d) => (d.id === id ? { ...d, ...change } : d)));
 
+  /** 서버에 먼저 저장하고, 성공하면 화면에 반영 */
+  const save = async (id: string, change: { status?: InquiryStatus; memo?: string; reply?: string }, done?: string) => {
+    try {
+      const { inquiry } = await send<{ inquiry: { status: InquiryStatus; memo: string | null; reply: string | null; replied_at: string | null } }>(
+        `/api/admin/inquiries/${id}`, "PATCH", change,
+      );
+      patch(id, {
+        status: inquiry.status,
+        memo: inquiry.memo ?? "",
+        reply: inquiry.reply ?? undefined,
+        repliedAt: inquiry.replied_at ? new Date(Date.parse(inquiry.replied_at) + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ") : undefined,
+      });
+      if (done) showToast(done);
+    } catch (e) {
+      showToast((e as Error).message);
+    }
+  };
+
   const pick = (d: Inquiry) => {
     setSel(d.id);
     setMemo(d.memo);
-    // 프로토타입: 신규 문의를 열면 '확인중'으로 바뀐다
-    // TODO(backend): PATCH /api/admin/inquiries/:id { status: "prog" }
-    if (d.status === "new") patch(d.id, { status: "prog" });
+    setReply(d.reply ?? "");
+    // 신규 문의를 열면 '확인중'으로
+    if (d.status === "new") void save(d.id, { status: "prog" });
     if (window.matchMedia(SHEET_MQ).matches) setSheetOpen(true);
   };
 
-  const setStatus = (id: string, status: InquiryStatus) => {
-    // TODO(backend): PATCH /api/admin/inquiries/:id { status }
-    patch(id, { status });
-    showToast(`상태를 "${ST[status]}"로 바꿨어요`);
-  };
+  const setStatus = (id: string, status: InquiryStatus) => save(id, { status }, `상태를 "${ST[status]}"로 바꿨어요`);
+  const saveMemo = (id: string) => save(id, { memo }, "메모를 저장했어요");
+  const saveReply = (id: string) => save(id, { reply }, reply.trim() ? "답변을 등록했어요 · 강의 상세에 바로 보여요" : "답변을 지웠어요");
 
-  const saveMemo = (id: string) => {
-    // TODO(backend): PATCH /api/admin/inquiries/:id { memo }
-    patch(id, { memo });
-    showToast("메모를 저장했어요");
-  };
-
-  // TODO(backend): GET/PUT /api/admin/inquiries/notify-settings — 지금은 화면 상태만 바뀐다
-  const saveNoti = (change: Partial<typeof noti>) => {
-    setNoti((n) => ({ ...n, ...change }));
-    showToast("설정을 저장했어요");
+  const saveNoti = async (change: Partial<InquiryNotify>) => {
+    const prev = noti;
+    setNoti({ ...noti, ...change });
+    try {
+      setNoti(await send<InquiryNotify>("/api/admin/inquiries/notify-settings", "PUT", { ...prev, ...change }));
+      showToast("설정을 저장했어요");
+    } catch (e) {
+      setNoti(prev);
+      showToast((e as Error).message);
+    }
   };
 
   const exportCsv = () => {
@@ -96,7 +121,7 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
         <div>
           <p className="crumb"><Link href={ROUTES.admin}>관리자</Link> &nbsp;›&nbsp; 문의함</p>
           <h1>문의함</h1>
-          <p>홈페이지 &quot;제휴 문의&quot; 폼으로 들어온 문의가 여기에 모여요. 줄마다 어디서 들어온 문의인지 보이고, 상태를 바꾸고 담당자 메모를 남길 수 있어요. (강의 상세의 강의 문의는 저장이 연결되면 함께 모여요)</p>
+          <p>홈페이지 &quot;제휴 문의&quot; 폼과 강의 상세의 &quot;강의 문의&quot;가 여기에 모여요. 줄마다 어디서 들어온 문의인지 보이고, 상태를 바꾸고 담당자 메모를 남길 수 있어요. 강의 문의에 답변을 달면 강의 상세에 바로 보여요.</p>
         </div>
         <button type="button" className="btn btn-ghost" onClick={exportCsv}>엑셀(CSV)로 내보내기</button>
       </div>
@@ -128,7 +153,7 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
           ))}
         </div>
       </div>
-      {/* 강의·문의 주제로 모아 보기 (12.08) — 강의 문의 저장이 연결되기 전에는 고를 강의가 없다 */}
+      {/* 강의·문의 주제로 모아 보기 (12.08) — 문의가 들어온 강의만 고를 수 있다 */}
       <div className="toolbar more-row">
         <select value={fCls} onChange={(e) => setFCls(e.target.value)} aria-label="강의로 모아 보기">
           <option value="">강의 전체</option>
@@ -185,6 +210,16 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
               </dl>
               <p className="lbl">문의 내용</p>
               <p className="msg">{cur.body}</p>
+              {cur.source === "class" && (
+                <>
+                  <label className="lbl" htmlFor="inq-reply">답변 (강의 상세에 보여요{cur.isPrivate ? " · 비공개 문의라 문의한 분에게만" : ""})</label>
+                  <textarea id="inq-reply" placeholder="고객에게 보일 답변을 적어 주세요" value={reply} onChange={(e) => setReply(e.target.value)} />
+                  {cur.repliedAt && <p className="sub">{cur.repliedAt} 답변</p>}
+                  <div className="pact">
+                    <button type="button" className="btn btn-mint" onClick={() => saveReply(cur.id)}>{cur.reply ? "답변 수정" : "답변 등록"}</button>
+                  </div>
+                </>
+              )}
               <p className="lbl">처리 상태</p>
               <div className="stbtns">
                 {ST_KEYS.map((k) => (
@@ -212,7 +247,7 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
 
       <div className="noti">
         <h2>새 문의 알림 설정</h2>
-        <p className="sub">새 문의가 들어오면 담당자에게 바로 알려드려요.</p>
+        <p className="sub">새 문의가 들어오면 본사 채팅방으로 바로 알려드려요. 이메일·알림톡 받는 곳은 여기서 저장해 두면 발송이 연결될 때 그대로 써요.</p>
         <div className="ngrid">
           <div>
             <div className="nrow">

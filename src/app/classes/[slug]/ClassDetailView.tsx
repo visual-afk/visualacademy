@@ -207,28 +207,51 @@ function Preview({ title, desc, duration }: { title: string; desc: string; durat
 /** 강의 문의 주제 (12.08) — 하나는 꼭 골라야 한다. 관리자 문의함의 '문의 주제' 와 같은 값 */
 const ASK_TOPICS = ["수업 내용", "일정·장소", "결제·환불", "준비물", "기타"] as const;
 
-/* 강의 문의 남기기 (12.08) — 어떤 강의에서, 무슨 주제로 들어왔는지 함께 저장할 예정.
- * TODO(backend): 강의 문의 저장 API 가 아직 없다 (docs/backend-todo.md '강의 문의 (12.08)').
- *   연결되면 submit 에서 POST /api/classes/:slug/asks { topic, name, body, isPrivate } 로 보내고 목록을 다시 불러온다.
- *   그 전까지는 저장된 척하지 않고 '준비 중' 안내만 띄운다 (입력한 내용은 그대로 둔다). */
-function AskForm({ classTitle }: { classTitle: string }) {
+type Ask = {
+  id: string; date: string; name: string; topic: string | null; isPrivate: boolean; mine: boolean; answered: boolean;
+  body: string | null; reply: string | null; repliedAt: string | null;
+};
+
+/* 강의 문의 (12.08) — 어떤 강의에서, 무슨 주제로 들어왔는지 함께 저장한다 (POST /api/classes/:slug/asks).
+ * 로그인 없이 남길 수 있고, 비공개 문의는 로그인 후에만 (답변을 본인만 볼 수 있게). 목록은 남의 비공개 문의 내용을 서버에서 빼고 내려준다. */
+function AskForm({ slug, classTitle, onSent }: { slug: string; classTitle: string; onSent: () => void }) {
+  const router = useRouter();
   const [topic, setTopic] = useState("");
   const [topicErr, setTopicErr] = useState(false);
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
   const [priv, setPriv] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; login?: boolean } | null>(null);
+  const [trap, setTrap] = useState(""); // 사람 눈에 안 보이는 칸 (봇 막기)
   const topicsRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
-  const submit = () => {
+  const submit = async () => {
     if (!topic) {
       setTopicErr(true);
       topicsRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
     if (!body.trim()) return bodyRef.current?.focus();
-    setPending(true);
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/classes/${slug}/asks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, name, body, isPrivate: priv, website: trap }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setMsg({ ok: false, text: data.error ?? "등록하지 못했어요. 잠시 후 다시 시도해주세요.", login: res.status === 401 });
+      setTopic("");
+      setBody("");
+      setPriv(false);
+      setMsg({ ok: true, text: "문의를 등록했어요. 답변이 달리면 이 아래 목록에 보여요." });
+      onSent();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -243,19 +266,48 @@ function AskForm({ classTitle }: { classTitle: string }) {
           ))}
         </div>
       </div>
-      <input type="text" placeholder="이름 (목록에는 김○○처럼 가려서 보여요)" value={name} onChange={(e) => setName(e.target.value)} aria-label="이름" />
-      <textarea ref={bodyRef} rows={3} placeholder="이 강의에 대해 궁금한 점을 남겨주세요" value={body} onChange={(e) => setBody(e.target.value)} aria-label="문의 내용" />
+      <input type="text" maxLength={20} placeholder="이름 (목록에는 김○○처럼 가려서 보여요)" value={name} onChange={(e) => setName(e.target.value)} aria-label="이름" />
+      <textarea ref={bodyRef} rows={3} maxLength={1000} placeholder="이 강의에 대해 궁금한 점을 남겨주세요" value={body} onChange={(e) => setBody(e.target.value)} aria-label="문의 내용" />
+      <input type="text" className="ask-trap" tabIndex={-1} autoComplete="off" aria-hidden value={trap} onChange={(e) => setTrap(e.target.value)} />
       <div className="ask-row">
-        <label><input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} /> 비공개로 문의하기</label>
-        <button type="button" className="btn btn-mint btn-sm" onClick={submit}>문의 등록</button>
+        <label><input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} /> 비공개로 문의하기 <span className="ask-hint">(로그인 필요)</span></label>
+        <button type="button" className="btn btn-mint btn-sm" disabled={busy} onClick={submit}>{busy ? "등록 중…" : "문의 등록"}</button>
       </div>
-      {pending && (
-        <p className="ask-pending" role="status">
-          강의 문의 저장은 준비 중이에요. 지금은 카카오채널로 문의해 주세요.
-          <Link href={ROUTES.about("way")}>카카오채널로 문의하기 →</Link>
+      {msg && (
+        <p className={`ask-pending${msg.ok ? "" : " err"}`} role="status">
+          {msg.text}
+          {msg.login && (
+            <button type="button" className="ask-link" onClick={() => router.push(`/login?next=${encodeURIComponent(ROUTES.classDetail(slug))}`)}>로그인하기 →</button>
+          )}
         </p>
       )}
     </div>
+  );
+}
+
+/** 이 강의에 남겨진 문의와 답변 */
+function AskList({ asks }: { asks: Ask[] }) {
+  if (!asks.length) return null;
+  return (
+    <ul className="ask-list">
+      {asks.map((a) => (
+        <li key={a.id}>
+          <div className="ask-meta">
+            {a.topic && <span className="ask-chip">{a.topic}</span>}
+            <span className={`ask-state${a.answered ? " done" : ""}`}>{a.answered ? "답변 완료" : "답변 대기"}</span>
+            <span>{a.name}{a.mine ? " (내 문의)" : ""}</span>
+            <span>{a.date}</span>
+          </div>
+          <p className="ask-body">{a.body ?? <span className="ask-locked">🔒 비공개 문의입니다</span>}</p>
+          {a.reply && (
+            <div className="ask-reply">
+              <b>비주얼아카데미 답변</b>{a.repliedAt && <span>{a.repliedAt}</span>}
+              <p>{a.reply}</p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -324,6 +376,16 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
   /* 무료(0원) 강의는 '무료 신청' — 마감·종료·알림 신청 문구는 그대로 */
   const cta = c.price === 0 && (baseCta === "신청하기" || baseCta === "바로 수강 신청") ? "무료 신청" : baseCta;
   const tabbarRef = useRef<HTMLDivElement>(null);
+
+  /* 강의 문의 목록 — 탭 숫자에 쓰려고 처음 열 때 한 번 읽고, 등록하면 다시 읽는다 */
+  const [asks, setAsks] = useState<Ask[]>([]);
+  const loadAsks = () => {
+    fetch(`/api/classes/${c.slug}/asks`)
+      .then((r) => (r.ok ? r.json() : { asks: [] }))
+      .then((d: { asks?: Ask[] }) => setAsks(d.asks ?? []))
+      .catch(() => undefined);
+  };
+  useEffect(loadAsks, [c.slug]);
   const goQna = () => {
     setTab("qna");
     tabbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -395,7 +457,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
               [
                 ["info", "상세정보", null],
                 ["reviews", "구매평", d.reviews.length],
-                ["qna", "강의 문의", d.faqs.length],
+                ["qna", "강의 문의", asks.length + d.faqs.length],
                 ["refund", "환불 규정 안내", null],
               ] as [Tab, string, number | null][]
             ).map(([key, label, cnt]) => (
@@ -486,11 +548,12 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
           {tab === "qna" && (
             <div className="section">
               <h2>강의 문의</h2>
-              {/* 문의 남기기 (12.08) — 저장·답변 목록은 백엔드(강의 문의 테이블) 연결 후. 지금은 자주 묻는 질문 + 카카오채널 안내 */}
-              <AskForm classTitle={c.name} />
+              {/* 문의 남기기 (12.08) → 남겨진 문의·답변 → 자주 묻는 질문 */}
+              <AskForm slug={c.slug} classTitle={c.name} onSent={loadAsks} />
+              <AskList asks={asks} />
               {d.faqs.length ? (
                 <Accordion items={d.faqs} />
-              ) : (
+              ) : asks.length ? null : (
                 <div className="empty-panel">
                   <p>아직 등록된 문의가 없어요</p>
                   <Link className="btn btn-ghost" href={ROUTES.about("way")}>카카오채널로 문의하기</Link>
