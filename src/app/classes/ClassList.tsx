@@ -7,6 +7,7 @@ import ClassThumb from "@/components/site/ClassThumb";
 import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadmap";
 import { ROUTES } from "@/data/site";
 import { dayLabel, ddayLabel } from "@/lib/format";
+import { sessionsSuffix } from "@/lib/sessions";
 import { optionLine } from "@/lib/pricing";
 import { badgeClass, computeStatus, STEP_NAMES } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
@@ -70,7 +71,7 @@ function metaLine(c: Row, withPlace: boolean) {
   if (c.type === "online") return withPlace ? `상시 · 수강 기간 ${c.months}개월` : "상시";
   if (c.type === "waitlist") return `일정 미정${place}`;
   if (!c.date) return `${optionLine(c) ?? "일정 미정"}${place}`;
-  return `${c.date} (${ddayLabel(c.date)})${place}`;
+  return `${c.date} (${ddayLabel(c.date)})${sessionsSuffix(c)}${place}`;
 }
 
 /* 12.07: 목록 카드 버튼은 모두 '커리큘럼 보기' → 클래스 상세. 신청·알림·마감 안내는 상세에서 한다.
@@ -110,7 +111,7 @@ function OrderCard({ c, flash }: { c: Row; flash: boolean }) {
           <p className="ometa">
             {c.date ? (
               <>
-                {c.date} ({ddayLabel(c.date)})<span className="sep">·</span>{c.place}
+                {c.date} ({ddayLabel(c.date)}){sessionsSuffix(c)}<span className="sep">·</span>{c.place}
               </>
             ) : (
               optionLine(c) ?? c.place

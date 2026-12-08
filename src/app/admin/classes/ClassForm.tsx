@@ -140,13 +140,17 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
     !src ? "offline" : src.type === "online" ? "online" : src.type === "waitlist" || src.type === "upcoming" ? "waitlist" : "offline",
   );
   const [step, setStep] = useState<RoadmapStep | null>(src?.step ?? null);
-  /* 수업 날짜 줄 — 편집이면 기존 개강일(date)이 첫 줄로 들어온다 */
-  const [dateRows, setDateRows] = useState<DateRow[]>([{ date: src?.date ?? "", cap: "" }]);
-  const [dateMode, setDateMode] = useState<DateMode>("pick");
+  /* 수업 날짜 줄 — 편집이면 저장된 날짜들(없으면 개강일 하나)이 들어온다 */
+  const [dateRows, setDateRows] = useState<DateRow[]>(
+    src?.sessions?.length
+      ? src.sessions.map((s) => ({ date: s.date, cap: s.capacity != null ? String(s.capacity) : "" }))
+      : [{ date: src?.date ?? "", cap: "" }],
+  );
+  const [dateMode, setDateMode] = useState<DateMode>(src?.dateMode ?? "pick");
   const [day, setDay] = useState(src?.day && DAYS.includes(src.day) ? src.day : "월");
   const [timeFrom, setTimeFrom] = useState(src?.time?.split("~")[0] ?? "13:00");
   const [timeTo, setTimeTo] = useState(src?.time?.split("~")[1] ?? "18:00");
-  const [capacity, setCapacity] = useState(src?.capacity ?? 8);
+  const [capacity, setCapacity] = useState(src?.baseCapacity ?? src?.capacity ?? 8);
   const [place, setPlace] = useState(src?.place && src.type !== "seminar" ? src.place : "강남 본원");
   const [seminarPlace, setSeminarPlace] = useState(src?.type === "seminar" ? src.place ?? "" : "코엑스 컨퍼런스룸 B");
   const [months, setMonths] = useState(src?.months ?? 9);
@@ -284,6 +288,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   const validate = () => {
     if (!name.trim()) return "클래스명을 입력해주세요";
     if (type === "offline" && !date) return "수업 날짜를 입력해주세요";
+    if (type === "offline" && new Set(filledDates).size !== filledDates.length) return "같은 수업 날짜가 두 번 들어가 있어요";
     if (isSeminar && !seminarPlace.trim()) return "세미나 장소를 입력해주세요";
     if (optionList.length) {
       if (optionList.some((o) => !o.label)) return "가격 옵션 이름을 입력해주세요 (예: 4회)";
@@ -301,6 +306,14 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   const input = (draft: boolean): ClassInput => ({
     name, cat, opType: type, step,
     date: type === "offline" && date ? date : null,
+    // 날짜 순으로 저장 (첫 날짜 = 개강일). 'pick' 은 날짜별 정원, 비우면 기본 정원
+    sessions: type === "offline"
+      ? dateRows
+          .filter((r) => r.date)
+          .map((r) => ({ date: r.date, capacity: dateMode === "pick" && r.cap ? num(r.cap) || null : null }))
+          .sort((a, b) => a.date.localeCompare(b.date))
+      : [],
+    dateMode,
     day: type === "online" ? null : day,
     time: type === "online" ? null : `${timeFrom}~${timeTo}`,
     capacity: type === "online" ? null : capacity,
@@ -589,8 +602,12 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
                     <button type="button" className="date-add" onClick={() => setDateRows([...dateRows, { date: "", cap: "" }])}>+ 날짜 추가</button>
                     {dateRows.length > 1 && (
                       <div className="date-note">
-                        <p>두 번째 날짜부터는 저장 기능(백엔드) 연결 전이라 아직 저장되지 않아요. 지금은 첫 번째 날짜만 저장돼요.{dateMode === "pick" ? " 날짜별 정원도 아직 저장되지 않아요." : ""}</p>
-                        {filledDates.length > 1 && <p>저장이 연결되면 고객 화면에는 <b>{sessionDatesLabel(filledDates, dateMode)}</b>처럼 보여요.</p>}
+                        {filledDates.length > 1 && (
+                          <p>
+                            고객 화면에는 <b>{sessionDatesLabel([...filledDates].sort(), dateMode)}</b>처럼 보여요.
+                            {dateMode === "pick" ? " 신청할 때 날짜를 고르고, 날짜마다 정원이 차면 그 날짜만 마감돼요." : " 정원은 강의 하나로 세요."}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>

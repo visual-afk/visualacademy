@@ -6,9 +6,10 @@
 import { getClass } from "./api";
 import type { Profile } from "./auth";
 import { issueForOrder, revokeForOrder } from "./enrollments";
-import { fullDate, won } from "./format";
+import { fullDate, shortDate, won } from "./format";
 import { notifyHq, notifyOnce } from "./notify";
 import { classPrice, optionPrice } from "./pricing";
+import { openSessions, picksDate } from "./sessions";
 import { computeStatus } from "./status";
 import { getAdminSupabase } from "./supabase/admin";
 import { bankName, cancelPayment, confirmPayment, getPaymentByOrderId, methodLabel, TossError, type TossPayment } from "./toss";
@@ -19,6 +20,8 @@ export type Applicant = { name: string; phone: string; email: string; shop: stri
 export type OrderRow = {
   id: string; order_no: string; profile_id: string; class_id: number; applicant: Applicant;
   amount: number; status: string; created_at: string;
+  /** 날짜를 골라 수강하는 강의에서 고른 날짜 (0015) */
+  session_date?: string | null;
 };
 
 const PURCHASABLE_BLOCK = ["종료", "마감", "품절", "개설대기", "개설예정"];
@@ -29,10 +32,19 @@ export function canPurchase(c: AcademyClass): boolean {
 }
 
 /** 주문 생성 — 금액은 항상 DB 의 클래스 가격으로 정한다 (브라우저가 보낸 금액은 믿지 않음) */
-export async function createOrder(profile: Profile, slug: string, applicant: Applicant, agreements: Record<string, boolean>, optionIndex?: number) {
+export async function createOrder(
+  profile: Profile, slug: string, applicant: Applicant, agreements: Record<string, boolean>, optionIndex?: number, sessionDate?: string,
+) {
   const c = await getClass(slug);
   if (!c) return { error: "클래스를 찾을 수 없어요" } as const;
   if (!canPurchase(c)) return { error: "지금은 신청할 수 없는 클래스예요" } as const;
+  // 날짜를 골라 수강하는 강의는 남은 날짜 중 하나를 꼭 골라야 한다 (정원은 결제 직전 hold_seat 이 다시 확인)
+  let session: string | null = null;
+  if (picksDate(c)) {
+    const s = openSessions(c).find((x) => x.date === sessionDate);
+    if (!s) return { error: sessionDate ? "고른 날짜는 마감됐거나 지난 날짜예요. 다른 날짜를 골라주세요" : "수강할 날짜를 골라주세요" } as const;
+    session = s.date;
+  }
   // 가격 옵션이 있는 클래스는 고른 옵션의 가격으로 (브라우저는 몇 번째 옵션인지만 보낸다)
   const option = c.options?.length ? c.options[optionIndex ?? -1] : undefined;
   if (c.options?.length && !option) return { error: "수강 옵션을 골라주세요" } as const;
@@ -44,11 +56,16 @@ export async function createOrder(profile: Profile, slug: string, applicant: App
   if (noErr) throw new Error(noErr.message);
   const { data, error } = await db
     .from("orders")
-    .insert({ order_no: no as string, profile_id: profile.id, class_id: c.id, applicant, agreements, amount, status: "결제대기", ...(option ? { option_label: option.label } : {}) })
+    .insert({
+      order_no: no as string, profile_id: profile.id, class_id: c.id, applicant, agreements, amount, status: "결제대기",
+      ...(option ? { option_label: option.label } : {}),
+      ...(session ? { session_date: session } : {}),
+    })
     .select("order_no, amount")
     .single();
   if (error) throw new Error(error.message);
-  return { orderNo: data.order_no as string, amount: data.amount as number, orderName: option ? `${c.name} · ${option.label}` : c.name, cls: c } as const;
+  const name = [c.name, option?.label, session ? shortDate(session) : null].filter(Boolean).join(" · ");
+  return { orderNo: data.order_no as string, amount: data.amount as number, orderName: name, cls: c } as const;
 }
 
 async function getOrderByNo(orderNo: string): Promise<OrderRow | null> {
@@ -149,7 +166,11 @@ async function onConfirmed(order: OrderRow, cls: ClassInfo) {
     "#{이름}": order.applicant?.name ?? "",
     "#{클래스명}": cls.name,
     "#{주문번호}": order.order_no,
-    "#{일정}": online ? `결제일로부터 ${cls.months ?? ""}개월` : cls.date ? `${fullDate(cls.date)} ${cls.time?.split("~")[0] ?? ""}`.trim() : "추후 안내",
+    "#{일정}": online
+      ? `결제일로부터 ${cls.months ?? ""}개월`
+      : (order.session_date ?? cls.date)
+        ? `${fullDate(order.session_date ?? cls.date!)} ${cls.time?.split("~")[0] ?? ""}`.trim()
+        : "추후 안내",
     "#{장소}": online ? "온라인 (마이페이지 > 온라인 수강권한)" : cls.place ?? "",
   });
   await notifyHq(`🎓 새 수강 확정 · ${cls.name}\n${order.applicant?.name ?? "-"} · ${order.amount ? won(order.amount) : "무료"} · ${order.order_no}`);

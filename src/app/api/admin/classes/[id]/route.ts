@@ -64,12 +64,16 @@ export async function PATCH(request: NextRequest, { params }: RouteContext<"/api
   const cols: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (p.capacity !== undefined) {
     if (!Number.isInteger(p.capacity) || p.capacity < 1) return bad("정원을 확인해주세요");
-    if (prev.applied != null && p.capacity < prev.applied) return bad(`이미 ${prev.applied}명이 신청해서 그보다 줄일 수 없어요`);
+    // 날짜 골라 수강(pick)은 날짜별로 세므로 강의 전체 신청 수와 비교하지 않는다
+    if (!prev.sessions && prev.applied != null && p.capacity < prev.applied) return bad(`이미 ${prev.applied}명이 신청해서 그보다 줄일 수 없어요`);
     cols.capacity = p.capacity;
   }
   if (p.date !== undefined) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) return bad("개강일 형식이 올바르지 않아요");
     cols.date = p.date;
+    // 날짜가 여러 개인 강의는 강의 수정 화면에서 날짜 줄을 고친다 (여기서 바꾸면 회차와 어긋남)
+    if (prev.sessions) return bad("수업 날짜가 여러 개인 강의예요. 강의 수정 화면에서 날짜를 바꿔 주세요");
+    cols.sessions = [{ date: p.date, capacity: null }];
   }
   if (p.manualEnd !== undefined) cols.manual_end = Boolean(p.manualEnd);
 

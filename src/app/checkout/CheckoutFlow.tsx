@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RefundLink } from "@/components/site/RefundPopup";
 import { ROUTES } from "@/data/site";
 import { getClassDetail } from "@/lib/classes";
-import { fullDate, taxNote, won } from "@/lib/format";
+import { fullDate, sessionDatesLabel, taxNote, won } from "@/lib/format";
+import { openSessions, picksDate, seatsLeft, upcomingSessions } from "@/lib/sessions";
 import { classCompare, classPrice, earlyActive, mmdd, optionCompare, optionPrice, saleName } from "@/lib/pricing";
 import { useLoginName } from "@/lib/loginState";
 import { CATEGORY_LABELS, computeStatus } from "@/lib/status";
@@ -29,8 +30,14 @@ function summaryRows(c: AcademyClass): [string, string][] {
       ["형태", "VOD + 실습 자료 다운로드"],
     ];
   }
+  // 날짜를 고르는 강의는 아래 날짜 고르기 칸이 대신한다. 여러 회차 강의는 회차 전체를 보여준다
+  const when: [string, string][] = picksDate(c)
+    ? []
+    : c.sessions?.length
+      ? [["수업 날짜", sessionDatesLabel(c.sessions.map((s) => s.date), "all")]]
+      : [["수업 날짜", c.date ? fullDate(c.date) : "미정"]];
   return [
-    ["수업 날짜", c.date ? fullDate(c.date) : "미정"],
+    ...when,
     ["시간", c.time ?? "-"],
     ["장소", c.place ?? "-"],
   ];
@@ -79,7 +86,7 @@ export type Prefill = { name: string; phone: string; email: string; shop: string
 
 /** 로그인하러 다녀오는 동안 입력한 신청 정보를 이 탭에만 잠깐 보관한다 */
 const draftKey = (slug: string) => `va-checkout-draft:${slug}`;
-type Draft = { form: Prefill; checks: Record<string, boolean>; optionIdx: number };
+type Draft = { form: Prefill; checks: Record<string, boolean>; optionIdx: number; sessionDate?: string };
 
 /** loggedIn: 서버가 확인한 로그인 여부 (Supabase 키가 없는 목업 단계에선 undefined → 브라우저 표시를 따른다) */
 export default function CheckoutFlow({
@@ -95,6 +102,11 @@ export default function CheckoutFlow({
 }) {
   /* 가격 옵션 — 하나뿐이면 자동으로 그 옵션(0번). 여러 개인 클래스만 요약 박스에서 고른다 */
   const [optionIdx, setOptionIdx] = useState(c?.options?.[initialOption] ? initialOption : 0);
+  /* 날짜를 골라 수강하는 강의 — 남은 날짜가 하나뿐이면 자동 선택 */
+  const [sessionDate, setSessionDate] = useState(() => {
+    const open = c && picksDate(c) ? openSessions(c) : [];
+    return open.length === 1 ? open[0].date : "";
+  });
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [form, setForm] = useState(prefill ?? { name: "", phone: "", email: "", shop: "" });
   const [formError, setFormError] = useState("");
@@ -127,6 +139,7 @@ export default function CheckoutFlow({
       setForm((f) => ({ name: f.name || d.form.name, phone: f.phone || d.form.phone, email: f.email || d.form.email, shop: f.shop || d.form.shop }));
       setChecks(d.checks ?? {});
       if (Number.isInteger(d.optionIdx) && c?.options?.[d.optionIdx]) setOptionIdx(d.optionIdx);
+      if (d.sessionDate && c && openSessions(c).some((s) => s.date === d.sessionDate)) setSessionDate(d.sessionDate);
     } catch {
       /* 저장공간을 못 쓰는 브라우저면 그냥 넘어간다 */
     }
@@ -181,6 +194,7 @@ export default function CheckoutFlow({
   const free = price === 0 && !order;
   const locked = !!order;
   const multiOption = !!c.options && c.options.length > 1;
+  const pickDate = picksDate(c);
   /* 요약 박스 금액 — 주문이 만들어진 뒤에는 서버가 정한 주문 금액을 그대로 보여준다 */
   const shownAmount = order ? order.amount : price;
   const requiredChecks = [
@@ -195,11 +209,16 @@ export default function CheckoutFlow({
   const toPay = async () => {
     if (needLogin) {
       try {
-        sessionStorage.setItem(draftKey(c.slug), JSON.stringify({ form, checks, optionIdx } satisfies Draft));
+        sessionStorage.setItem(draftKey(c.slug), JSON.stringify({ form, checks, optionIdx, sessionDate } satisfies Draft));
       } catch {
         /* 보관을 못 해도 로그인은 진행한다 */
       }
       setGateOpen(true);
+      return;
+    }
+    if (pickDate && !sessionDate) {
+      setFormError("수강할 날짜를 골라주세요");
+      document.querySelector(".sb-options.dates")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     if (!form.name.trim() || !/^01[0-9]-?\d{3,4}-?\d{4}$/.test(form.phone.trim())) {
@@ -212,7 +231,7 @@ export default function CheckoutFlow({
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: c.slug, applicant: form, agreements: checks, ...(option ? { option: optionIdx } : {}) }),
+        body: JSON.stringify({ slug: c.slug, applicant: form, agreements: checks, ...(option ? { option: optionIdx } : {}), ...(pickDate ? { sessionDate } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -321,6 +340,22 @@ export default function CheckoutFlow({
             ))}
             {option && !multiOption && <div><dt>옵션</dt><dd>{option.label}</dd></div>}
           </dl>
+          {/* 날짜를 골라 수강하는 강의 — 지난 날짜는 빼고, 자리가 없는 날짜는 마감으로 */}
+          {pickDate && (
+            <div className="sb-options dates" role="radiogroup" aria-label="수강 날짜">
+              {upcomingSessions(c).map((s) => {
+                const left = seatsLeft(s, c);
+                const full = left === 0;
+                return (
+                  <label key={s.date} className={`sb-option${s.date === sessionDate ? " on" : ""}${full ? " off" : ""}`}>
+                    <input type="radio" name="session-date" checked={s.date === sessionDate} disabled={locked || full} onChange={() => setSessionDate(s.date)} />
+                    <span className="so-label">{fullDate(s.date)}</span>
+                    <span className="so-price">{full ? "마감" : left != null && left <= 3 ? `${left}자리 남음` : ""}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
           {/* 가격 옵션이 여러 개인 클래스만 고르는 칸을 보여준다 (하나뿐이면 자동 선택) */}
           {multiOption && (
             <div className="sb-options" role="radiogroup" aria-label="수강 옵션">

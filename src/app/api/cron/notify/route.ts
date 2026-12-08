@@ -39,20 +39,35 @@ export async function GET(request: NextRequest) {
 
   // ① 개강 3일 전
   const d3 = kstDate(3);
-  const { data: classes } = await db.from("class_with_counts").select("id, name, date, time, place, detail").eq("date", d3).neq("type", "online");
-  for (const c of classes ?? []) {
-    const { data: orders } = await db.from("orders").select("id, applicant").eq("class_id", c.id).eq("status", "수강확정");
+  //   날짜를 골라 수강한 주문(session_date)은 고른 날짜 기준, 나머지는 강의 개강일(classes.date) 기준
+  type D3Class = { id: number; name: string; time: string | null; place: string | null; detail: unknown };
+  type D3Order = { id: string; class_id: number; applicant: { name?: string; phone?: string } | null; session_date: string | null };
+  const { data: startClasses } = await db.from("classes").select("id, name, time, place").eq("date", d3).neq("type", "online");
+  const startIds = (startClasses ?? []).map((c) => c.id as number);
+  const [{ data: byStart }, { data: bySession }] = await Promise.all([
+    startIds.length
+      ? db.from("orders").select("id, class_id, applicant, session_date").in("class_id", startIds).eq("status", "수강확정").is("session_date", null)
+      : Promise.resolve({ data: [] as D3Order[] }),
+    db.from("orders").select("id, class_id, applicant, session_date").eq("session_date", d3).eq("status", "수강확정"),
+  ]);
+  const d3Orders = [...((byStart ?? []) as D3Order[]), ...((bySession ?? []) as D3Order[])];
+  const d3ClassIds = [...new Set(d3Orders.map((o) => o.class_id))];
+  const { data: d3Classes } = d3ClassIds.length
+    ? await db.from("class_with_counts").select("id, name, time, place, detail").in("id", d3ClassIds)
+    : { data: [] as D3Class[] };
+  const clsById = new Map(((d3Classes ?? []) as D3Class[]).map((c) => [c.id, c]));
+  for (const o of d3Orders) {
+    const c = clsById.get(o.class_id);
+    if (!c) continue;
     const prep = (c.detail as { prep?: string } | null)?.prep ?? "개강 안내 문자를 확인해주세요";
-    for (const o of orders ?? []) {
-      const r = await notifyOnce("d-3", o.id, o.applicant?.phone, {
-        "#{이름}": o.applicant?.name ?? "",
-        "#{클래스명}": c.name,
-        "#{일정}": `${fullDate(c.date)} ${c.time?.split("~")[0] ?? ""}`.trim(),
-        "#{장소}": c.place ?? "",
-        "#{준비물}": prep.split("\n")[0],
-      });
-      if (r.sent) result.d3++;
-    }
+    const r = await notifyOnce("d-3", o.id, o.applicant?.phone, {
+      "#{이름}": o.applicant?.name ?? "",
+      "#{클래스명}": c.name,
+      "#{일정}": `${fullDate(d3)} ${c.time?.split("~")[0] ?? ""}`.trim(),
+      "#{장소}": c.place ?? "",
+      "#{준비물}": prep.split("\n")[0],
+    });
+    if (r.sent) result.d3++;
   }
 
   // ② 수강 만료 30일 전 (KST 그날 하루 안에 만료되는 수강권)
