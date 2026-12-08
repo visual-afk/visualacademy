@@ -200,7 +200,7 @@ export const PV_DET: PagePreview = {
     crumb: (d) => `<div class="wrap crumbs"><a>${esc(d.root)}</a><span class="sep">/</span><a>${esc(catLabel)}</a><span class="sep">/</span><span class="cur">${esc(EX.name)}</span></div>`,
     tabs: (d) => {
       const [l1, l2] = topLines(EX);
-      const hl = (EX.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 5);
+      const hl = (EX.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean); // 요약 소개는 상세에서 전부 표시 (12.08)
       const hero = EX.images?.thumb && img(EX.images.thumb)
         ? `<div class="hero-img has-photo">${img(EX.images.thumb, EX.name)}</div>`
         : `<div class="hero-img tg ${esc(tileClass(EX))}" aria-hidden="true"><em class="hi-tag">VISUAL ACADEMY</em><span>${esc(EX.name)}</span></div>`;
