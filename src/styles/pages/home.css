@@ -123,18 +123,22 @@
   .chips .insta b{font-weight:700}
   .chips .cat{background:var(--mint-l);color:var(--mint-d);font-weight:700}
 
-  /* 온라인 배너 — 태그 · 특징 칩 · 가격 CTA */
-  .online-banner{position:relative;overflow:hidden;background:var(--mint-l);
-    border:none;border-radius:16px;padding:48px 44px;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
+  /* 온라인 배너 — 12.07 정리의 예외: 이전 디자인(그라데이션 + 원 모양 선) 유지 */
+  .online-banner{position:relative;overflow:hidden;background:linear-gradient(115deg,#e9fcf8 0%,#f4fefc 55%,#d3f7f1 100%);
+    border:none;border-radius:22px;padding:48px 44px;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
+  .online-banner::before,.online-banner::after{content:"";position:absolute;border-radius:50%;border:1.5px solid #67f7e0;opacity:.45;pointer-events:none}
+  .online-banner::before{width:320px;height:320px;right:-70px;top:-120px}
+  .online-banner::after{width:200px;height:200px;right:60px;bottom:-110px}
   .online-banner>*{position:relative;z-index:1}
   .online-banner h3{font-size:28px;line-height:1.32;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}
   .online-banner p{font-size:14px;color:var(--ink-2);margin:0 0 18px;max-width:460px}
   .ob-tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--mint-d);margin-bottom:14px}
-  .ob-tag i{width:7px;height:7px;border-radius:50%;background:var(--mint)}
+  .ob-tag i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px var(--mint-l)}
   .ob-feat{display:flex;flex-wrap:wrap;gap:8px}
   .ob-feat span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);background:var(--bg);border-radius:100px;padding:6px 13px}
   .ob-feat span::before{content:"✓";color:var(--ink);font-weight:700}
   .ob-cta{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .ob-cta .btn{background:#67f7e0;color:var(--ink);border-radius:100px;box-shadow:none}
 
   /* 강사 소개 — 분류 탭 + 가로 슬라이더 */
   .ins-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
@@ -194,16 +198,18 @@
   .testi-who b{display:block;font-size:14px;font-weight:700}
   .testi-who span{font-size:12px;color:var(--ink-3)}
 
-  /* 비주얼살롱 밴드 — 태그 · 지역 칩 */
-  .salon-band{position:relative;overflow:hidden;background:radial-gradient(600px circle at 90% 10%,rgba(103,247,224,.28),transparent 60%),
-    linear-gradient(135deg,#14161a 0%,#0b2a29 100%);color:#fff;border-radius:16px;padding:44px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+  /* 비주얼살롱 밴드 — 온라인 배너와 한 쌍인 밝은 배경 + 원 모양 선 */
+  .salon-band{position:relative;overflow:hidden;background:linear-gradient(115deg,#f5f6f5 0%,#f9fbfa 50%,#e3f9f5 100%);
+    color:var(--ink);border-radius:22px;padding:44px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+  .salon-band::before{content:"";position:absolute;border-radius:50%;border:1.5px solid #67f7e0;opacity:.45;pointer-events:none;width:320px;height:320px;right:-70px;top:-120px}
+  .salon-band>*{position:relative;z-index:1}
   .salon-band h3{font-size:22px;line-height:1.35;margin:0 0 8px;font-weight:700;letter-spacing:-.018em}
-  .salon-band p{font-size:14px;color:#c7cbc6;margin:0 0 18px}
-  .sb-tag{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--mint);margin-bottom:12px}
+  .salon-band p{font-size:14px;color:var(--ink-2);margin:0 0 18px}
+  .sb-tag{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--ink);margin-bottom:12px}
   .sb-regions{display:flex;flex-wrap:wrap;gap:8px}
-  .sb-regions span{font-size:12px;font-weight:600;color:#e2f8f2;border:none;background:rgba(255,255,255,.1);border-radius:100px;padding:5px 13px}
-  .salon-band .btn-ghost{background:rgba(255,255,255,.14);border:none;color:#fff}
-  .salon-band .btn-ghost:hover{background:rgba(255,255,255,.22)}
+  .sb-regions span{font-size:12px;font-weight:600;color:var(--ink);border:none;background:#fff;border-radius:100px;padding:5px 13px}
+  .salon-band .btn-ghost{background:var(--ink);border:none;color:#fff;border-radius:100px}
+  .salon-band .btn-ghost:hover{background:#2a2d33}
   @media(max-width:560px){
     .ob-cta{align-items:stretch;width:100%}
     .ob-cta .btn,.salon-band .btn{width:100%}
