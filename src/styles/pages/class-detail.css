@@ -58,6 +58,25 @@
   .empty-panel{text-align:center;padding:60px 20px;color:var(--ink-3);font-size:14px}
   .empty-panel p{margin:0 0 14px}
 
+  /* 강의 문의 남기기 (12.08) — 회색 테두리 없이 면 색으로만 구분 */
+  .ask-form{display:grid;gap:10px;background:var(--surface);border-radius:16px;padding:16px;margin:0 0 18px}
+  .ask-form input[type=text],.ask-form textarea{width:100%;box-sizing:border-box;border:none;background:var(--bg);border-radius:10px;
+    padding:10px 12px;font:inherit;font-size:14px;color:inherit}
+  .ask-form textarea{resize:vertical}
+  .ask-form input[type=text]:focus,.ask-form textarea:focus{outline:2px solid var(--ink);outline-offset:-2px}
+  .ask-cls{margin:0;font-size:14px;color:var(--ink-3)}
+  .ask-cls b{color:var(--ink);margin-left:6px}
+  .ask-q{margin:0 0 8px;font-size:14px;font-weight:700}
+  .ask-err{margin-left:8px;font-weight:400;color:var(--red-d)}
+  .ask-topics{display:flex;gap:8px;flex-wrap:wrap}
+  .ask-topics button{height:36px;padding:0 14px;border:0;border-radius:10px;background:var(--bg);color:var(--ink-2);
+    font:inherit;font-size:14px;cursor:pointer}
+  .ask-topics button.on{background:var(--ink);color:#fff;font-weight:700}
+  .ask-row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+  .ask-row label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+  .ask-pending{margin:0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6}
+  .ask-pending a{display:inline-block;margin-left:6px;font-weight:700;color:var(--ink)}
+
   /* 꼭 확인해 주세요 — 오시는 길 · 준비물 · 환불 규정 */
   .notice-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
   .notice-list li{background:var(--surface);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.6;color:var(--ink-2);white-space:pre-line;word-break:keep-all}
