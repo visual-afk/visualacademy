@@ -35,7 +35,7 @@ const GROUPS: Group[] = [
     ],
   },
   { title: "소통", items: [{ label: "문의·구매평", href: ROUTES.adminInquiries, match: (p) => p.startsWith(ROUTES.adminInquiries) }] },
-  { title: "사이트", items: [{ label: "필수 안내" }, { label: "고객 구매창 미리보기", href: ROUTES.adminBuyPreview, match: (p) => p.startsWith(ROUTES.adminBuyPreview) }] },
+  { title: "사이트", items: [{ label: "필수 안내" }, { label: "고객 구매창 미리보기", href: ROUTES.adminBuyPreview, match: (p) => p.startsWith(ROUTES.adminBuyPreview) }, { label: "팝업 · 프로모션", href: ROUTES.adminPopups, match: (p) => p.startsWith(ROUTES.adminPopups) }] },
 ];
 
 export default function AdminSideNav() {
