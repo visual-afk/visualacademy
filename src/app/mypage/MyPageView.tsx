@@ -71,12 +71,28 @@ function CourseRight({ c, app, onMock }: { c: MyCourse; app?: MyApplication; onM
       ) : (
         <button type="button" className={cls} onClick={onMock}>{label}</button>
       )}
-      <span className="course-expiry">
-        {left != null && left <= 14 ? `D-${left} · ` : ""}
-        {c.expiry}까지 시청 가능
-      </span>
+      {c.expiry && (
+        <span className="course-expiry">
+          {left != null && left <= 14 ? `D-${left} · ` : ""}
+          {c.expiry}까지 시청 가능
+        </span>
+      )}
     </>
   );
+}
+
+/** 온라인 수강 썸네일 — 등록된 이미지를 칸에 맞춰 잘라 보여주고, 없거나 못 불러오면 강의 이름 앞 글자 */
+function CourseThumb({ c }: { c: MyCourse }) {
+  const [failed, setFailed] = useState(false);
+  if (c.img && !failed) {
+    return (
+      <div className={`course-thumb ${c.thumb}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 외부(Supabase·아임웹) 이미지, 실패 시 앞 글자로 바꾼다 */}
+        <img src={c.img} alt="" loading="lazy" onError={() => setFailed(true)} />
+      </div>
+    );
+  }
+  return <div className={`course-thumb ${c.thumb}`}><span className="course-initial">{c.title.trim().charAt(0)}</span></div>;
 }
 
 /** me·data: 로그인한 회원 정보와 신청·결제·수강 내역 (DB 미연결이면 목업) */
@@ -293,7 +309,7 @@ export default function MyPageView({ tab, me: loadedMe = mockMe, data = MOCK }: 
                 const app = c.classId != null ? applications.find((a) => a.online && a.classId === c.classId) : undefined;
                 return (
                   <div key={c.classId ?? c.title} className="course-card">
-                    <div className={`course-thumb ${c.thumb}`} />
+                    <CourseThumb c={c} />
                     <div className="course-body">
                       <p className="course-title">{c.title}</p>
                       <p className="course-meta">{c.meta}</p>
