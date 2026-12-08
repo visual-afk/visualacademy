@@ -28,7 +28,19 @@ export const ROUTES = {
   privacy: "/privacy",
   terms: "/terms",
   admin: "/admin",
+  /** 강의 목록 = 예전 관리자 첫 화면(클래스 관리: 매출 현황 + 강의 목록) */
+  adminClasses: "/admin/classes",
   adminPayments: "/admin/payments",
+  /** 결제 내역에서 주문 하나를 바로 열기 — refund: 환불 창까지 열기, amount: 규정 환불 금액 미리 채우기 */
+  adminPaymentFocus: (orderNo: string, opts: { refund?: boolean; amount?: number | null } = {}) =>
+    `/admin/payments?q=${encodeURIComponent(orderNo)}${opts.refund ? "&refund=1" : ""}${opts.amount ? `&amt=${opts.amount}` : ""}`,
+  adminApplicants: "/admin/applicants",
+  adminClaims: "/admin/claims",
+  adminAlerts: "/admin/alerts",
+  adminRefundCalc: "/admin/refund-calc",
+  adminSettle: "/admin/settle",
+  adminBuyPreview: "/admin/buy-preview",
+  adminPopups: "/admin/popups",
   /** 문의함 (11.12) — 제휴·가맹·교육·기업 문의 */
   adminInquiries: "/admin/inquiries",
   adminNewClass: "/admin/classes/new",

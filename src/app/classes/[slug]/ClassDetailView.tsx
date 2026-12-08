@@ -10,7 +10,7 @@ import { RefundLink } from "@/components/site/RefundPopup";
 import { COMPANY, ROUTES } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
-import { fullDate, ddayLabel, priceLabel, won } from "@/lib/format";
+import { fullDate, ddayLabel, optionWon, priceLabel, won } from "@/lib/format";
 import { discountPct, earlyActive, optionCompare, optionLine, optionPrice } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel } from "@/lib/status";
 import type { AcademyClass, ClassStatus, Instructor } from "@/lib/types";
@@ -204,6 +204,61 @@ function Preview({ title, desc, duration }: { title: string; desc: string; durat
   );
 }
 
+/** 강의 문의 주제 (12.08) — 하나는 꼭 골라야 한다. 관리자 문의함의 '문의 주제' 와 같은 값 */
+const ASK_TOPICS = ["수업 내용", "일정·장소", "결제·환불", "준비물", "기타"] as const;
+
+/* 강의 문의 남기기 (12.08) — 어떤 강의에서, 무슨 주제로 들어왔는지 함께 저장할 예정.
+ * TODO(backend): 강의 문의 저장 API 가 아직 없다 (docs/backend-todo.md '강의 문의 (12.08)').
+ *   연결되면 submit 에서 POST /api/classes/:slug/asks { topic, name, body, isPrivate } 로 보내고 목록을 다시 불러온다.
+ *   그 전까지는 저장된 척하지 않고 '준비 중' 안내만 띄운다 (입력한 내용은 그대로 둔다). */
+function AskForm({ classTitle }: { classTitle: string }) {
+  const [topic, setTopic] = useState("");
+  const [topicErr, setTopicErr] = useState(false);
+  const [name, setName] = useState("");
+  const [body, setBody] = useState("");
+  const [priv, setPriv] = useState(false);
+  const [pending, setPending] = useState(false);
+  const topicsRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+
+  const submit = () => {
+    if (!topic) {
+      setTopicErr(true);
+      topicsRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    if (!body.trim()) return bodyRef.current?.focus();
+    setPending(true);
+  };
+
+  return (
+    <div className="ask-form">
+      <p className="ask-cls">문의하는 강의 <b>{classTitle}</b></p>
+      <div>
+        <p className="ask-q">어떤 내용이 궁금하세요? {topicErr && <span className="ask-err">하나를 골라 주세요</span>}</p>
+        <div className="ask-topics" ref={topicsRef} role="radiogroup" aria-label="문의 주제">
+          {ASK_TOPICS.map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={topic === t} className={topic === t ? "on" : ""}
+              onClick={() => { setTopic(t); setTopicErr(false); }}>{t}</button>
+          ))}
+        </div>
+      </div>
+      <input type="text" placeholder="이름 (목록에는 김○○처럼 가려서 보여요)" value={name} onChange={(e) => setName(e.target.value)} aria-label="이름" />
+      <textarea ref={bodyRef} rows={3} placeholder="이 강의에 대해 궁금한 점을 남겨주세요" value={body} onChange={(e) => setBody(e.target.value)} aria-label="문의 내용" />
+      <div className="ask-row">
+        <label><input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} /> 비공개로 문의하기</label>
+        <button type="button" className="btn btn-mint btn-sm" onClick={submit}>문의 등록</button>
+      </div>
+      {pending && (
+        <p className="ask-pending" role="status">
+          강의 문의 저장은 준비 중이에요. 지금은 카카오채널로 문의해 주세요.
+          <Link href={ROUTES.about("way")}>카카오채널로 문의하기 →</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Lessons({ lessons }: { lessons: { t: string; d: string; hidden?: boolean }[] }) {
   const [all, setAll] = useState(false);
   const hiddenCount = lessons.filter((l) => l.hidden).length;
@@ -259,7 +314,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
   const thumb = c.images?.thumb;
   const detailImage = d.detailImage ?? c.images?.detail;
   const [line1, line2] = topLines(c);
-  const highlights = (c.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 5);
+  const highlights = (c.summary ?? "").split("\n").map((t) => t.trim()).filter(Boolean);
   const unit = c.type === "online" ? `${c.months}개월 수강` : c.cat === "정석" ? "/ 전체 과정" : "1인 기준";
   const catLabel = c.cat === "온라인" ? "온라인 강의" : CATEGORY_LABELS[c.cat];
 
@@ -322,7 +377,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
               <h1 className="dtitle">{c.name}</h1>
               <p className="top-sum">{line1}</p>
               <p className="top-sum">{line2}</p>
-              {/* 핵심 설명 — 지금은 '한 줄 요약'(summary)을 줄바꿈 단위로 나눠 보여준다. 여러 줄 입력은 관리자 폼·DB 확장 필요 */}
+              {/* 핵심 설명 — '요약 소개'(summary, 150자)를 줄바꿈 단위로 나눠 자르지 않고 전부 보여준다 (12.08) */}
               {highlights.length > 0 && (
                 <ul className="top-hl">
                   {highlights.map((t) => <li key={t}>{t}</li>)}
@@ -429,7 +484,8 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
           {tab === "qna" && (
             <div className="section">
               <h2>강의 문의</h2>
-              {/* 문의 작성(공개/비공개)·답변은 백엔드(문의 테이블) 연결 후 추가 — 지금은 자주 묻는 질문 + 카카오채널 안내 */}
+              {/* 문의 남기기 (12.08) — 저장·답변 목록은 백엔드(강의 문의 테이블) 연결 후. 지금은 자주 묻는 질문 + 카카오채널 안내 */}
+              <AskForm classTitle={c.name} />
               {d.faqs.length ? (
                 <Accordion items={d.faqs} />
               ) : (
@@ -469,7 +525,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
                       <span className="bb-opt-price">
                         {before && <s>{won(before)}</s>}
                         {before && <em className="bb-off">{discountPct(before, now)}%</em>}
-                        <b>{won(now)}</b>
+                        <b>{optionWon(c, now)}</b>
                       </span>
                     </li>
                   );

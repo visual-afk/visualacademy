@@ -8,7 +8,7 @@ import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadm
 import { ROUTES } from "@/data/site";
 import { dayLabel, ddayLabel } from "@/lib/format";
 import { optionLine } from "@/lib/pricing";
-import { badgeClass, computeStatus, ctaLabel, STEP_NAMES } from "@/lib/status";
+import { badgeClass, computeStatus, STEP_NAMES } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 
 const STATUS_TABS: { value: string; label: string }[] = [
@@ -73,22 +73,16 @@ function metaLine(c: Row, withPlace: boolean) {
   return `${c.date} (${ddayLabel(c.date)})${place}`;
 }
 
+/* 12.07: 목록 카드 버튼은 모두 '커리큘럼 보기' → 클래스 상세. 신청·알림·마감 안내는 상세에서 한다.
+   신청할 수 없는 강의(종료·마감·품절)와 개설 전 강의는 보조(연회색) 버튼 */
+const CARD_CTA = "커리큘럼 보기";
 function ClassButton({ c, small }: { c: Row; small?: boolean }) {
-  const label = ctaLabel(c, c.status);
-  const disabled = c.status === "종료" || c.status === "마감" || c.status === "품절";
-  const ghost = disabled || c.type === "waitlist" || c.type === "upcoming";
+  const closed = c.status === "종료" || c.status === "마감" || c.status === "품절";
+  const ghost = closed || c.type === "waitlist" || c.type === "upcoming";
   const cls = `btn ${ghost ? "btn-ghost" : "btn-mint"}${small ? " btn-sm" : ""}`;
-  if (disabled) {
-    return (
-      <button type="button" className={cls} disabled>
-        {label}
-      </button>
-    );
-  }
-  const href = c.type === "waitlist" || c.type === "upcoming" ? ROUTES.classDetail(c.slug) : ROUTES.checkout(c.slug);
   return (
-    <Link className={cls} href={href}>
-      {label}
+    <Link className={cls} href={ROUTES.classDetail(c.slug)}>
+      {CARD_CTA}
     </Link>
   );
 }

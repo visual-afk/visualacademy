@@ -4,11 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
-import type { Inquiry, InquiryStatus, InquiryType } from "@/lib/types";
+import type { Inquiry, InquiryStatus, InquiryTopic, InquiryType } from "@/lib/types";
 
 const TYPES: InquiryType[] = ["가맹 개설 문의", "교육 제휴 문의", "기업 단체 교육 문의", "기타"];
 const ST: Record<InquiryStatus, string> = { new: "신규", prog: "확인중", done: "완료" };
 const ST_KEYS = Object.keys(ST) as InquiryStatus[];
+/** 강의 문의 주제 (12.08) — 고객 화면 ClassDetailView 의 주제 버튼과 같은 값 */
+const TOPICS: InquiryTopic[] = ["수업 내용", "일정·장소", "결제·환불", "준비물", "기타"];
+/** 어디서 들어온 문의인지 — 강의 문의는 강의 이름, 나머지는 들어온 곳 (source 가 없으면 지금 폼인 제휴·가맹) */
+const fromLabel = (d: Inquiry) =>
+  d.source === "class" ? d.className || "강의 문의" : d.source === "kakao" ? "카카오톡 채널" : "제휴·가맹";
 /** 이 폭 이하에서는 상세 패널이 아래에서 올라오는 시트로 바뀐다 (CSS 와 같은 값) */
 const SHEET_MQ = "(max-width: 1000px)";
 
@@ -19,6 +24,8 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
   const [sel, setSel] = useState<string | null>(null);
   const [fType, setFType] = useState<InquiryType | "all">("all");
   const [fSt, setFSt] = useState<InquiryStatus | "all">("all");
+  const [fCls, setFCls] = useState("");
+  const [fTopic, setFTopic] = useState<InquiryTopic | "">("");
   const [q, setQ] = useState("");
   const [memo, setMemo] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -30,8 +37,12 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
     (d) =>
       (fType === "all" || d.type === fType) &&
       (fSt === "all" || d.status === fSt) &&
-      (!query || (d.name + d.shop + d.body + d.phone).includes(query)),
+      (!fCls || (d.source === "class" && d.className === fCls)) &&
+      (!fTopic || d.topic === fTopic) &&
+      (!query || (d.name + d.shop + d.body + d.phone + (d.className ?? "")).includes(query)),
   );
+  /* 강의로 모아 보기 — 실제로 문의가 들어온 강의만 고를 수 있다 */
+  const clsNames = [...new Set(items.flatMap((d) => (d.source === "class" && d.className ? [d.className] : [])))];
   const count = (k: InquiryStatus) => items.filter((d) => d.status === k).length;
   const cur = items.find((d) => d.id === sel) ?? null;
 
@@ -66,8 +77,8 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
 
   const exportCsv = () => {
     const rows = [
-      ["접수일", "상태", "유형", "이름", "매장·소속", "연락처", "문의 내용", "메모"],
-      ...list.map((d) => [d.date, ST[d.status], d.type, d.name, d.shop, d.phone, d.body.replace(/\n/g, " "), d.memo]),
+      ["접수일", "상태", "강의·구분", "문의 주제", "유형", "이름", "매장·소속", "연락처", "문의 내용", "메모"],
+      ...list.map((d) => [d.date, ST[d.status], fromLabel(d), d.topic ?? "", d.type, d.name, d.shop, d.phone, d.body.replace(/\n/g, " "), d.memo]),
     ];
     const csv = "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -84,8 +95,8 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
       <div className="page-head">
         <div>
           <p className="crumb"><Link href={ROUTES.admin}>관리자</Link> &nbsp;›&nbsp; 문의함</p>
-          <h1>제휴 · 가맹 문의함</h1>
-          <p>홈페이지 &quot;제휴 문의&quot; 폼으로 들어온 문의가 여기에 모여요. 상태를 바꾸고 담당자 메모를 남길 수 있어요.</p>
+          <h1>문의함</h1>
+          <p>홈페이지 &quot;제휴 문의&quot; 폼으로 들어온 문의가 여기에 모여요. 줄마다 어디서 들어온 문의인지 보이고, 상태를 바꾸고 담당자 메모를 남길 수 있어요. (강의 상세의 강의 문의는 저장이 연결되면 함께 모여요)</p>
         </div>
         <button type="button" className="btn btn-ghost" onClick={exportCsv}>엑셀(CSV)로 내보내기</button>
       </div>
@@ -106,7 +117,7 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
             </button>
           ))}
         </div>
-        <input className="search" type="search" placeholder="이름·매장·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} aria-label="문의 검색" />
+        <input className="search" type="search" placeholder="이름·매장·강의·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} aria-label="문의 검색" />
       </div>
       <div className="toolbar st-row">
         <div className="chips">
@@ -116,6 +127,17 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
             </button>
           ))}
         </div>
+      </div>
+      {/* 강의·문의 주제로 모아 보기 (12.08) — 강의 문의 저장이 연결되기 전에는 고를 강의가 없다 */}
+      <div className="toolbar more-row">
+        <select value={fCls} onChange={(e) => setFCls(e.target.value)} aria-label="강의로 모아 보기">
+          <option value="">강의 전체</option>
+          {clsNames.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <select value={fTopic} onChange={(e) => setFTopic(e.target.value as InquiryTopic | "")} aria-label="문의 주제로 모아 보기">
+          <option value="">문의 주제 전체</option>
+          {TOPICS.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
       </div>
 
       <div className="layout">
@@ -128,7 +150,15 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
               <button key={d.id} type="button" className={`row${d.id === sel ? " sel" : ""}`} onClick={() => pick(d)}>
                 <span className="r-st"><span className={`badge b-${d.status}`}>{ST[d.status]}</span></span>
                 <span className="r-who"><b>{d.name}</b><span>{d.shop}</span></span>
-                <span className="r-msg"><span className="ty">{d.type}</span>{d.body.replace(/\n/g, " ")}</span>
+                <span className="r-msg">
+                  <span className="r-txt">{d.source !== "class" && <span className="ty">{d.type}</span>}{d.body.replace(/\n/g, " ")}</span>
+                  {/* 어디서 들어왔는지 (12.08) — 강의 이름표(검정) · 주제 · 문의자 */}
+                  <span className="ask-from">
+                    <span className={`from-chip${d.source === "class" ? " ink" : ""}`}>{fromLabel(d)}</span>
+                    {d.topic && <span className="from-chip">{d.topic}</span>}
+                    <span className="who">{d.name}</span>
+                  </span>
+                </span>
                 <span className="r-date">{d.date.slice(5, 10).replace("-", "/")}<br />{d.date.slice(11)}</span>
               </button>
             ))
@@ -144,8 +174,13 @@ export default function Inquiries({ initial }: { initial: Inquiry[] }) {
               <h2>{cur.name} <span className={`badge b-${cur.status}`}>{ST[cur.status]}</span></h2>
               <p className="sub">{cur.date} 접수</p>
               <dl className="kv">
-                <dt>문의 유형</dt><dd>{cur.type}</dd>
-                <dt>매장·소속</dt><dd>{cur.shop}</dd>
+                <dt>{cur.source === "class" ? "문의한 강의" : "들어온 곳"}</dt><dd><b>{fromLabel(cur)}</b></dd>
+                {cur.topic && <><dt>문의 주제</dt><dd>{cur.topic}</dd></>}
+                {cur.source === "class" ? (
+                  <><dt>공개 여부</dt><dd>{cur.isPrivate ? "비공개" : "공개"}</dd></>
+                ) : (
+                  <><dt>문의 유형</dt><dd>{cur.type}</dd><dt>매장·소속</dt><dd>{cur.shop}</dd></>
+                )}
                 <dt>연락처</dt><dd><a href={`tel:${cur.phone}`}>{cur.phone}</a></dd>
               </dl>
               <p className="lbl">문의 내용</p>

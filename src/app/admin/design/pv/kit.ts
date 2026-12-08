@@ -85,7 +85,7 @@ export function siteFooter(footer: any, nav: any) {
 const bold = (s: unknown) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 
 /** 강사 카드 슬라이더 (src/app/InstructorSlider.tsx 마크업) — 메인 › 강사 소개, 아카데미 소개 › 강사 소개 탭 공용. '전체' 탭 상태 */
-export function instructorSlider(data: any) {
+export function instructorSlider(data: any, introTitle = "소개 / 인사말") {
   const list: any[] = data?.list || [];
   const tabs = ["전체", ...sp(data?.cats)];
   const count = (c: string) => (c === "전체" ? list.length : list.filter((d) => sp(d.cats).includes(c)).length);
@@ -95,7 +95,7 @@ export function instructorSlider(data: any) {
     const body = has
       ? `${career.length ? `<h4>이력</h4><ul class="ins-career">${career.map((c) => `<li>${bold(c)}</li>`).join("")}</ul>` : ""}${
           career2.length ? `<h4>${esc(d.career2Title || "그 외 이력")}</h4><ul class="ins-career">${career2.map((c) => `<li>${bold(c)}</li>`).join("")}</ul>` : ""}${
-          String(d.intro || "").trim() ? `<h4>소개 / 인사말</h4><p class="ins-intro">${bold(String(d.intro).replace(/\n/g, " "))}</p>` : ""}`
+          String(d.intro || "").trim() ? `<h4>${esc(introTitle)}</h4><p class="ins-intro">${bold(String(d.intro).replace(/\n/g, " "))}</p>` : ""}`
       : d.link ? "" : `<p class="ins-soon">이력과 소개를 준비하고 있어요.</p>`;
     return `<${d.link ? "a" : "div"} class="instr-card${d.link ? " link" : ""}"><div class="instr-photo">${img(d.img, `${d.name} ${d.role}`)}</div>
       <p class="in">${esc(d.name)}</p><p class="ir">${esc(d.role)}</p>
@@ -148,5 +148,5 @@ a{cursor:pointer}
 .pv-root *:not(.pvs),.pv-root *::before{transition:none!important}
 /* 미리보기 높이가 커도 첫 화면이 과하게 늘어나지 않도록 */
 .pv-root.site{min-height:0}
-.pv-root.pg-home .hero{min-height:min(86vh,760px)}
+.pv-root.pg-home .hero{min-height:min(72vh,640px)}
 `;

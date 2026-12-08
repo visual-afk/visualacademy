@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "@/styles/site.css";
+import "@/styles/site-legacy-about.css";
 import "@/styles/roadmap.css";
 import "@/styles/admin.css";
 import "@/styles/pages/home.css";

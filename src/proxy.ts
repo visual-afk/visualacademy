@@ -5,11 +5,13 @@ import { imwebRedirectTarget } from "@/lib/imwebRedirect";
 
 /*
  * 요청마다 ① Supabase 로그인 세션 갱신 ② 로그인이 필요한 화면 막기.
- * - /mypage, /checkout: 카카오 로그인 고객
+ * - /mypage: 카카오 로그인 고객
+ * - /checkout 은 막지 않는다 (12.07): 신청 정보 입력까지는 로그인 없이, 결제 수단을 열 때 로그인을 확인한다.
+ *   주문 생성(/api/orders)과 결제 완료 화면(/checkout/success)은 각자 로그인을 확인한다.
  * - /admin/*, /api/admin/*: 관리자 서명 쿠키 (visual-auto 본사 계정 또는 허용된 카카오 계정)
  * Supabase 키가 아직 없으면(목업 단계) 고객 화면은 막지 않는다.
  */
-const CUSTOMER_PATHS = ["/mypage", "/checkout"];
+const CUSTOMER_PATHS = ["/mypage"];
 const matches = (path: string, base: string) => path === base || path.startsWith(base + "/");
 
 export async function proxy(request: NextRequest) {

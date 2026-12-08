@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
-import type { ClassInput } from "@/lib/classInput";
-import { taxBreakdown } from "@/lib/format";
+import { SUMMARY_MAX, type ClassInput } from "@/lib/classInput";
+import { sessionDatesLabel, taxBreakdown, weekday } from "@/lib/format";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { IMAGE_BUCKET, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/uploads";
 import { stepLabel } from "@/lib/status";
@@ -59,7 +59,20 @@ const TYPES: { key: OpType; label: string }[] = [
   { key: "waitlist", label: "개설 대기" },
   { key: "online", label: "온라인" },
 ];
-const DAYS = ["월", "화", "수", "목", "금", "토"];
+const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+
+/**
+ * 수업 날짜 여러 개 (12.08)
+ * - pick: 수강생이 날짜 하나를 골라 구매 (줄마다 정원, 비우면 기본 정원)
+ * - all: 한 번 결제로 모든 날짜 참석 (여러 회차, 줄별 정원 없음)
+ * 아직 DB 에는 첫 번째 날짜만 기존 date 칸에 저장된다. 나머지 날짜·방식·줄별 정원은 백엔드 연결 전.
+ */
+type DateMode = "pick" | "all";
+type DateRow = { date: string; cap: string };
+const DATE_MODES: { key: DateMode; label: string; hint: string }[] = [
+  { key: "pick", label: "날짜 중 하나를 골라 수강", hint: "수강생이 아래 날짜 중 하나를 고른 뒤 구매해요. 날짜마다 정원을 따로 둘 수 있어요." },
+  { key: "all", label: "모든 날짜에 수업 (여러 회차)", hint: "한 번 결제하면 아래 날짜에 모두 참석하는 수업이에요. 예) 한 달에 2번 진행하는 수업" },
+];
 
 const IMG_COLORS: Record<Shape, string> = {
   square: "linear-gradient(135deg,#a8d9d5,#6fbab5)",
@@ -124,7 +137,9 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
     !src ? "offline" : src.type === "online" ? "online" : src.type === "waitlist" || src.type === "upcoming" ? "waitlist" : "offline",
   );
   const [step, setStep] = useState<RoadmapStep | null>(src?.step ?? null);
-  const [date, setDate] = useState(src?.date ?? "");
+  /* 수업 날짜 줄 — 편집이면 기존 개강일(date)이 첫 줄로 들어온다 */
+  const [dateRows, setDateRows] = useState<DateRow[]>([{ date: src?.date ?? "", cap: "" }]);
+  const [dateMode, setDateMode] = useState<DateMode>("pick");
   const [day, setDay] = useState(src?.day && DAYS.includes(src.day) ? src.day : "월");
   const [timeFrom, setTimeFrom] = useState(src?.time?.split("~")[0] ?? "13:00");
   const [timeTo, setTimeTo] = useState(src?.time?.split("~")[1] ?? "18:00");
@@ -146,7 +161,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   );
   const [saleStatus, setSaleStatus] = useState<SaleStatus>(src?.saleStatus ?? "on");
   const setOpt = (i: number, change: Partial<OptionDraft>) => setOptions(options.map((x, j) => (j === i ? { ...x, ...change } : x)));
-  const [taxType, setTaxType] = useState<TaxType>(src?.taxType ?? "taxable");
+  const [taxType, setTaxType] = useState<TaxType>(src?.taxType ?? "exempt");
   const [summary, setSummary] = useState(src?.summary ?? "");
   const [forWhom, setForWhom] = useState(src?.detail?.checklist.join("\n") ?? "");
   const [prep, setPrep] = useState(src?.detail?.prep ?? "");
@@ -203,6 +218,17 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   const isSeminar = cat === "세미나";
   const isOnline = type === "online";
   const num = (v: string) => parseInt(v.replace(/[^0-9]/g, "") || "0", 10);
+  /* 저장되는 개강일 = 첫 번째 날짜 (모집중·마감 배지와 D-day 기준도 이 날짜) */
+  const filledDates = dateRows.map((r) => r.date).filter(Boolean);
+  const date = filledDates[0] ?? "";
+  const sessionDays = [...new Set(filledDates.map(weekday))];
+  /* 날짜를 바꾸면 요일을 첫 번째 날짜에 맞춰 자동 선택 — 요일 칸은 하나만 저장돼 첫 날짜(개강일)와 맞춘다 */
+  const changeDates = (rows: DateRow[]) => {
+    setDateRows(rows);
+    const first = rows.find((r) => r.date)?.date;
+    if (first) setDay(weekday(first));
+  };
+  const setRow = (i: number, change: Partial<DateRow>) => changeDates(dateRows.map((r, j) => (j === i ? { ...r, ...change } : r)));
   const optionList: PriceOption[] = options.map((o) => ({
     label: o.label.trim(),
     price: num(o.price),
@@ -244,7 +270,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
 
   const validate = () => {
     if (!name.trim()) return "클래스명을 입력해주세요";
-    if (type === "offline" && !date) return "개강일을 입력해주세요";
+    if (type === "offline" && !date) return "수업 날짜를 입력해주세요";
     if (isSeminar && !seminarPlace.trim()) return "세미나 장소를 입력해주세요";
     if (optionList.length) {
       if (optionList.some((o) => !o.label)) return "가격 옵션 이름을 입력해주세요 (예: 4회)";
@@ -270,9 +296,11 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   });
 
   /* 공개 중인 클래스의 임시저장은 사이트에 반영되면 안 돼서 이 브라우저에만 보관한다 */
-  const FORM_FIELDS = { name, cat, type, step, date, day, timeFrom, timeTo, capacity, place, seminarPlace, months, price, options, saleStatus, taxType, summary, forWhom, prep };
+  const FORM_FIELDS = { name, cat, type, step, dateRows, dateMode, day, timeFrom, timeTo, capacity, place, seminarPlace, months, price, options, saleStatus, taxType, summary, forWhom, prep };
   const restoreSetters: Record<string, (v: never) => void> = {
-    name: setName, cat: setCat, type: setType, step: setStep, date: setDate, day: setDay, timeFrom: setTimeFrom, timeTo: setTimeTo,
+    name: setName, cat: setCat, type: setType, step: setStep, day: setDay, timeFrom: setTimeFrom, timeTo: setTimeTo,
+    // 12.08 이전 임시저장은 date 한 칸 → 첫 줄로
+    date: (v: string) => setDateRows([{ date: v ?? "", cap: "" }]), dateRows: setDateRows, dateMode: setDateMode,
     capacity: setCapacity, place: setPlace, seminarPlace: setSeminarPlace, months: setMonths, price: setPrice, options: setOptions, saleStatus: setSaleStatus, taxType: setTaxType,
     summary: setSummary, forWhom: setForWhom, prep: setPrep,
   };
@@ -425,7 +453,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
       <div className="subbar">
         <div className="subbar-inner">
           <p className="crumb">
-            <Link href={ROUTES.admin}>클래스 관리</Link> /{" "}
+            <Link href={ROUTES.adminClasses}>클래스 관리</Link> /{" "}
             <b>{src ? (mode === "content" ? `${src.name} · 콘텐츠 관리` : `${src.name} 편집`) : "새 클래스 등록"}</b>
           </p>
           {savedAt && <span className="draft">임시저장됨 {savedAt}</span>}
@@ -496,21 +524,67 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
               <div className="card">
                 <h2>일정 · 정원</h2>
                 <p className="desc">이 두 값이 사이트의 모집중·마감 배지를 자동으로 결정해요.</p>
-                <div className="row2">
-                  {type !== "waitlist" && (
-                    <div className="field">
-                      <label htmlFor="cf-date">개강일 <span className="req">*</span></label>
-                      <input id="cf-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                {type !== "waitlist" && (
+                  <div className="field">
+                    <span className="lbl">수업 날짜 <span className="req">*</span> <span className="lbl-sub">여러 개 넣을 수 있어요 · 첫 번째 날짜가 개강일이에요</span></span>
+                    <div className="seg date-mode">
+                      {DATE_MODES.map((m) => (
+                        <button key={m.key} type="button" className={dateMode === m.key ? "on" : undefined} onClick={() => setDateMode(m.key)}>{m.label}</button>
+                      ))}
                     </div>
-                  )}
+                    <p className="hint date-mode-hint">{DATE_MODES.find((m) => m.key === dateMode)!.hint}</p>
+                    <div className={`dates${dateMode === "all" ? " all" : ""}`}>
+                      {dateRows.map((r, i) => (
+                        <div key={i} className="date-row">
+                          {dateMode === "all" && <span className="no">{i + 1}회차</span>}
+                          <input
+                            id={i === 0 ? "cf-date" : undefined}
+                            type="date"
+                            aria-label={`수업 날짜 ${i + 1}`}
+                            value={r.date}
+                            onChange={(e) => setRow(i, { date: e.target.value })}
+                          />
+                          {dateMode === "pick" && (
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              aria-label={`수업 날짜 ${i + 1} 정원`}
+                              placeholder="정원 (비우면 기본 정원)"
+                              value={r.cap}
+                              onChange={(e) => setRow(i, { cap: e.target.value.replace(/[^0-9]/g, "") })}
+                            />
+                          )}
+                          <button
+                            type="button"
+                            className="date-del"
+                            aria-label="날짜 삭제"
+                            disabled={dateRows.length === 1}
+                            onClick={() => changeDates(dateRows.filter((_, j) => j !== i))}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <button type="button" className="date-add" onClick={() => setDateRows([...dateRows, { date: "", cap: "" }])}>+ 날짜 추가</button>
+                    {dateRows.length > 1 && (
+                      <div className="date-note">
+                        <p>두 번째 날짜부터는 저장 기능(백엔드) 연결 전이라 아직 저장되지 않아요. 지금은 첫 번째 날짜만 저장돼요.{dateMode === "pick" ? " 날짜별 정원도 아직 저장되지 않아요." : ""}</p>
+                        {filledDates.length > 1 && <p>저장이 연결되면 고객 화면에는 <b>{sessionDatesLabel(filledDates, dateMode)}</b>처럼 보여요.</p>}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="row2">
                   <div className="field">
                     <label htmlFor="cf-day">요일 <span className="req">*</span></label>
                     <select id="cf-day" value={day} onChange={(e) => setDay(e.target.value)}>
                       {DAYS.map((d) => <option key={d} value={d}>{d}요일</option>)}
                     </select>
+                    {type !== "waitlist" && dateMode === "all" && sessionDays.length > 1 && (
+                      <p className="hint">회차 요일: {sessionDays.join("·")} · 요일은 첫 번째 날짜 기준 하나만 저장돼요</p>
+                    )}
                   </div>
-                </div>
-                <div className="row2">
                   <div className="field">
                     <span className="lbl">수업 시간 <span className="req">*</span></span>
                     <div className="time-range">
@@ -519,25 +593,28 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
                       <input type="time" aria-label="종료 시간" value={timeTo} onChange={(e) => setTimeTo(e.target.value)} />
                     </div>
                   </div>
+                </div>
+                <div className="row2" style={{ marginBottom: 0 }}>
                   <div className="field">
-                    <span className="lbl">정원 <span className="req">*</span></span>
+                    <span className="lbl">{type !== "waitlist" && dateMode === "pick" && dateRows.length > 1 ? "기본 정원" : "정원"} <span className="req">*</span></span>
                     <div className="stepper-inline">
                       <button type="button" aria-label="정원 줄이기" onClick={() => setCapacity((v) => Math.max(1, v - 1))}>−</button>
                       <span className="val">{capacity}</span>
                       <button type="button" aria-label="정원 늘리기" onClick={() => setCapacity((v) => v + 1)}>+</button>
                       <span className="hint" style={{ margin: 0 }}>명</span>
                     </div>
+                    {type !== "waitlist" && dateMode === "pick" && dateRows.length > 1 && <p className="hint">날짜마다 다르면 위 날짜 줄에 따로 적어요.</p>}
                   </div>
+                  {!isSeminar && (
+                    <div className="field">
+                      <label htmlFor="cf-place">장소 <span className="req">*</span></label>
+                      <select id="cf-place" value={place} onChange={(e) => setPlace(e.target.value)}>
+                        <option>강남 본원</option>
+                        <option>비주얼살롱 서면전포점</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
-                {!isSeminar && (
-                  <div className="field">
-                    <label htmlFor="cf-place">장소 <span className="req">*</span></label>
-                    <select id="cf-place" value={place} onChange={(e) => setPlace(e.target.value)}>
-                      <option>강남 본원</option>
-                      <option>비주얼살롱 서면전포점</option>
-                    </select>
-                  </div>
-                )}
               </div>
             )}
 
@@ -666,10 +743,17 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
               </div>
               <div className="field">
                 <div className="charcount">
-                  <label htmlFor="cf-summary">한 줄 요약</label>
-                  <span className="cc-n">{summary.length}/40</span>
+                  <label htmlFor="cf-summary">요약 소개 <span className="lbl-sub">상세페이지 위쪽에 보여요 · {SUMMARY_MAX}자까지</span></label>
+                  <span className="cc-n">{summary.length}/{SUMMARY_MAX}</span>
                 </div>
-                <textarea id="cf-summary" maxLength={40} style={{ minHeight: 44 }} value={summary} onChange={(e) => setSummary(e.target.value)} />
+                <textarea
+                  id="cf-summary"
+                  maxLength={SUMMARY_MAX}
+                  rows={3}
+                  placeholder={`강의를 짧게 소개해요 (최대 ${SUMMARY_MAX}자)`}
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                />
               </div>
             </div>
           </div>
@@ -836,7 +920,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
             )}
           </div>
           <div className="btn-group">
-            <button type="button" className="btn btn-ghost" onClick={() => router.push(ROUTES.admin)}>취소</button>
+            <button type="button" className="btn btn-ghost" onClick={() => router.push(ROUTES.adminClasses)}>취소</button>
             <button type="button" className="btn btn-mint" onClick={save} disabled={busy}>{busy ? "저장 중…" : src?.draft && mode === "basic" ? "저장하고 공개하기" : "저장하기"}</button>
           </div>
         </div>
