@@ -7,7 +7,7 @@ import { RefundLink } from "@/components/site/RefundPopup";
 import { ROUTES } from "@/data/site";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, taxNote, won } from "@/lib/format";
-import { earlyActive, optionCompare, optionPrice } from "@/lib/pricing";
+import { classCompare, classPrice, earlyActive, mmdd, optionCompare, optionPrice, saleName } from "@/lib/pricing";
 import { useLoginName } from "@/lib/loginState";
 import { CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass } from "@/lib/types";
@@ -174,7 +174,9 @@ export default function CheckoutFlow({
 
   const d = getClassDetail(c);
   const option = c.options?.[optionIdx];
-  const price = option ? optionPrice(option) : c.price!;
+  // 기간 할인 중이면 할인가 (서버도 주문을 만들 때 같은 규칙으로 금액을 정한다)
+  const price = option ? optionPrice(option) : classPrice(c)!;
+  const saleBefore = option ? null : classCompare(c);
   /* 주문이 이미 만들어졌으면(= 서버가 유료라고 답함) 무료 화면으로 보지 않는다 */
   const free = price === 0 && !order;
   const locked = !!order;
@@ -334,6 +336,12 @@ export default function CheckoutFlow({
                 </label>
               ))}
             </div>
+          )}
+          {saleBefore != null && shownAmount === price && (
+            <dl className="sb-sale">
+              <div><dt>정가</dt><dd>{won(saleBefore)}</dd></div>
+              <div><dt>{saleName(c)} (~{mmdd(c.sale!.until)})</dt><dd className="minus">-{won(saleBefore - price)}</dd></div>
+            </dl>
           )}
           <div className="sb-total"><span className="lbl">{free ? "신청 금액" : "결제 금액"}</span><span className="amt">{free ? "무료" : won(shownAmount)}</span></div>
           {!free && <p className="tax-note">{taxNote(shownAmount, c.taxType)}</p>}

@@ -62,6 +62,7 @@ type ClassRow = {
   type: AcademyClass["type"]; day: string | null; time: string | null; place: string | null; date: string | null;
   capacity: number | null; applied: number | null; price: number | null; tax_type: AcademyClass["taxType"];
   price_options?: AcademyClass["options"] | null;
+  sale_price?: number | null; sale_from?: string | null; sale_until?: string | null; sale_label?: string | null;
   cert: boolean; noob: boolean; step: AcademyClass["step"]; level: AcademyClass["level"] | null; summary: string;
   weeks: number | null; months: number | null; manual_end: boolean; draft: boolean; sale_status?: "on" | "soldout" | "hidden";
   detail: Partial<ClassDetail> | null; thumbnail_url: string | null; banner_url: string | null; detail_image_url: string | null;
@@ -73,7 +74,11 @@ function rowToClass(r: ClassRow): AcademyClass {
     day: r.day, time: r.time, place: r.place, date: r.date, capacity: r.capacity,
     // 개설 예정(upcoming)은 신청 인원 개념이 없어 목업처럼 null 로 둔다
     applied: r.type === "upcoming" && !r.applied ? null : r.applied,
-    price: r.price, ...(r.price_options?.length ? { options: r.price_options } : {}), type: r.type, cert: r.cert, noob: r.noob, step: r.step,
+    price: r.price, ...(r.price_options?.length ? { options: r.price_options } : {}),
+    ...(r.sale_price != null && r.sale_until
+      ? { sale: { price: r.sale_price, until: r.sale_until, ...(r.sale_from ? { from: r.sale_from } : {}), ...(r.sale_label ? { label: r.sale_label } : {}) } }
+      : {}),
+    type: r.type, cert: r.cert, noob: r.noob, step: r.step,
     ...(r.level ? { level: r.level } : {}),
     taxType: r.tax_type, summary: r.summary,
     ...(r.weeks ? { weeks: r.weeks } : {}),

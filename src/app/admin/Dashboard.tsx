@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
 import { dayLabel, ddayLabel, today, won } from "@/lib/format";
+import { mmdd, saleState as periodSale } from "@/lib/pricing";
 import { CATEGORY_LABELS, computeStatus, stepLabel } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 
@@ -251,6 +252,8 @@ export default function Dashboard({ initial }: { initial: AcademyClass[] }) {
           const thumb = c.images?.thumb;
           const sub = [CATEGORY_LABELS[c.cat] ?? c.cat, c.field, typeLabel(c), c.price == null ? "가격 미정" : c.price === 0 ? "무료" : won(c.price)].join(" · ");
           const place = c.type === "offline" || c.type === "seminar" ? [dayLabel(c.day), c.time ?? "-", c.place ?? "장소 미정"].join(" · ") : null;
+          /* 기간 할인: 예정 · 적용 중 · 종료(정가로 판매 중) */
+          const period = periodSale(c);
 
           let capCell: React.ReactNode = "-";
           if (hasCap) {
@@ -274,6 +277,12 @@ export default function Dashboard({ initial }: { initial: AcademyClass[] }) {
               <div className="lc-nm">
                 <Link className="nm" href={ROUTES.adminEditClass(c.id)} title="눌러서 수정">{c.name}</Link>
                 <p className="sub">{sub}</p>
+                {period && (
+                  <p className={`sale-tag ${period}`}>
+                    기간 할인 {won(c.sale!.price)} ·{" "}
+                    {period === "on" ? `적용 중 ~${mmdd(c.sale!.until)}` : period === "pre" ? `예정 ${mmdd(c.sale!.from!)}~${mmdd(c.sale!.until)}` : `종료 ${mmdd(c.sale!.until)} · 정가 판매 중`}
+                  </p>
+                )}
                 {place && <p className="sub">{place}{c.step != null && ` · ${stepLabel(c.step)}`}</p>}
               </div>
               <div className="lc-when">

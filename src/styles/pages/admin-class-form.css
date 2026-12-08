@@ -146,6 +146,18 @@
   .option-row.sub{grid-template-columns:1fr 1fr 1fr;margin-top:8px}
   .option-del{border:none;background:var(--surface);color:var(--ink-2);border-radius:10px;padding:0 14px;font:inherit;font-size:12px;cursor:pointer}
   .option-add{border:1.5px dashed var(--line-strong);background:none;color:var(--ink-2);border-radius:10px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:4px}
+  .price-adds{display:flex;flex-wrap:wrap;gap:8px}
+  /* 기간 할인 */
+  .sale-box .sale-title{font-size:12px;font-weight:700;margin:0 0 8px}
+  .sale-dates{grid-template-columns:1fr 1fr;margin-top:8px}
+  .sale-dates label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+  .sale-dates label em{font-style:normal;font-weight:500;color:var(--ink-3)}
+  .sale-box .hint{margin-top:9px}
+  .sale-state{display:inline-block;margin:8px 0 0;font-size:12px;font-weight:700;padding:3px 10px;border-radius:100px}
+  .sale-state.on{background:var(--mint-l);color:var(--mint-d)}
+  .sale-state.pre{background:var(--amber-l);color:var(--amber-d)}
+  .sale-state.off{background:var(--surface-2);color:var(--ink-2)}
+  @media(max-width:480px){.sale-box .option-row:not(.sale-dates){grid-template-columns:1fr 1fr}.sale-box .option-del{grid-column:1/-1;padding:9px}}
 
   /* 상세 본문(글·사진) 편집기 */
   .detail-editor .de-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}

@@ -7,8 +7,8 @@ import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
 import { getMainContent, type MainContent } from "@/data/siteContent";
 import { getClasses } from "@/lib/api";
-import { dday, priceLabel, shortDate } from "@/lib/format";
-import { optionLine } from "@/lib/pricing";
+import { dday, priceLabel, shortDate, won } from "@/lib/format";
+import { classCompare, classPrice, discountPct, mmdd, optionLine, saleName } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 import HeroSearch from "./HeroSearch";
@@ -69,6 +69,8 @@ function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; ho
           ...(c.time ? [["시간", c.time] as [string, string]] : []),
         ];
   const thumb = c.images?.thumb;
+  /* 기간 할인 중이면 정가 취소선 + 할인율 + 마감일 */
+  const before = classCompare(c);
   return (
     <div className={`class-card has-thumb${hot ? " hot" : ""}`}>
       <Link className={`cc-thumb${online ? " on" : ""}${thumb ? " has-img" : ""}`} href={href} aria-label={`${c.name} 클래스 보기`}>
@@ -99,6 +101,9 @@ function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; ho
         </ul>
         {c.price !== null && (
           <p className="price">
+            {before != null && <small className="sale">{saleName(c)} ~{mmdd(c.sale!.until)}</small>}
+            {before != null && <s>{won(before)}</s>}
+            {before != null && <em className="off">{discountPct(before, classPrice(c)!)}%</em>}
             {priceLabel(c)}
             {c.price > 0 && c.taxType === "exempt" && <small>면세</small>}
           </p>

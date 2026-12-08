@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
 import { SUMMARY_MAX, type ClassInput } from "@/lib/classInput";
-import { sessionDatesLabel, taxBreakdown, weekday } from "@/lib/format";
+import { sessionDatesLabel, taxBreakdown, weekday, won } from "@/lib/format";
+import { discountPct, mmdd, saleDday, saleState } from "@/lib/pricing";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { IMAGE_BUCKET, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/uploads";
 import { stepLabel } from "@/lib/status";
-import type { AcademyClass, ClassCategory, PriceOption, RoadmapStep, SaleStatus, TaxType } from "@/lib/types";
+import type { AcademyClass, ClassCategory, ClassSale, PriceOption, RoadmapStep, SaleStatus, TaxType } from "@/lib/types";
 import DetailHtmlEditor from "./DetailHtmlEditor";
 
 type Tab = "basic" | "content";
@@ -118,6 +119,8 @@ function imgStyle(img: Img): React.CSSProperties {
  */
 type OptionDraft = { label: string; price: string; listPrice: string; earlyPrice: string; earlyUntil: string };
 const emptyOption = (): OptionDraft => ({ label: "", price: "", listPrice: "", earlyPrice: "", earlyUntil: "" });
+/** 기간 할인 입력 — 시작일은 비우면 바로 */
+type SaleDraft = { price: string; from: string; until: string; label: string };
 
 /** 숫자만 남겨 1,234,000 형태로 */
 const fmtWon = (v: string) => {
@@ -160,6 +163,11 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
       })) ?? [],
   );
   const [saleStatus, setSaleStatus] = useState<SaleStatus>(src?.saleStatus ?? "on");
+  /* 기간 할인 (옵션 없는 클래스) — 정가는 그대로, 기간 안에서만 할인가로 결제 */
+  const [sale, setSale] = useState<SaleDraft | null>(() =>
+    src?.sale ? { price: src.sale.price.toLocaleString("ko-KR"), from: src.sale.from ?? "", until: src.sale.until, label: src.sale.label ?? "" } : null,
+  );
+  const setSaleField = (change: Partial<SaleDraft>) => setSale((v) => (v ? { ...v, ...change } : v));
   const setOpt = (i: number, change: Partial<OptionDraft>) => setOptions(options.map((x, j) => (j === i ? { ...x, ...change } : x)));
   const [taxType, setTaxType] = useState<TaxType>(src?.taxType ?? "exempt");
   const [summary, setSummary] = useState(src?.summary ?? "");
@@ -237,6 +245,11 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   }));
   const priceNum = optionList.length ? Math.min(...optionList.map((o) => o.price)) : num(price);
   const tax = taxBreakdown(priceNum, taxType);
+  const saleInput: ClassSale | null =
+    sale && !optionList.length
+      ? { price: num(sale.price), until: sale.until, ...(sale.from ? { from: sale.from } : {}), ...(sale.label.trim() ? { label: sale.label.trim() } : {}) }
+      : null;
+  const saleNow = saleInput && saleInput.until ? saleState({ price: priceNum, sale: saleInput }) : null;
 
   const changeCat = (c: ClassCategory) => {
     setCat(c);
@@ -277,6 +290,12 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
       if (optionList.some((o) => !o.price && !isSeminar)) return "가격 옵션 금액을 입력해주세요";
       if (optionList.some((o) => o.earlyPrice != null && !o.earlyUntil)) return "얼리버드 마감일을 입력해주세요";
     } else if (!priceNum && !isSeminar) return "가격을 입력해주세요";
+    if (saleInput) {
+      if (!sale!.price.trim()) return "할인가를 입력해주세요";
+      if (saleInput.price >= priceNum) return "할인가는 정가보다 작아야 해요";
+      if (!saleInput.until) return "기간 할인 마감일을 입력해주세요";
+      if (saleInput.from && saleInput.from > saleInput.until) return "기간 할인 마감일이 시작일보다 빨라요";
+    }
     return null;
   };
   const input = (draft: boolean): ClassInput => ({
@@ -289,6 +308,7 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
     months: type === "online" ? months : null,
     price: priceNum || (isSeminar ? 0 : null),
     options: optionList,
+    sale: saleInput,
     saleStatus,
     taxType, summary,
     checklist: forWhom.split("\n"),
@@ -296,12 +316,12 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
   });
 
   /* 공개 중인 클래스의 임시저장은 사이트에 반영되면 안 돼서 이 브라우저에만 보관한다 */
-  const FORM_FIELDS = { name, cat, type, step, dateRows, dateMode, day, timeFrom, timeTo, capacity, place, seminarPlace, months, price, options, saleStatus, taxType, summary, forWhom, prep };
+  const FORM_FIELDS = { name, cat, type, step, dateRows, dateMode, day, timeFrom, timeTo, capacity, place, seminarPlace, months, price, options, sale, saleStatus, taxType, summary, forWhom, prep };
   const restoreSetters: Record<string, (v: never) => void> = {
     name: setName, cat: setCat, type: setType, step: setStep, day: setDay, timeFrom: setTimeFrom, timeTo: setTimeTo,
     // 12.08 이전 임시저장은 date 한 칸 → 첫 줄로
     date: (v: string) => setDateRows([{ date: v ?? "", cap: "" }]), dateRows: setDateRows, dateMode: setDateMode,
-    capacity: setCapacity, place: setPlace, seminarPlace: setSeminarPlace, months: setMonths, price: setPrice, options: setOptions, saleStatus: setSaleStatus, taxType: setTaxType,
+    capacity: setCapacity, place: setPlace, seminarPlace: setSeminarPlace, months: setMonths, price: setPrice, options: setOptions, sale: setSale, saleStatus: setSaleStatus, taxType: setTaxType,
     summary: setSummary, forWhom: setForWhom, prep: setPrep,
   };
   /* localStorage 는 하이드레이션 뒤에만 읽을 수 있어 effect 안에서 복원한다 */
@@ -712,16 +732,58 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
                     </div>
                   ))
                 )}
-                <button
-                  type="button"
-                  className="option-add"
-                  onClick={() => setOptions(options.length ? [...options, emptyOption()] : [{ ...emptyOption(), price }, emptyOption()])}
-                >
-                  + 가격 옵션 {options.length ? "추가" : "나누기 (예: 4회 / 10회)"}
-                </button>
+                {options.length === 0 && sale && (
+                  <div className="option-box sale-box">
+                    <p className="sale-title">기간 할인</p>
+                    <div className="option-row">
+                      <input type="text" inputMode="numeric" aria-label="할인가" placeholder="할인가 (예: 120,000)" value={sale.price} onChange={(e) => setSaleField({ price: fmtWon(e.target.value) })} />
+                      <input type="text" aria-label="표시 문구" maxLength={20} placeholder="표시 문구 (선택 · 예: 12월 특가)" value={sale.label} onChange={(e) => setSaleField({ label: e.target.value })} />
+                      <button type="button" className="option-del" onClick={() => setSale(null)}>할인 빼기</button>
+                    </div>
+                    <div className="option-row sale-dates">
+                      <label>
+                        <span>시작일 <em>비우면 바로</em></span>
+                        <input type="date" value={sale.from} onChange={(e) => setSaleField({ from: e.target.value })} />
+                      </label>
+                      <label>
+                        <span>마감일 <em>그날 포함</em></span>
+                        <input type="date" value={sale.until} onChange={(e) => setSaleField({ until: e.target.value })} />
+                      </label>
+                    </div>
+                    {saleInput && saleInput.price > 0 && saleInput.price < priceNum && (
+                      <p className="hint">
+                        정가 {won(priceNum)} → <b style={{ color: "var(--ink)" }}>{won(saleInput.price)} ({discountPct(priceNum, saleInput.price)}% 할인)</b>
+                        {saleInput.until && <> · {saleInput.from ? `${mmdd(saleInput.from)}부터 ` : ""}{mmdd(saleInput.until)}까지(한국 시간) 이 가격으로 결제돼요. 마감 다음 날 자동으로 정가로 돌아가요.</>}
+                      </p>
+                    )}
+                    {saleNow && (
+                      <p className={`sale-state ${saleNow}`}>
+                        {saleNow === "on"
+                          ? `지금 적용 중 · ${saleDday({ sale: saleInput! })}`
+                          : saleNow === "pre"
+                            ? `예정 · ${mmdd(saleInput!.from!)}에 시작해요`
+                            : "이미 끝난 할인이에요 · 지금은 정가로 판매돼요"}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div className="price-adds">
+                  <button
+                    type="button"
+                    className="option-add"
+                    onClick={() => setOptions(options.length ? [...options, emptyOption()] : [{ ...emptyOption(), price }, emptyOption()])}
+                  >
+                    + 가격 옵션 {options.length ? "추가" : "나누기 (예: 4회 / 10회)"}
+                  </button>
+                  {options.length === 0 && !sale && (
+                    <button type="button" className="option-add" onClick={() => setSale({ price: "", from: "", until: "", label: "" })}>
+                      + 기간 할인 (예: 12월 한 달 특가)
+                    </button>
+                  )}
+                </div>
                 <p className="hint">
                   {options.length
-                    ? "고객이 신청할 때 옵션 하나를 골라 결제해요. 정가를 넣으면 취소선과 할인율이, 얼리버드는 마감일(그날 포함)까지만 그 가격으로 결제돼요."
+                    ? `고객이 신청할 때 옵션 하나를 골라 결제해요. 정가를 넣으면 취소선과 할인율이, 얼리버드는 마감일(그날 포함)까지만 그 가격으로 결제돼요.${sale ? " 옵션 클래스는 기간 할인 대신 옵션별 얼리버드를 써요." : ""}`
                     : "숫자만 입력하면 자동으로 “원”이 붙어요. 입력한 가격은 소비자가 결제하는 최종 금액(과세 시 부가세 포함가) 기준이에요."}
                 </p>
               </div>

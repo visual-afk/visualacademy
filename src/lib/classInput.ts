@@ -2,7 +2,7 @@
  * 관리자 클래스 폼 입력 → classes 테이블 컬럼. 브라우저(ClassForm)와 서버(API)가 같은 타입을 쓴다.
  * 폼에 없는 값(분야·대상·수료증 등)은 새 클래스면 분류에 맞춘 기본값, 편집이면 기존 값을 유지한다.
  */
-import type { AcademyClass, ClassCategory, ClassType, PriceOption, RoadmapStep, SaleStatus, TaxType } from "./types";
+import type { AcademyClass, ClassCategory, ClassSale, ClassType, PriceOption, RoadmapStep, SaleStatus, TaxType } from "./types";
 
 export type ClassInput = {
   name: string;
@@ -19,6 +19,8 @@ export type ClassInput = {
   price: number | null;
   /** 비어 있으면 단일 가격 */
   options: PriceOption[];
+  /** 기간 할인 (단일 가격일 때만) — null 이면 할인 없음 */
+  sale: ClassSale | null;
   saleStatus: SaleStatus;
   taxType: TaxType;
   summary: string;
@@ -54,6 +56,15 @@ export function validateClassInput(v: Partial<ClassInput>): string | null {
       }
     }
   } else if (v.cat !== "세미나" && !v.price) return "가격을 입력해주세요";
+  if (v.sale && !opts.length) {
+    const DATE = /^\d{4}-\d{2}-\d{2}$/;
+    if (!Number.isInteger(v.sale.price) || v.sale.price < 0) return "할인가를 확인해주세요";
+    if (!v.price || v.sale.price >= v.price) return "할인가는 정가보다 작아야 해요";
+    if (!DATE.test(v.sale.until ?? "")) return "기간 할인 마감일을 입력해주세요";
+    if (v.sale.from && !DATE.test(v.sale.from)) return "기간 할인 시작일 형식이 올바르지 않아요";
+    if (v.sale.from && v.sale.from > v.sale.until) return "기간 할인 마감일이 시작일보다 빨라요";
+    if ((v.sale.label ?? "").length > 20) return "기간 할인 문구는 20자 이내로 입력해주세요";
+  }
   if (v.saleStatus && !["on", "soldout", "hidden"].includes(v.saleStatus)) return "판매 상태를 확인해주세요";
   if ((v.summary ?? "").length > SUMMARY_MAX) return `요약 소개는 ${SUMMARY_MAX}자 이내로 입력해주세요`;
   return null;
@@ -89,6 +100,9 @@ export function classColumns(v: ClassInput, prev?: AcademyClass) {
       ...(o.listPrice ? { listPrice: o.listPrice } : {}),
       ...(o.earlyPrice != null && o.earlyUntil ? { earlyPrice: o.earlyPrice, earlyUntil: o.earlyUntil } : {}),
     })),
+    // 기간 할인은 옵션 없는 클래스만 — 옵션으로 바꾸거나 할인을 끄면 비운다.
+    // 할인을 넣거나 빼는 저장에서만 칸을 건드린다 (0011 마이그레이션 전이나 예전 폼 탭에서도 다른 저장이 막히지 않게)
+    ...("sale" in v && (v.sale || prev?.sale) ? saleColumns(v.options?.length ? null : v.sale) : {}),
     sale_status: v.saleStatus ?? "on",
     tax_type: v.taxType,
     summary: v.summary.trim(),
@@ -96,6 +110,15 @@ export function classColumns(v: ClassInput, prev?: AcademyClass) {
     noob: prev?.noob ?? (v.step === 1),
     draft: v.draft,
     updated_at: new Date().toISOString(),
+  };
+}
+
+function saleColumns(sale: ClassSale | null | undefined) {
+  return {
+    sale_price: sale ? sale.price : null,
+    sale_from: sale?.from || null,
+    sale_until: sale ? sale.until : null,
+    sale_label: sale?.label?.trim() || null,
   };
 }
 

@@ -1,4 +1,4 @@
-import { optionPrice } from "./pricing";
+import { classPrice, optionPrice } from "./pricing";
 import type { AcademyClass, TaxType } from "./types";
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
@@ -68,15 +68,17 @@ export function optionWon(c: Partial<Pick<AcademyClass, "cat" | "level">>, n: nu
   return n === 0 && isLevelClass(c) ? PRICE_ASK : won(n);
 }
 
-export function priceLabel(c: Pick<AcademyClass, "price" | "options"> & Partial<Pick<AcademyClass, "cat" | "level">>): string {
+export function priceLabel(c: Pick<AcademyClass, "price" | "options"> & Partial<Pick<AcademyClass, "cat" | "level" | "sale">>): string {
   if (c.options && c.options.length > 1) {
     const min = Math.min(...c.options.map((o) => optionPrice(o)));
     return min === 0 && isLevelClass(c) ? PRICE_ASK : `${won(min)}~`;
   }
   if (c.options?.length === 1) return optionWon(c, optionPrice(c.options[0]));
-  if (c.price === null) return "미정";
-  if (c.price === 0) return isLevelClass(c) ? PRICE_ASK : "무료";
-  return won(c.price);
+  // 기간 할인 중이면 할인가
+  const price = classPrice({ price: c.price, options: c.options, sale: c.sale });
+  if (price === null) return "미정";
+  if (price === 0) return isLevelClass(c) ? PRICE_ASK : "무료";
+  return won(price);
 }
 
 export function dayLabel(day: string | null): string {

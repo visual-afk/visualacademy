@@ -81,6 +81,8 @@
   .summary-box dl div{display:flex;justify-content:space-between;padding:7px 0;gap:12px}
   .summary-box dt{color:var(--ink-2);flex-shrink:0}
   .summary-box dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+  .summary-box .sb-sale{margin:0 0 12px}
+  .summary-box .sb-sale .minus{color:var(--red-d)}
   .sb-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;border-top:1px solid var(--line);margin-bottom:18px}
   .sb-total .lbl{font-size:14px;font-weight:700}
   .sb-total .amt{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}

@@ -82,6 +82,8 @@ export interface AcademyClass {
   price: number | null;
   /** 가격 옵션이 있으면 고객이 하나를 골라 결제한다 (price 는 가장 싼 옵션) */
   options?: PriceOption[];
+  /** 기간 할인 (옵션 없는 클래스만) — price 는 정가 그대로, 기간 안에서만 할인가로 결제 */
+  sale?: ClassSale;
   /** 품절(신청 불가) · 숨김(고객 화면에서 빠짐). 없으면 판매중 */
   saleStatus?: Exclude<SaleStatus, "on">;
   type: ClassType;
@@ -111,6 +113,18 @@ export interface Instructor {
   desc: string;
   /** 프로필 사진 경로 (public/images/instructors) — 없으면 이름 첫 글자 */
   img?: string | null;
+}
+
+/** 기간 할인 — 예) { price: 120000, from: "2026-12-01", until: "2026-12-31", label: "12월 특가" } */
+export interface ClassSale {
+  /** 할인가 (정가보다 작게) */
+  price: number;
+  /** 시작일 YYYY-MM-DD (그날 포함) — 없으면 저장한 때부터 */
+  from?: string;
+  /** 마감일 YYYY-MM-DD (그날 포함) */
+  until: string;
+  /** 고객 화면 문구 — 없으면 "기간 할인" */
+  label?: string;
 }
 
 /** 가격 옵션 — 예) { label: "4회", price: 350000 } */

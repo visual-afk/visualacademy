@@ -80,6 +80,10 @@
   .lc-nm .nm{font-weight:700;font-size:14px;line-height:1.4;color:var(--ink);word-break:keep-all}
   .lc-nm .nm:hover{color:var(--mint-d);text-decoration:underline;text-underline-offset:3px}
   .lc-nm .sub{margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--ink-3)}
+  .lc-nm .sale-tag{display:inline-block;margin:5px 0 0;font-size:12px;font-weight:700;padding:2px 8px;border-radius:100px}
+  .lc-nm .sale-tag.on{background:var(--mint-l);color:var(--mint-d)}
+  .lc-nm .sale-tag.pre{background:var(--amber-l);color:var(--amber-d)}
+  .lc-nm .sale-tag.off{background:var(--surface-2);color:var(--ink-2)}
   .lc-when,.lc-cap{font-size:14px;color:var(--ink-2)}
   .lc-cap b{color:var(--ink)}
   .editable{cursor:pointer;border:none;background:none;padding:0;font:inherit;color:inherit;border-bottom:1px dashed var(--line-strong);display:inline-flex;gap:6px;align-items:baseline}

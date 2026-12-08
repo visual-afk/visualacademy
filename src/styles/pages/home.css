@@ -100,6 +100,10 @@
   .seat-bar i{display:block;height:100%;border-radius:6px;background:var(--mint)}
   .class-card .price{font-size:22px;font-weight:700;margin:auto 0 16px;font-variant-numeric:tabular-nums;letter-spacing:-.015em;display:flex;align-items:baseline;gap:8px}
   .class-card .price small{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:0}
+  .class-card .price{flex-wrap:wrap;column-gap:6px;row-gap:4px}
+  .class-card .price s{font-size:14px;font-weight:500;color:var(--ink-3);letter-spacing:0}
+  .class-card .price .off{font-style:normal;font-size:16px;color:var(--red-d)}
+  .class-card .price small.sale{order:-1;flex-basis:100%;font-size:12px;font-weight:700;color:var(--mint-d)}
   .class-card .btn{width:100%;margin-top:auto}
   .class-card .btn-ghost{background:var(--bg)}
   .class-card .btn-ghost:hover{background:var(--surface-2)}

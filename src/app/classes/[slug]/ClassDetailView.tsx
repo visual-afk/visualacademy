@@ -11,7 +11,7 @@ import { COMPANY, ROUTES } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, ddayLabel, optionWon, priceLabel, won } from "@/lib/format";
-import { discountPct, earlyActive, optionCompare, optionLine, optionPrice } from "@/lib/pricing";
+import { classCompare, classPrice, discountPct, earlyActive, mmdd, optionCompare, optionLine, optionPrice, saleDday, saleName } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel } from "@/lib/status";
 import type { AcademyClass, ClassStatus, Instructor } from "@/lib/types";
 
@@ -318,6 +318,8 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
   const unit = c.type === "online" ? `${c.months}개월 수강` : c.cat === "정석" ? "/ 전체 과정" : "1인 기준";
   const catLabel = c.cat === "온라인" ? "온라인 강의" : CATEGORY_LABELS[c.cat];
 
+  /* 기간 할인 중이면 정가 취소선 + 할인율 + 마감일 (KST 기준, 마감 다음 날 자동으로 사라짐) */
+  const saleBefore = classCompare(c);
   const baseCta = ctaLabel(c, status);
   /* 무료(0원) 강의는 '무료 신청' — 마감·종료·알림 신청 문구는 그대로 */
   const cta = c.price === 0 && (baseCta === "신청하기" || baseCta === "바로 수강 신청") ? "무료 신청" : baseCta;
@@ -497,6 +499,13 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
 
         <div>
           <div className="buybox">
+            {saleBefore != null && (
+              <div className="bb-sale">
+                <s>{won(saleBefore)}</s>
+                <em className="bb-off">{discountPct(saleBefore, classPrice(c)!)}%</em>
+                <em className="bb-early">{saleName(c)} · {mmdd(c.sale!.until)}까지 · {saleDday(c)}</em>
+              </div>
+            )}
             <div className="bb-price-row">
               <span className="bb-price">{priceLabel(c)}</span>
               <span className="bb-unit">{unit}</span>
@@ -537,6 +546,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
 
       <div className="mobile-bar">
         <div className="mb-price">
+          {saleBefore != null && <em className="mb-off">{discountPct(saleBefore, classPrice(c)!)}%</em>}
           {priceLabel(c)}
           <span className="mb-unit">{unit}</span>
         </div>

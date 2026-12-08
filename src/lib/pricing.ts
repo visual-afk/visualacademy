@@ -25,3 +25,39 @@ export const discountPct = (before: number, now: number) => Math.round((1 - now 
 export function optionLine(c: Pick<AcademyClass, "options">): string | null {
   return c.options && c.options.length > 1 ? `${c.options.map((o) => o.label.replace(/회$/, "회차")).join(" · ")} 중 선택` : null;
 }
+
+/* ── 기간 할인 (가격 옵션 없는 단일 가격 클래스) — 시작일~마감일(KST, 둘 다 그날 포함)에만 할인가.
+ *    price 는 늘 정가로 두고 볼 때마다 계산하니, 마감 다음 날 아무도 손대지 않아도 정가로 돌아간다 */
+type SaleClass = Pick<AcademyClass, "price" | "options" | "sale">;
+export type SaleState = "pre" | "on" | "off";
+
+/** 기간 할인 상태 — 할인 설정이 없거나 옵션 클래스면 null */
+export function saleState(c: SaleClass, today = todayKst()): SaleState | null {
+  if (!c.sale || c.options?.length) return null;
+  if (c.sale.from && today < c.sale.from) return "pre";
+  return today <= c.sale.until ? "on" : "off";
+}
+
+export const saleActive = (c: SaleClass, today = todayKst()) => saleState(c, today) === "on";
+
+/** 지금 결제할 금액 (단일 가격 클래스) */
+export function classPrice(c: SaleClass, today = todayKst()): number | null {
+  return saleActive(c, today) ? c.sale!.price : c.price;
+}
+
+/** 취소선으로 보여줄 정가 (기간 할인 중이 아니면 null) */
+export function classCompare(c: SaleClass, today = todayKst()): number | null {
+  return saleActive(c, today) && c.price != null && c.price > c.sale!.price ? c.price : null;
+}
+
+/** "12월 특가" — 문구를 비워 두면 "기간 할인" */
+export const saleName = (c: Pick<AcademyClass, "sale">) => c.sale?.label?.trim() || "기간 할인";
+
+/** "2026-12-31" → "12/31" */
+export const mmdd = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+
+/** 마감까지 남은 날 — "D-3" · 마감 당일은 "오늘 마감" */
+export function saleDday(c: Pick<AcademyClass, "sale">, today = todayKst()): string {
+  const left = Math.round((Date.parse(c.sale!.until) - Date.parse(today)) / 86400000);
+  return left <= 0 ? "오늘 마감" : `D-${left}`;
+}
