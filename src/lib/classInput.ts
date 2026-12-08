@@ -29,6 +29,9 @@ export type ClassInput = {
 
 const CATS: ClassCategory[] = ["정석", "특강", "세미나", "경영", "온라인"];
 
+/** 요약 소개 최대 글자 수 — 폼 입력칸과 서버 검증이 같이 쓴다 (12.08: 40 → 150) */
+export const SUMMARY_MAX = 150;
+
 /** 서버에서 입력 검증 — 통과하면 null */
 export function validateClassInput(v: Partial<ClassInput>): string | null {
   if (!v.name?.trim()) return "클래스명을 입력해주세요";
@@ -52,7 +55,7 @@ export function validateClassInput(v: Partial<ClassInput>): string | null {
     }
   } else if (v.cat !== "세미나" && !v.price) return "가격을 입력해주세요";
   if (v.saleStatus && !["on", "soldout", "hidden"].includes(v.saleStatus)) return "판매 상태를 확인해주세요";
-  if ((v.summary ?? "").length > 40) return "한 줄 요약은 40자 이내로 입력해주세요";
+  if ((v.summary ?? "").length > SUMMARY_MAX) return `요약 소개는 ${SUMMARY_MAX}자 이내로 입력해주세요`;
   return null;
 }
 

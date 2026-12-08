@@ -35,6 +35,19 @@ export function shortDate(dateStr: string): string {
   return `${d.getMonth() + 1}.${d.getDate()}(${DAY_NAMES[d.getDay()]})`;
 }
 
+/**
+ * 수업 날짜 여러 개 표시 (12.08)
+ * - all(모든 날짜에 수업 · 여러 회차): "총 2회 · 12.9(수) · 12.23(수)"
+ * - pick(날짜 중 하나를 골라 수강): "12.9(수) · 12.23(수)"
+ * 날짜가 하나면 두 방식 모두 "12.9(수)". 빈 값은 빼고, 입력한 순서 그대로 보여준다.
+ * 아직 DB 에 날짜 여러 개를 담을 자리가 없어 고객 화면에는 연결 전 — 저장이 생기면 목록·상세·구매창에서 쓴다.
+ */
+export function sessionDatesLabel(dates: string[], mode: "pick" | "all"): string {
+  const list = dates.filter(Boolean);
+  const text = list.map(shortDate).join(" · ");
+  return mode === "all" && list.length > 1 ? `총 ${list.length}회 · ${text}` : text;
+}
+
 /** 2026-10-21 → 2026.10.21 (수) */
 export function fullDate(dateStr: string): string {
   return `${dateStr.replace(/-/g, ".")} (${weekday(dateStr)})`;
