@@ -1,12 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/common/useToast";
 import { downloadCsv } from "@/lib/csv";
 import { formatPhone } from "@/lib/format";
 import type { AlertGroup } from "@/lib/adminOps";
 
-export default function Alerts({ initial }: { initial: AlertGroup[] }) {
+export default function Alerts({ initial: loaded }: { initial: AlertGroup[] }) {
+  const [initial, setGroups] = useState(loaded);
   const [open, setOpen] = useState<number | null>(null);
+  const [sending, setSending] = useState<number | null>(null);
+  const [sure, setSure] = useState<number | null>(null); // 한 번 더 눌러 확인
+  const { toast, showToast } = useToast();
+
+  const send = async (g: AlertGroup) => {
+    if (sure !== g.classId) return setSure(g.classId);
+    setSure(null);
+    setSending(g.classId);
+    try {
+      const res = await fetch(`/api/admin/alerts/${g.classId}`, { method: "POST" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return showToast(d.error ?? "보내지 못했어요");
+      const stamp = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
+      // 실패한 사람이 있으면 새로고침해서 실제 기록을 보는 게 정확하다 — 다 보냈으면 바로 반영
+      if (!d.failed) {
+        setGroups((l) => l.map((x) => (x.classId === g.classId
+          ? { ...x, notified: x.people.length, people: x.people.map((p) => ({ ...p, notifiedAt: p.notifiedAt ?? stamp })) }
+          : x)));
+      }
+      showToast(d.failed ? `${d.sent}명에게 보냈어요 · ${d.failed}명은 보내지 못했어요` : `${d.sent}명에게 알림톡을 보냈어요`);
+    } finally {
+      setSending(null);
+    }
+  };
   const total = initial.reduce((s, g) => s + g.people.length, 0);
 
   const exportCsv = () =>
@@ -29,7 +55,7 @@ export default function Alerts({ initial }: { initial: AlertGroup[] }) {
         <button className="btn btn-ghost" type="button" onClick={exportCsv} disabled={total === 0}>엑셀(CSV)로 내보내기</button>
       </div>
       {initial.some((g) => g.notified < g.people.length) && (
-        <p className="note"><b>알림 보내기</b>는 아직 누를 수 없어요 — 카카오톡 발송은 백엔드 연결 후 사용할 수 있어요.</p>
+        <p className="note"><b>알림 보내기</b>를 두 번 누르면 아직 안 받은 신청자에게 카카오 알림톡이 나가요. 강의를 &quot;일정 확정&quot;으로 공개하면 자동으로도 나가요.</p>
       )}
 
       <div className="card">
@@ -56,7 +82,9 @@ export default function Alerts({ initial }: { initial: AlertGroup[] }) {
                     ) : (
                       <>
                         {g.notified > 0 && <span className="chip mint">{g.notified}명 보냄</span>}
-                        <button className="btn btn-mint sm" type="button" disabled>알림 보내기</button>
+                        <button className="btn btn-mint sm" type="button" disabled={sending === g.classId || !g.classDate} title={g.classDate ? undefined : "일정이 정해지면 보낼 수 있어요"} onClick={() => send(g)}>
+                          {sending === g.classId ? "보내는 중…" : sure === g.classId ? `${g.people.length - g.notified}명에게 보내기` : "알림 보내기"}
+                        </button>
                       </>
                     )}
                   </div>
@@ -79,6 +107,7 @@ export default function Alerts({ initial }: { initial: AlertGroup[] }) {
           )}
         </div>
       </div>
+      {toast}
     </div>
   );
 }
