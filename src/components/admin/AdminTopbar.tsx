@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ROUTES } from "@/data/site";
+import { getNavBadges } from "@/lib/adminBadges";
 import { getAdmin } from "@/lib/auth";
 import AdminSideNav from "./AdminSideNav";
 
@@ -10,7 +11,7 @@ import AdminSideNav from "./AdminSideNav";
  * 좁은 화면(900px 이하): 메뉴가 상단바 아래 가로 스크롤 줄로 바뀌어요.
  */
 export default async function AdminTopbar({ active }: { active?: "dashboard" | "payments" | "inquiries" }) {
-  const admin = await getAdmin();
+  const [admin, badges] = await Promise.all([getAdmin(), getNavBadges()]);
   const name = admin?.name ?? "관리자";
   return (
     <>
@@ -26,7 +27,7 @@ export default async function AdminTopbar({ active }: { active?: "dashboard" | "
           </div>
         </div>
       </div>
-      <AdminSideNav />
+      <AdminSideNav badges={badges} />
     </>
   );
 }

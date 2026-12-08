@@ -123,6 +123,7 @@
   .sn-home .sn-item{margin-left:0;border-left:0;border-radius:10px;padding:11px 12px;font-weight:700;color:var(--ink)}
   .sn-home .sn-item.on{color:var(--mint-d)}
   .sn-item.soon{color:var(--ink-3);opacity:.6;cursor:default}
+  .sn-badge{min-width:20px;height:20px;padding:0 6px;border-radius:100px;background:var(--red-d);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
   .sn-item.soon em{font-style:normal;font-size:12px;font-weight:700;padding:2px 7px;border-radius:100px;background:var(--surface-soft);color:var(--ink-3)}
   .sn-item.sn-dm{margin:16px 0 0;border:0;border-radius:10px;padding:12px;justify-content:flex-start;gap:10px;background:#14161a;color:#fff;font-weight:700}
   .sn-item.sn-dm:hover{background:#23262c;color:#fff}

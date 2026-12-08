@@ -1,23 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { ROUTES } from "@/data/site";
 import type { TodaySummary } from "@/lib/adminHome";
 
 /*
  * 관리자 홈 '오늘 할 일' (12.07 통합 관리자 시안 p-home).
- * 카드 숫자는 지금 DB로 셀 수 있는 것만 — 못 세는 칸은 '–'.
- * 아직 '준비 중'인 화면(수강 관리 등)으로 가는 카드는 눌러도 이동하지 않고 준비 중 안내만 띄운다.
+ * 카드를 누르면 그 일을 처리하는 화면(수강 관리는 해당 목록이 바로 보이게)으로 간다. href 가 없으면 숫자만.
  */
-type Card = {
-  t: string;
-  v: number | null;
-  h: string;
-  /** 열린 화면이면 주소, 준비 중이면 soon 에 화면 이름 */
-  href?: string;
-  soon?: string;
-};
+type Card = { t: string; v: number; h: string; href?: string };
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const label = (ymd: string) => {
@@ -27,14 +18,15 @@ const label = (ymd: string) => {
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 export default function Today({ s }: { s: TodaySummary }) {
-  const [soon, setSoon] = useState<string | null>(null);
+  const off = `${ROUTES.adminOrders}?type=offline&stat=wait`;
+  const on = `${ROUTES.adminOrders}?type=online&stat=wait`;
   const cards: Card[] = [
-    { t: "오늘 수강완료 처리", v: s.todayDone, h: "강의 당일에만 누를 수 있어요", soon: "수강 관리" },
-    { t: "신청완료 누를 온라인 구매", v: null, h: "구매 후 담당자가 직접 눌러요 · 백엔드 연결 후 셀 수 있어요", soon: "수강 관리" },
-    { t: "입금시트·안내 발송 남은 건", v: null, h: "오프라인 수강생 준비 · 백엔드 연결 후 셀 수 있어요", soon: "수강 관리" },
+    { t: "오늘 수강완료 처리", v: s.todayDone, h: "강의 당일에만 누를 수 있어요", href: off },
+    { t: "신청완료 누를 온라인 구매", v: s.onlineApply, h: "구매 후 담당자가 직접 눌러요", href: on },
+    { t: "입금시트·안내 발송 남은 건", v: s.prepLeft, h: "오프라인 수강생 준비", href: off },
     { t: "답변 안 한 문의", v: s.ask, h: "강의 문의 · 카카오톡 · 제휴·가맹", href: ROUTES.adminInquiries },
-    { t: "지급 대기 구매평", v: null, h: "확인 후 지급 버튼 · 백엔드 연결 후 셀 수 있어요", soon: "구매평 포인트" },
-    { t: "시청 기간 2주 안에 끝나는 수강", v: s.soon, h: "끝나면 자동으로 차단돼요", soon: "수강 관리" },
+    { t: "오늘 들어온 구매평", v: s.reviewsToday, h: "적립금은 구매평을 쓰면 자동으로 지급돼요" },
+    { t: "시청 기간 2주 안에 끝나는 수강", v: s.soon, h: "끝나면 자동으로 차단돼요", href: `${ROUTES.adminOrders}?type=online` },
   ];
   const m = s.month;
 
@@ -51,15 +43,14 @@ export default function Today({ s }: { s: TodaySummary }) {
           const body = (
             <>
               <span className="t">{c.t}</span>
-              <span className="v">{c.v ?? "–"}{c.v != null && <small>건</small>}</span>
+              <span className="v">{c.v}<small>건</small></span>
               <span className="h">{c.h}</span>
-              {c.soon && <span className="soon-tag">준비 중</span>}
             </>
           );
           return c.href ? (
             <Link key={c.t} className="todo" href={c.href}>{body}</Link>
           ) : (
-            <button key={c.t} type="button" className="todo" onClick={() => setSoon(c.soon ?? null)}>{body}</button>
+            <div key={c.t} className="todo static">{body}</div>
           );
         })}
       </div>
@@ -94,17 +85,6 @@ export default function Today({ s }: { s: TodaySummary }) {
         </div>
       </section>
 
-      {soon && (
-        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setSoon(null)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="준비 중">
-            <h3>준비 중이에요</h3>
-            <p className="m-body">{soon} 화면은 백엔드 연결 후 열려요. 지금은 셀 수 있는 숫자만 먼저 보여드려요.</p>
-            <div className="modal-actions">
-              <button type="button" className="btn btn-mint" onClick={() => setSoon(null)}>확인</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

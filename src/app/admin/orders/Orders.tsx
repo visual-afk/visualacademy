@@ -115,13 +115,13 @@ function Act({ o, today, run, busy, onEdit }: { o: OpsOrder; today: string; run:
 
 type Edit = { name: string; phone: string; email: string; shop: string; option: string; reason: string };
 
-export default function Orders({ initial, today }: { initial: OpsOrder[]; today: string }) {
+export default function Orders({ initial, today, initialType = "offline", initialStat = "all" }: { initial: OpsOrder[]; today: string; initialType?: T; initialStat?: S }) {
   const [rows, setRows] = useState<OpsOrder[]>(initial);
   const [busy, setBusy] = useState<string | null>(null); // 처리 중인 주문 id
   const [ed, setEd] = useState<{ o: OpsOrder; v: Edit; err: string } | null>(null);
   const { toast, showToast } = useToast();
-  const [type, setType] = useState<T>("offline");
-  const [stat, setStat] = useState<S>("all");
+  const [type, setType] = useState<T>(initialType);
+  const [stat, setStat] = useState<S>(initialStat);
   const patch = (id: string, change: Partial<OpsOrder>) => setRows((l) => l.map((x) => (x.id === id ? { ...x, ...change } : x)));
 
   /** 서버에 먼저 처리하고, 성공하면 그 줄만 바꾼다 */
