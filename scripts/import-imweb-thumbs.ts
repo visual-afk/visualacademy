@@ -11,7 +11,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { IMAGE_BUCKET } from "@/lib/uploads";
 
-const SITE = "https://www.visualacademy.co.kr";
+/* 아임웹 원래 주소 — www.visualacademy.co.kr 은 12.08부터 새 사이트라 아임웹 상품 페이지가 없다 */
+const SITE = "https://ygyg042225861.imweb.me";
 const DRY = process.argv.includes("--dry");
 const FORCE = process.argv.includes("--force");
 
