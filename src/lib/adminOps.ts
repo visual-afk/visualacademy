@@ -42,11 +42,17 @@ export type OpsOrder = {
   hasEnrollment: boolean;
   /** 영상을 한 번이라도 재생했는지 (enrollments.started_at) */
   watchStarted: boolean;
-  /** 마이페이지 취소 요청 (orders.cancel_request) */
-  cancelRequest: { reason: string; requestedAt: string } | null;
+  /** 마이페이지 취소 요청 (orders.cancel_request) — state: 확인 대기·승인·반려 */
+  cancelRequest: { reason: string; requestedAt: string; state: "pending" | "approved" | "rejected"; rejectReason: string; handledAt: string | null; handledBy: string } | null;
+  /** 담당자 체크 (orders.ops) — 체크한 시각 KST · 담당자 */
+  ops: { sheet_done?: { at: string; by: string }; notice_sent?: { at: string; by: string } };
+  /** 정산에서 뺀 건 */
+  excludeFromSettle: boolean;
+  /** 주문 수정 이력 수 */
+  editCount: number;
 };
 
-export type ClaimState = "wait" | "done" | "other";
+export type ClaimState = "wait" | "done" | "rejected" | "other";
 export type Claim = OpsOrder & {
   state: ClaimState;
   /** 사이트 환불 규정으로 계산한 금액 (계산할 수 없으면 amount = null) */
@@ -82,7 +88,10 @@ type OrderRow = {
   source: string;
   option_label: string | null;
   applicant: Record<string, string> | null;
-  cancel_request: { reason?: string; requestedAt?: string } | null;
+  cancel_request: { reason?: string; requestedAt?: string; state?: string; rejectReason?: string; handledAt?: string; handledBy?: string } | null;
+  ops: Record<string, { at: string; by: string }> | null;
+  edits: unknown[] | null;
+  exclude_from_settle: boolean | null;
   created_at: string;
   classes: { name: string; type: string; date: string | null; months: number | null } | null;
   payments:
@@ -99,7 +108,7 @@ export async function getOpsOrders(): Promise<OpsOrder[]> {
   const { data, error } = await db
     .from("orders")
     .select(
-      "id, order_no, profile_id, class_id, status, amount, source, option_label, applicant, cancel_request, created_at, classes(name, type, date, months), payments(method, status, refund, paid_at, virtual_account)",
+      "id, order_no, profile_id, class_id, status, amount, source, option_label, applicant, cancel_request, ops, edits, exclude_from_settle, created_at, classes(name, type, date, months), payments(method, status, refund, paid_at, virtual_account)",
     )
     .not("status", "in", "(결제대기,승인중)")
     .order("created_at", { ascending: false });
@@ -146,7 +155,19 @@ export async function getOpsOrders(): Promise<OpsOrder[]> {
       expiresAt: en?.expires_at ? kstDate(en.expires_at) : null,
       hasEnrollment: Boolean(en),
       watchStarted: Boolean(en?.started_at),
-      cancelRequest: cr ? { reason: cr.reason ?? "", requestedAt: cr.requestedAt ? kstStamp(cr.requestedAt) : "" } : null,
+      cancelRequest: cr
+        ? {
+            reason: cr.reason ?? "",
+            requestedAt: cr.requestedAt ? kstStamp(cr.requestedAt) : "",
+            state: cr.state === "rejected" ? "rejected" : cr.state === "approved" || o.status === "신청취소" ? "approved" : "pending",
+            rejectReason: cr.rejectReason ?? "",
+            handledAt: cr.handledAt ? kstStamp(cr.handledAt) : null,
+            handledBy: cr.handledBy ?? "",
+          }
+        : null,
+      ops: Object.fromEntries(Object.entries(o.ops ?? {}).map(([k, v]) => [k, { at: kstStamp(v.at), by: v.by }])),
+      excludeFromSettle: Boolean(o.exclude_from_settle),
+      editCount: o.edits?.length ?? 0,
     };
   });
 }
@@ -169,7 +190,8 @@ export function claimRule(o: OpsOrder): Claim["rule"] {
  * 환불·취소 신청 = 마이페이지에서 남긴 취소 요청(cancel_request)이 있는 주문.
  * - 취소신청: 확인 대기
  * - 신청취소: 처리 완료 (결제 내역·환불에서 환불하면 신청취소로 바뀐다)
- * - 그 밖(수강확정·수강완료로 돌아간 건): 반려 기록이 DB에 없어 '상태 바뀜'으로만 보여 준다
+ * - 반려: 관리자가 반려해 수강확정으로 되돌린 건 (cancel_request.state='rejected')
+ * - 그 밖: 0014 이전에 상태가 바뀐 건
  */
 export async function getClaims(): Promise<Claim[]> {
   const orders = await getOpsOrders();
@@ -177,7 +199,7 @@ export async function getClaims(): Promise<Claim[]> {
     .filter((o) => o.cancelRequest || o.status === "취소신청")
     .map((o) => ({
       ...o,
-      state: (o.status === "취소신청" ? "wait" : o.status === "신청취소" ? "done" : "other") as ClaimState,
+      state: (o.status === "취소신청" ? "wait" : o.status === "신청취소" ? "done" : o.cancelRequest?.state === "rejected" ? "rejected" : "other") as ClaimState,
       rule: claimRule(o),
     }))
     .sort((a, b) => (b.cancelRequest?.requestedAt ?? b.appliedAt).localeCompare(a.cancelRequest?.requestedAt ?? a.appliedAt));
