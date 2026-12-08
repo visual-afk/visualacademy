@@ -146,3 +146,13 @@
 - 'all'(여러 회차): 고객 화면 일정 문구 `sessionDatesLabel()`(`src/lib/format.ts`, "총 2회 · 12.9(수) · 12.23(수)") 로 목록·상세·결제에 표시; 요일이 여러 개면 `days` 배열 또는 첫 날짜 요일만 유지 결정
 
 **요약 소개 150자** — 화면·서버 입력 확인(`classInput.ts` SUMMARY_MAX) 모두 150 으로 변경 완료, DB 는 `summary text` 라 변경 없음
+
+## 강의 문의 (12.08) — 어떤 강의에서, 무슨 주제로 들어왔는지
+
+고객 화면(강의 상세 → "강의 문의" 탭)에 문의 남기는 칸이 생겼지만 저장할 곳이 없어, [문의 등록]을 누르면 "강의 문의 저장은 준비 중이에요. 지금은 카카오채널로 문의해 주세요." 안내만 뜹니다 (입력 내용은 그대로). 관리자 문의함은 들어온 곳·강의·주제 표시와 모아 보기·CSV 열만 먼저 반영돼 있고, 지금 실제 행은 모두 제휴·가맹 문의라 강의·주제 칸은 비어 있습니다.
+
+- 저장: 새 테이블 `class_inquiries` 또는 `inquiries` 확장(`source text check in ('class','kakao','biz') default 'biz'` + 아래 컬럼, 제휴 폼은 그대로 biz). 필요한 값: `class_id`(FK classes), `topic text check in ('수업 내용','일정·장소','결제·환불','준비물','기타')`, `name`, `body`, `is_private bool default false`, `status`('new'|'prog'|'done'), `reply text`, `replied_at timestamptz`, `profile_id`(로그인 회원이면, 선택), `created_at`. 관리자 목록에 강의 이름이 바로 나오도록 조회 시 classes.name 조인(또는 저장 시 이름 복사)
+- 고객 등록 API: `POST /api/classes/:slug/asks { topic, name, body, isPrivate }` — topic 5개 중 하나 필수, 이름·내용 길이 제한, 도배 막기(IP·회원별 분당/일일 횟수 제한, 같은 내용 반복 거절, 필요하면 허니팟 필드). 등록되면 기존 새 문의 알림(이메일·알림톡) 설정으로 담당자에게 알림
+- 고객 조회 API: `GET /api/classes/:slug/asks` — 공개 문의 + 로그인한 본인의 비공개 문의만 내용·답변 공개. 남의 비공개 문의는 "비공개 문의입니다"로만, 이름은 김○○처럼 가려서 내려줌 (서버에서 가림, 원문 이름·내용은 응답에 넣지 않기)
+- 관리자 API: 목록(`source`·강의·주제·상태 필터, 강의 이름 검색) · 답변 등록/수정(`reply`, `replied_at`, 상태 done) · 상태·메모 변경은 기존 `PATCH /api/admin/inquiries/:id` 와 같은 모양
+- 프론트 교체 지점: `src/app/classes/[slug]/ClassDetailView.tsx` 의 `AskForm` submit(지금 '준비 중' 안내 → POST 후 목록 새로고침, 그 아래 문의·답변 목록 표시) / `src/lib/api.ts` `getInquiries()` 매핑(지금 `payload.source·class_name·class_id·topic·is_private` 를 읽고 없으면 biz — 새 컬럼·조인으로 교체) / `src/app/admin/inquiries/Inquiries.tsx` 답변 입력칸 추가

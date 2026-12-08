@@ -10,7 +10,7 @@ import { payments as mockPayments } from "@/data/payments";
 import { getAdminSupabase } from "./supabase/admin";
 import { parseDate, today } from "./format";
 import { serviceRoleConfigured } from "./supabase/env";
-import type { AcademyClass, ClassDetail, Inquiry, InquiryType, Instructor, Payment } from "./types";
+import type { AcademyClass, ClassDetail, Inquiry, InquirySource, InquiryTopic, InquiryType, Instructor, Payment } from "./types";
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -172,9 +172,16 @@ export async function getPayments(): Promise<Payment[]> {
 
 type InquiryRow = {
   id: string; handled: boolean; created_at: string;
-  payload: { name?: string; shop?: string; phone?: string; type?: string; body?: string; status?: Inquiry["status"]; memo?: string } | null;
+  payload: {
+    name?: string; shop?: string; phone?: string; type?: string; body?: string; status?: Inquiry["status"]; memo?: string;
+    /* 강의 문의 (12.08) — 아직 저장하는 곳이 없어 실제 행에는 없다. 생기면 그대로 읽는다 */
+    source?: string; class_name?: string; className?: string; class_id?: string; classId?: string; topic?: string;
+    is_private?: boolean; isPrivate?: boolean;
+  } | null;
 };
 const INQUIRY_TYPES: InquiryType[] = ["가맹 개설 문의", "교육 제휴 문의", "기업 단체 교육 문의", "기타"];
+const INQUIRY_SOURCES: InquirySource[] = ["class", "kakao", "biz"];
+const INQUIRY_TOPICS: InquiryTopic[] = ["수업 내용", "일정·장소", "결제·환불", "준비물", "기타"];
 
 /** GET /api/admin/inquiries — 제휴·가맹 문의함, 최근 순 */
 export async function getInquiries(): Promise<Inquiry[]> {
@@ -186,6 +193,9 @@ export async function getInquiries(): Promise<Inquiry[]> {
   if (error) throw new Error(`문의 조회 실패: ${error.message}`);
   return ((data ?? []) as InquiryRow[]).map((r) => {
     const p = r.payload ?? {};
+    const className = p.class_name || p.className;
+    const classId = p.class_id || p.classId;
+    const topic = INQUIRY_TOPICS.find((t) => t === p.topic);
     // TODO(backend): 처리 상태(신규/확인중/완료)·메모 컬럼이 아직 없다 — 지금은 handled=완료, 나머지=신규 (docs/backend-todo.md)
     return {
       id: r.id,
@@ -197,6 +207,12 @@ export async function getInquiries(): Promise<Inquiry[]> {
       status: p.status ?? (r.handled ? "done" : "new"),
       body: p.body ?? "",
       memo: p.memo ?? "",
+      // 지금 들어오는 행은 모두 홈페이지 제휴 문의 폼 → source 가 없으면 '제휴·가맹'
+      source: INQUIRY_SOURCES.find((s) => s === p.source) ?? "biz",
+      ...(className ? { className } : {}),
+      ...(classId ? { classId } : {}),
+      ...(topic ? { topic } : {}),
+      ...((p.is_private ?? p.isPrivate) ? { isPrivate: true } : {}),
     };
   });
 }
