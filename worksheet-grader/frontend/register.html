@@ -1,0 +1,312 @@
+<!-- ★ 아임웹 "내 정보 등록" 페이지 코드 위젯에 이 전체를 붙여넣으세요 ★ -->
+<!-- 결제 직후 안내 페이지나 마이페이지에 두세요. 워크시트 위젯과 별개입니다. -->
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+.rg-wrap{
+  --rg-blue:#3182F6; --rg-blue-hover:#1B64DA; --rg-blue-soft:#EAF2FE;
+  --rg-ink:#191F28; --rg-body:#4E5968; --rg-sub:#8B95A1; --rg-hint:#B0B8C1;
+  --rg-line:#E5E8EB; --rg-fill:#F2F4F6; --rg-fill-2:#F9FAFB; --rg-red:#F04452;
+  font-family:'Pretendard',-apple-system,sans-serif;max-width:460px;margin:40px auto;padding:0 20px;box-sizing:border-box;color:var(--rg-ink)}
+.rg-wrap *{box-sizing:border-box;margin:0;padding:0}
+/* 아임웹 테마 폰트/굵기 덮어쓰기 방지 — Pretendard·굵기 강제 */
+.rg-wrap,.rg-wrap *{font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,sans-serif !important;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.rg-badge,.rg-h2,.rg-done-title{font-weight:800 !important}
+.rg-lbl,.rg-btn,.rg-done-desc em,.rg-req,.rg-seg-btn,.rg-seat-no{font-weight:700 !important}
+.rg-sub,.rg-note,.rg-done-desc,.rg-inp,.rg-group-info{font-weight:400 !important}
+.rg-err{font-weight:500 !important}
+/* 폰트 사이즈도 강제 (아임웹이 태그에 !important로 크기를 박아도 방어 — 특히 입력칸 16px=iOS 확대 방지) */
+.rg-h2{font-size:23px !important;line-height:1.35 !important}
+.rg-done-title{font-size:22px !important}
+.rg-inp,.rg-btn{font-size:16px !important}
+.rg-lbl,.rg-sub,.rg-done-desc{font-size:15px !important}
+.rg-seg-btn,.rg-group-info{font-size:14px !important}
+.rg-err{font-size:13.5px !important}
+.rg-note{font-size:13px !important}
+.rg-badge,.rg-seat-no{font-size:12px !important}
+.rg-card{background:#fff;border:1px solid var(--rg-line);border-radius:24px;padding:36px 28px 28px;box-shadow:0 8px 30px rgba(0,0,0,0.05)}
+@media(max-width:480px){.rg-card{padding:28px 20px 20px;border-radius:20px}}
+.rg-badge{display:inline-block;background:var(--rg-blue-soft);color:var(--rg-blue);font-size:12px;font-weight:800;padding:6px 12px;border-radius:8px;letter-spacing:0.3px;margin-bottom:16px}
+.rg-h2{font-size:23px;font-weight:800;color:var(--rg-ink);margin-bottom:8px;letter-spacing:-0.5px}
+.rg-sub{font-size:15px;color:var(--rg-sub);line-height:1.6;margin-bottom:24px}
+
+/* 개인/기업 토글 */
+.rg-seg{display:flex;gap:4px;background:var(--rg-fill-2);border:1px solid var(--rg-line);border-radius:12px;padding:4px;margin-bottom:24px}
+.rg-seg-btn{flex:1;padding:11px;border:none;background:transparent;border-radius:9px;font-size:14px;font-weight:700;color:var(--rg-sub);font-family:inherit;cursor:pointer;transition:all .15s}
+.rg-seg-btn.active{background:#fff;color:var(--rg-ink);box-shadow:0 1px 3px rgba(0,0,0,0.1)}
+
+.rg-field{margin-bottom:22px}
+.rg-lbl{display:block;font-size:15px;font-weight:700;color:var(--rg-ink);margin-bottom:10px}
+.rg-req{color:var(--rg-red);margin-left:3px}
+.rg-inp{width:100%;padding:15px 16px;background:var(--rg-fill-2);border:1px solid var(--rg-line);border-radius:12px;color:var(--rg-ink);font-size:16px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.rg-inp:focus{border-color:var(--rg-blue);background:#fff;box-shadow:0 0 0 4px rgba(49,130,246,0.13)}
+.rg-inp::placeholder{color:var(--rg-hint)}
+.rg-btn{width:100%;padding:16px;border:none;border-radius:14px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;background:var(--rg-blue);color:#fff;transition:background .15s,transform .1s,opacity .2s;margin-top:8px}
+.rg-btn:hover:not(:disabled){background:var(--rg-blue-hover)}
+.rg-btn:active{transform:scale(0.985)}
+.rg-btn:disabled{opacity:0.45;cursor:not-allowed}
+.rg-btn-ghost{background:var(--rg-fill);color:var(--rg-sub)}
+.rg-btn-ghost:hover:not(:disabled){background:#E5E8EB;color:var(--rg-body)}
+.rg-err{background:rgba(240,68,82,0.07);border-radius:12px;padding:13px 16px;font-size:13.5px;color:var(--rg-red);margin-bottom:18px;display:none;line-height:1.5;font-weight:500}
+.rg-err.show{display:block}
+.rg-note{text-align:center;font-size:13px;color:var(--rg-sub);margin-top:18px;line-height:1.7}
+.rg-spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;animation:rgSpin .6s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes rgSpin{to{transform:rotate(360deg)}}
+.rg-screen{display:none}.rg-screen.active{display:block}
+
+/* 기업: 단체 안내 배너 + 좌석 카드 */
+.rg-group-info{background:var(--rg-blue-soft);border-radius:12px;padding:14px 16px;margin-bottom:20px;font-size:14px;color:var(--rg-body);line-height:1.55}
+.rg-group-info strong{color:var(--rg-ink);font-weight:700}
+.rg-seatlist{display:flex;flex-direction:column;gap:12px;margin-bottom:8px}
+.rg-seat{border:1px solid var(--rg-line);border-radius:14px;padding:14px;background:var(--rg-fill-2)}
+.rg-seat-no{font-size:12px;font-weight:700;color:var(--rg-blue);margin-bottom:9px}
+.rg-seat .rg-inp{background:#fff}
+.rg-seat .rg-inp+.rg-inp{margin-top:8px}
+
+/* 완료 */
+.rg-done-icon{width:64px;height:64px;margin:8px auto 20px;background:var(--rg-blue-soft);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--rg-blue)}
+.rg-done-title{font-size:22px;font-weight:800;color:var(--rg-ink);text-align:center;margin-bottom:10px;letter-spacing:-0.4px}
+.rg-done-desc{font-size:15px;color:var(--rg-body);text-align:center;line-height:1.7}
+.rg-done-desc em{color:var(--rg-blue);font-style:normal;font-weight:700}
+</style>
+
+<div class="rg-wrap">
+  <div class="rg-card">
+
+    <!-- 입력 (개인/기업 공용 진입) -->
+    <div class="rg-screen active" id="rgEntry">
+      <div class="rg-badge">내 정보 등록</div>
+      <h2 class="rg-h2">프로필 등록</h2>
+      <p class="rg-sub">결제하신 이메일로 한 번만 등록하면, 워크시트 채점 결과에 표시돼요.</p>
+
+      <div class="rg-seg">
+        <button class="rg-seg-btn active" id="rgSegIndiv" onclick="rgMode('indiv')">개인</button>
+        <button class="rg-seg-btn" id="rgSegTeam" onclick="rgMode('team')">기업(단체)</button>
+      </div>
+
+      <div class="rg-err" id="rgErr"></div>
+
+      <!-- 개인 -->
+      <div id="rgIndiv">
+        <div class="rg-field">
+          <label class="rg-lbl">결제 이메일<span class="rg-req">*</span></label>
+          <input type="email" class="rg-inp" id="rgEmail" placeholder="example@email.com" />
+        </div>
+        <div class="rg-field">
+          <label class="rg-lbl">닉네임(이름)<span class="rg-req">*</span></label>
+          <input type="text" class="rg-inp" id="rgName" placeholder="예: 이셀린" />
+        </div>
+        <div class="rg-field">
+          <label class="rg-lbl">살롱(매장)명</label>
+          <input type="text" class="rg-inp" id="rgSalon" placeholder="예: 신사점" />
+        </div>
+        <button class="rg-btn" id="rgBtn" onclick="rgSave()">등록하기</button>
+        <div class="rg-note">결제하신 이메일만 등록할 수 있어요</div>
+      </div>
+
+      <!-- 기업: 원장 이메일로 단체 불러오기 -->
+      <div id="rgTeam" style="display:none">
+        <div class="rg-field">
+          <label class="rg-lbl">원장(결제) 이메일<span class="rg-req">*</span></label>
+          <input type="email" class="rg-inp" id="rgAdminEmail" placeholder="결제하신 대표 이메일" />
+        </div>
+        <button class="rg-btn" id="rgLookupBtn" onclick="rgTeamLookup()">디자이너 등록하기</button>
+        <div class="rg-note">결제하신 좌석 수만큼 디자이너를 등록할 수 있어요</div>
+      </div>
+    </div>
+
+    <!-- 기업: 좌석별 디자이너 입력 -->
+    <div class="rg-screen" id="rgSeats">
+      <div class="rg-badge">기업(단체) 등록</div>
+      <h2 class="rg-h2">디자이너 등록</h2>
+      <p class="rg-sub">각 디자이너의 이메일과 닉네임을 입력해주세요. 결과는 디자이너 본인과 원장님께 함께 전달돼요.</p>
+      <div class="rg-group-info" id="rgGroupInfo"></div>
+      <div class="rg-err" id="rgErrSeat"></div>
+      <div class="rg-seatlist" id="rgSeatList"><!-- JS로 생성 --></div>
+      <button class="rg-btn rg-btn-ghost" id="rgAddSeat" onclick="rgAddSeat()">+ 디자이너 추가</button>
+      <button class="rg-btn" id="rgSeatBtn" onclick="rgTeamRegister()">등록 완료</button>
+      <button class="rg-btn rg-btn-ghost" onclick="rgBackToEntry()">← 이메일 다시 입력</button>
+    </div>
+
+    <!-- 완료 -->
+    <div class="rg-screen" id="rgDone">
+      <div class="rg-done-icon">✓</div>
+      <h3 class="rg-done-title" id="rgDoneTitle">등록 완료했어요</h3>
+      <p class="rg-done-desc" id="rgDoneDesc">
+        <em id="rgDoneName">회원</em>님, 등록되었어요.<br><br>
+        이제 워크시트 페이지에서 바로 채점을 받을 수 있어요.
+      </p>
+      <a class="rg-btn" id="rgGoBtn" href="#" style="display:block;text-decoration:none;text-align:center;margin-top:24px">강의 보러 가기 →</a>
+      <div class="rg-note">잠시 후 강의 페이지로 자동 이동해요</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ★★★ 배포된 Workers 주소로 변경하세요 (워크시트 위젯과 동일) ★★★ */
+  var API_URL = 'https://2000plan-worksheet.visual-f2e.workers.dev';
+
+  /* 등록 후 이동할 강의 페이지 */
+  var LECTURE_URL_INDIVIDUAL = 'https://www.visualacademy.co.kr/96';
+  var LECTURE_URL_TEAM       = 'https://www.visualacademy.co.kr/99';
+
+  /* 완료 화면 → 강의 페이지로 (버튼 + 2.5초 후 자동 이동) */
+  function rgGoto(url){
+    document.getElementById('rgGoBtn').href = url;
+    setTimeout(function(){ window.location.href = url; }, 2500);
+  }
+
+  var teamState = { email:'', maxSeats:5 };
+
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  function showErr(id,msg){
+    var el=document.getElementById(id);
+    el.textContent=msg;el.classList.add('show');
+    setTimeout(function(){el.classList.remove('show')},5000);
+  }
+  function rgShow(id){
+    var s=document.querySelectorAll('.rg-screen');
+    for(var i=0;i<s.length;i++) s[i].classList.remove('active');
+    document.getElementById(id).classList.add('active');
+  }
+
+  /* 개인/기업 토글 */
+  window.rgMode = function(m){
+    var isTeam = m==='team';
+    document.getElementById('rgSegIndiv').classList.toggle('active',!isTeam);
+    document.getElementById('rgSegTeam').classList.toggle('active',isTeam);
+    document.getElementById('rgIndiv').style.display = isTeam?'none':'block';
+    document.getElementById('rgTeam').style.display  = isTeam?'block':'none';
+    document.getElementById('rgErr').classList.remove('show');
+  };
+
+  /* ===== 개인 등록 ===== */
+  window.rgSave = function(){
+    var email=document.getElementById('rgEmail').value.trim().toLowerCase();
+    var name=document.getElementById('rgName').value.trim();
+    var salon=document.getElementById('rgSalon').value.trim();
+    if(!email||email.indexOf('@')<0){showErr('rgErr','올바른 이메일을 입력해주세요.');return;}
+    if(!name){showErr('rgErr','닉네임을 입력해주세요.');return;}
+
+    var btn=document.getElementById('rgBtn');
+    btn.disabled=true;btn.innerHTML='<span class="rg-spinner"></span>등록 중...';
+    fetch(API_URL+'/profile',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email,name:name,salon_name:salon})
+    }).then(function(r){return r.json()}).then(function(d){
+      btn.disabled=false;btn.textContent='등록하기';
+      if(!d.success){showErr('rgErr',d.message||'등록에 실패했어요.');return;}
+      document.getElementById('rgDoneName').textContent=name;
+      rgShow('rgDone');
+      rgGoto(LECTURE_URL_INDIVIDUAL);
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='등록하기';
+      showErr('rgErr','서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.');
+    });
+  };
+
+  /* ===== 기업 등록 ===== */
+  window.rgTeamLookup = function(){
+    var email=document.getElementById('rgAdminEmail').value.trim().toLowerCase();
+    if(!email||email.indexOf('@')<0){showErr('rgErr','올바른 이메일을 입력해주세요.');return;}
+    var btn=document.getElementById('rgLookupBtn');
+    btn.disabled=true;btn.innerHTML='<span class="rg-spinner"></span>확인 중...';
+    fetch(API_URL+'/team/lookup',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email})
+    }).then(function(r){return r.json()}).then(function(d){
+      btn.disabled=false;btn.textContent='디자이너 등록하기';
+      if(!d.found){showErr('rgErr',d.message||'등록된 기업 결제 내역이 없어요.');return;}
+      teamState.email=email;
+      teamState.maxSeats=Math.min(d.seatCount||5, 5); // 최대 5명
+      document.getElementById('rgGroupInfo').innerHTML =
+        '<strong>'+esc(d.groupName)+'</strong> · 최대 <strong>'+teamState.maxSeats+'명</strong> 등록 가능';
+      renderSeats(d.members||[]);
+      rgShow('rgSeats');
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='디자이너 등록하기';
+      showErr('rgErr','서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.');
+    });
+  };
+
+  function appendSeat(m){
+    m=m||{};
+    var wrap=document.getElementById('rgSeatList');
+    var n=wrap.children.length+1;
+    var seat=document.createElement('div');
+    seat.className='rg-seat';
+    seat.innerHTML =
+      '<div class="rg-seat-no">디자이너 '+n+'</div>'+
+      '<input type="email" class="rg-inp rg-seat-email" placeholder="이메일" value="'+esc(m.email||'')+'" />'+
+      '<input type="text" class="rg-inp rg-seat-name" placeholder="닉네임(이름)" value="'+esc(m.name||'')+'" />';
+    wrap.appendChild(seat);
+    updateAddBtn();
+  }
+
+  function updateAddBtn(){
+    var count=document.getElementById('rgSeatList').children.length;
+    var btn=document.getElementById('rgAddSeat');
+    var full=count>=teamState.maxSeats;
+    btn.disabled=full;
+    btn.textContent=full?('최대 '+teamState.maxSeats+'명까지 등록할 수 있어요'):'+ 디자이너 추가';
+  }
+
+  function renderSeats(members){
+    var wrap=document.getElementById('rgSeatList');
+    wrap.innerHTML='';
+    var init=(members && members.length)?members:[{}];
+    for(var i=0;i<init.length && i<teamState.maxSeats;i++) appendSeat(init[i]);
+    updateAddBtn();
+  }
+
+  window.rgAddSeat = function(){
+    if(document.getElementById('rgSeatList').children.length>=teamState.maxSeats) return;
+    appendSeat({});
+  };
+
+  window.rgTeamRegister = function(){
+    var members=[];
+    var seats=document.querySelectorAll('#rgSeatList .rg-seat');
+    for(var i=0;i<seats.length;i++){
+      var e=seats[i].querySelector('.rg-seat-email').value.trim().toLowerCase();
+      var n=seats[i].querySelector('.rg-seat-name').value.trim();
+      if(!e && !n) continue; // 빈 줄은 건너뜀
+      if(e.indexOf('@')<0){showErr('rgErrSeat','디자이너 '+(i+1)+'의 이메일 형식을 확인해주세요.');return;}
+      if(!n){showErr('rgErrSeat','디자이너 '+(i+1)+'의 닉네임을 입력해주세요.');return;}
+      members.push({email:e,name:n});
+    }
+    if(members.length===0){showErr('rgErrSeat','최소 1명의 디자이너를 입력해주세요.');return;}
+
+    var btn=document.getElementById('rgSeatBtn');
+    btn.disabled=true;btn.innerHTML='<span class="rg-spinner"></span>등록 중...';
+    fetch(API_URL+'/team/register',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:teamState.email,members:members})
+    }).then(function(r){return r.json()}).then(function(d){
+      btn.disabled=false;btn.textContent='등록 완료';
+      if(!d.success){showErr('rgErrSeat',d.message||'등록에 실패했어요.');return;}
+      document.getElementById('rgDoneTitle').textContent='디자이너 '+d.count+'명 등록 완료!';
+      document.getElementById('rgDoneDesc').innerHTML =
+        '<strong style="color:var(--rg-ink)">'+esc(d.groupName)+'</strong>에 디자이너 <em>'+d.count+'명</em>이 등록되었어요.<br><br>'+
+        '각 디자이너가 본인 이메일로 워크시트를 제출하면, 결과가 원장님께도 함께 전달돼요.';
+      rgShow('rgDone');
+      rgGoto(LECTURE_URL_TEAM);
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='등록 완료';
+      showErr('rgErrSeat','서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.');
+    });
+  };
+
+  window.rgBackToEntry = function(){ rgShow('rgEntry'); };
+
+  document.getElementById('rgSalon').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();rgSave();}
+  });
+  document.getElementById('rgAdminEmail').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();rgTeamLookup();}
+  });
+})();
+</script>

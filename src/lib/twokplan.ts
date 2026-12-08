@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /*
  * 기존 워크시트 시스템 연결 (서버 전용) — 2000플랜 · 오토사장반은 별도 Supabase 프로젝트에 있다
- * (~/Desktop/2000planworksheet: 아임웹 위젯 → Cloudflare Workers → Supabase → Claude 채점 → Resend 메일).
+ * (worksheet-grader/: 아임웹 위젯 → Cloudflare Workers → Supabase → Claude 채점 → Resend 메일).
  * 여기선 ① 수강생을 2000플랜 users 에 등록(만료일 동기화) ② 제출 여부 확인만 한다. 채점·메일은 Workers 가 그대로 한다.
  * 두 시스템 모두 이메일로 사람을 구분한다. env: TWOKPLAN_SUPABASE_URL · TWOKPLAN_SUPABASE_SERVICE_KEY
  */

@@ -1,0 +1,7 @@
+{
+  "name": "2000plan-worksheet",
+  "private": true,
+  "scripts": {
+    "preview": "cd workers && npx tsc --outDir ../preview/build --noEmit false && node ../preview/generate.mjs && open ../preview/sample-result.html"
+  }
+}

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
  * 기존 워크시트 위젯(아임웹 코드위젯용 HTML 조각)을 강의 플레이어 iframe 용 페이지로 가져온다.
- *   node scripts/sync-worksheet-widgets.mjs [~/Desktop/2000planworksheet]
- * 원본은 2000planworksheet 폴더(아임웹에 붙여넣는 것과 같은 파일). 위젯을 고치면 이 스크립트를 다시 돌려 커밋한다.
+ *   node scripts/sync-worksheet-widgets.mjs [worksheet-grader]
+ * 원본은 worksheet-grader/ (frontend/·autoceo/frontend/, 아임웹에 붙여넣는 것과 같은 파일). 위젯을 고치면 이 스크립트를 다시 돌려 커밋한다.
  *
  * 위젯 코드는 그대로 두고 앞에 작은 스크립트(SHIM)만 붙인다:
  *  - ?email= 로 이메일 칸을 미리 채움 · 2000플랜은 ?part=&lecture= 강의를 바로 열고 이메일 확인까지
@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const root = path.resolve((process.argv[2] ?? "~/Desktop/2000planworksheet").replace(/^~/, os.homedir()));
+const root = path.resolve(process.argv[2]?.replace(/^~/, os.homedir()) ?? path.join(import.meta.dirname, "../worksheet-grader"));
 const out = path.resolve(import.meta.dirname, "../public/worksheets");
 
 const SHIM = `<script>
