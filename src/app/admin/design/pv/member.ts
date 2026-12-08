@@ -56,9 +56,9 @@ export const PV_MY: PagePreview = {
       </tbody></table></div>`;
     },
     online: (d, all) => `${tag(`탭 : ${tabName(all, 2)}`)}<div class="section"><div class="section-head"><h2>${esc(d.title)}</h2><span class="count">총 ${myCourses.length}건</span></div>
-      ${myCourses.map((c) => `<div class="course-card"><div class="course-thumb ${esc(c.thumb)}"></div><div class="course-body"><p class="course-title">${esc(c.title)}</p><p class="course-meta">${esc(c.meta)}</p>
+      ${myCourses.map((c) => `<div class="course-card"><div class="course-thumb ${esc(c.thumb)}">${c.img ? `<img src="${esc(c.img)}" alt="">` : `<span class="course-initial">${esc(c.title.trim().charAt(0))}</span>`}</div><div class="course-body"><p class="course-title">${esc(c.title)}</p><p class="course-meta">${esc(c.meta)}</p>
         <div class="progress-row"><div class="progress-track"><div class="progress-fill" style="width:${Number(c.pct) || 0}%"></div></div><span class="progress-pct">${Number(c.pct) || 0}%</span></div></div>
-        <div class="course-right"><button type="button" class="btn ${c.done ? "btn-ghost" : "btn-mint"} btn-sm">${esc(c.done ? d.btn2 : d.btn1)}</button><span class="course-expiry">${d.exp1 ? `${esc(d.exp1)} ` : ""}${esc(c.expiry)}${esc(d.exp2)}</span></div></div>`).join("")}</div>`,
+        <div class="course-right"><button type="button" class="btn ${c.done ? "btn-ghost" : "btn-mint"} btn-sm">${esc(c.done ? d.btn2 : d.btn1)}</button>${c.expiry ? `<span class="course-expiry">${d.exp1 ? `${esc(d.exp1)} ` : ""}${esc(c.expiry)}${esc(d.exp2)}</span>` : ""}</div></div>`).join("")}</div>`,
     claim: (d, all) => {
       const req = applications.filter((a) => a.status === "취소 요청");
       // 미리보기는 예시 신청 중 결제 완료·입금 대기 건을 신청 가능한 모습으로 보여준다 (날짜 계산 없이)
