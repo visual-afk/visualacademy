@@ -3,6 +3,7 @@
 import Player from "@vimeo/player";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { fileSize, fileTag, totalLabel, type CourseFile } from "@/lib/courseFiles";
 import { reachOf, SAVE_EVERY_SEC, type LessonProgress } from "@/lib/lessons";
 import type { Course, CourseVideo, WorksheetSync } from "@/lib/vod";
 import WorksheetPanel from "./WorksheetPanel";
@@ -11,6 +12,36 @@ import WorksheetPanel from "./WorksheetPanel";
 const SEEK_SLACK_SEC = 3;
 
 const mmss = (s: number | null | undefined) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "");
+
+const LOCK = (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);
+
+/** "PART 1 · 기초 이론" 처럼 적힌 제목에서 앞 번호를 떼어 낸다 (번호는 배지로 따로 보여준다) */
+const partName = (t: string) => t.replace(/^\s*part\s*\d+\s*[·.:\-]?\s*/i, "").trim();
+
+function FileBox({ classId, title, sub, files }: { classId: number; title: string; sub?: string; files: CourseFile[] }) {
+  if (!files.length) return null;
+  return (
+    <div className="wv-files">
+      <h3>{title}{sub && <small>{sub}</small>}</h3>
+      {files.map((f) => {
+        const [cls, label] = fileTag(f.name);
+        return (
+          <div className="fl" key={f.path}>
+            <span className={`ft ${cls}`}>{label}</span>
+            <span className="fn">{f.name}</span>
+            <span className="fs">{f.size ? fileSize(f.size) : ""}</span>
+            <a className="btn btn-ghost btn-sm" href={`/api/me/courses/${classId}/files?p=${encodeURIComponent(f.path)}`}>다운로드</a>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 type SaveResult = { pct: number; done: boolean; reach: number; videos: CourseVideo[] | null };
 
@@ -30,6 +61,20 @@ export default function CoursePlayer({ course, worksheets, channelAdded }: { cou
   const current = videos.find((v) => v.id === currentId && !v.locked) ?? null;
   const currentIdx = current ? videos.indexOf(current) : -1;
   const next = currentIdx >= 0 ? videos[currentIdx + 1] : undefined;
+  const prev = currentIdx > 0 ? videos[currentIdx - 1] : undefined;
+  // PART 묶음 — 관리자 영상 구성 순서 그대로 (PART 에 안 들어간 영상은 맨 끝 묶음)
+  const known = new Set(course.parts.map((p) => p.id));
+  const groups = [
+    ...course.parts.map((p) => ({ ...p, videos: videos.filter((v) => v.partId === p.id) })),
+    { id: "", title: "", files: [] as CourseFile[], videos: videos.filter((v) => !v.partId || !known.has(v.partId)) },
+  ].filter((g) => g.videos.length);
+  const multi = groups.length > 1 || Boolean(groups[0]?.title);
+  const curGroup = groups.findIndex((g) => g.videos.some((v) => v.id === currentId));
+  const group = groups[curGroup];
+  // 펼침 상태 — 고르지 않은 PART 는 보는 중인 PART 만 펼친다
+  const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
+  const isOpen = (i: number) => openMap[i] ?? i === curGroup;
+  const allOpen = groups.every((_, i) => isOpen(i));
   // 플레이어 이벤트 안에서 최신 워크시트 상태를 보려고
   const wsRef = useRef(ws);
   useEffect(() => {
@@ -134,11 +179,23 @@ export default function CoursePlayer({ course, worksheets, channelAdded }: { cou
       {videos.length === 0 ? (
         <p className="course-empty">강의 영상을 준비하고 있어요. 등록되면 이곳에서 바로 볼 수 있어요.</p>
       ) : (
-        <div className="course-layout">
-          <div className="course-stage">
+        <div className="wv-grid">
+          <div className="wv-main">
             <div ref={box} key={currentId ?? ""} className="course-video" />
             {error && <p className="course-error">{error}</p>}
-            {current && <p className="course-now">{current.title}</p>}
+            {current && (
+              <div className="wv-vt">
+                <p className="wv-part">
+                  {multi && group?.title ? `${group.title} · ` : ""}
+                  {group ? `${group.videos.indexOf(current) + 1}/${group.videos.length}번째 영상` : ""}
+                </p>
+                <h2>{current.title}</h2>
+              </div>
+            )}
+            <div className="wv-actions">
+              <button type="button" className="btn btn-ghost" disabled={!prev || prev.locked} onClick={() => prev && pick(prev)}>이전 영상</button>
+              <button type="button" className="btn btn-ghost" disabled={!next || next.locked} onClick={() => next && pick(next)}>다음 영상</button>
+            </div>
             {notice && (
               <div className="course-notice">
                 <p>{notice}</p>
@@ -158,27 +215,75 @@ export default function CoursePlayer({ course, worksheets, channelAdded }: { cou
                 onSync={onSync}
               />
             )}
+            {current && <FileBox classId={course.classId} title="이 영상 자료" sub="워크시트 · PPT" files={current.files ?? []} />}
+            {group && <FileBox classId={course.classId} title={multi && group.title ? "이 파트 자료" : "강의 자료"} files={group.files} />}
           </div>
-          <ol className="course-list">
-            {videos.map((v, i) => {
-              const p = progress[v.id];
+
+          <aside className="wv-side">
+            {groups.length > 1 && (
+              <div className="pt-tools">
+                <span>총 {groups.length}개 PART · {videos.length}강</span>
+                <button type="button" onClick={() => setOpenMap(Object.fromEntries(groups.map((_, i) => [i, !allOpen])))}>{allOpen ? "모두 접기" : "모두 펼치기"}</button>
+              </div>
+            )}
+            <div className="wv-prog">
+              <p>진도 <span>{doneCount} / {videos.length}강 완료</span></p>
+              <div className="wv-bar"><i style={{ width: `${Math.round((doneCount / videos.length) * 100)}%` }} /></div>
+            </div>
+            {groups.map((g, gi) => {
+              const d = g.videos.filter((v) => progress[v.id]?.done).length;
+              const all = d === g.videos.length;
+              const now = gi === curGroup;
+              const todo = d === 0 && !now;
+              const open = isOpen(gi) || !multi;
+              const sec = g.videos.reduce((n, v) => n + (v.durationSec ?? 0), 0);
               return (
-                <li key={v.id}>
-                  <button
-                    type="button"
-                    className={v.id === currentId ? "on" : v.locked ? "locked" : undefined}
-                    disabled={v.locked}
-                    title={v.locked ? "앞 강의를 끝까지 듣고 워크시트까지 내면 열려요" : undefined}
-                    onClick={() => pick(v)}
-                  >
-                    <span className="cl-no">{v.locked ? "🔒" : i + 1}</span>
-                    <span className="cl-title">{v.title}</span>
-                    <span className="cl-meta">{p?.done && v.ws && !ws.states[v.id] ? "워크시트 남음" : p?.done ? "완료" : v.locked ? mmss(v.durationSec) : p?.sec ? `${mmss(p.sec)} 시청` : mmss(v.durationSec)}</span>
-                  </button>
-                </li>
+                <div key={g.id || `g${gi}`}>
+                  {multi && (
+                    <button
+                      type="button"
+                      className={`pt-h${open ? " open" : ""}${now ? " now" : ""}${all ? " all" : ""}${todo ? " todo" : ""}`}
+                      aria-expanded={open}
+                      onClick={() => setOpenMap((m) => ({ ...m, [gi]: !isOpen(gi) }))}
+                    >
+                      <span className="pn">PART {gi + 1}</span>
+                      <span className="pb">
+                        <b>{partName(g.title) || g.title || "기타 영상"}{now && <i className="nowtag">보는 중</i>}</b>
+                        <small>{g.videos.length}강{sec > 0 ? ` · ${totalLabel(sec)}` : ""}</small>
+                        <span className="pbar"><i style={{ width: `${Math.round((d / g.videos.length) * 100)}%` }} /></span>
+                      </span>
+                      <em>{all ? "완료" : todo ? "시작 전" : `${d}/${g.videos.length}`}</em>
+                    </button>
+                  )}
+                  <div className={`pt-list${open ? " open" : ""}${multi ? " sub" : ""}`}>
+                    {g.videos.map((v, vi) => {
+                      const p = progress[v.id];
+                      const done = Boolean(p?.done);
+                      const wsLeft = done && v.ws && !ws.states[v.id];
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          className={`vd${done ? " done" : ""}${v.id === currentId ? " cur" : ""}${v.locked ? " locked" : ""}`}
+                          disabled={v.locked}
+                          title={v.locked ? "앞 강의를 끝까지 보고 워크시트까지 내면 열려요" : undefined}
+                          onClick={() => pick(v)}
+                        >
+                          <span className="no">{v.locked ? LOCK : done ? "✓" : ""}</span>
+                          <span className="ln2">{vi + 1}강</span>
+                          <span className="tt">{v.title}</span>
+                          <span className="ln">
+                            {wsLeft ? <i className="clip amber">워크시트 남음</i> : v.files?.length ? <i className="clip">자료 {v.files.length}</i> : null}
+                            {!done && p?.sec ? `${mmss(p.sec)} 시청` : mmss(v.durationSec)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
-          </ol>
+          </aside>
         </div>
       )}
     </div>
