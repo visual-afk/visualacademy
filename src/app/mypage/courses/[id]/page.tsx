@@ -31,8 +31,14 @@ export default async function CoursePage({ params }: PageProps<"/mypage/courses/
         <CoursePlayer course={{ ...access.course, videos: ws!.videos }} worksheets={ws!} />
       ) : (
         <div className="wrap narrow course-blocked">
-          <h1>{access.reason === "expired" ? "수강 기간이 끝났어요" : "수강 권한이 없어요"}</h1>
-          <p>{access.reason === "expired" ? "다시 수강하려면 클래스를 새로 신청해주세요." : "결제를 마친 온라인 강의만 볼 수 있어요."}</p>
+          <h1>{access.reason === "expired" ? "수강 기간이 끝났어요" : access.reason === "restricted" ? "지금은 볼 수 없어요" : "수강 권한이 없어요"}</h1>
+          <p>
+            {access.reason === "expired"
+              ? "다시 수강하려면 클래스를 새로 신청해주세요."
+              : access.reason === "restricted"
+                ? "이용이 제한된 계정이에요. 카카오채널로 문의해 주세요."
+                : "결제를 마친 온라인 강의만 볼 수 있어요."}
+          </p>
           <Link className="btn btn-mint" href="/mypage?tab=online">마이페이지로</Link>
         </div>
       )}

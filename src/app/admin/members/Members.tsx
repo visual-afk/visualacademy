@@ -2,22 +2,30 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
-import type { Member, MemberOrder } from "@/lib/adminMisc";
+import type { ManualGroup, Member, MemberOrder } from "@/lib/adminMisc";
 import { formatPhone } from "@/lib/format";
 
 /*
- * 회원 관리 — 가입 회원(profiles) · 수강·결제 내역(orders) · 강의 그룹(온라인 수강권한 enrollments)은 실제 데이터로 읽기만.
- * 포인트 · 이용 제한 · 직접 그룹 · 관리자 메모는 DB 에 없어서 자리만 두고 막아 둔다 (이유를 화면에 적음).
+ * 회원 관리 — 가입 회원(profiles) · 수강·결제 내역(orders) · 강의 그룹(온라인 수강권한 enrollments)은 읽기,
+ * 적립금(point_ledger) · 이용 제한(member_restrictions) · 직접 그룹(member_groups) · 관리자 메모는 /api/admin/members 로 저장.
  */
 
-const BACKEND = "백엔드 연결 후 사용할 수 있어요.";
-const LIMS: [string, string][] = [
-  ["로그인 차단", "로그인 자체가 안 돼요"],
-  ["수강 신청 제한", "새 수업 신청·결제가 안 돼요"],
-  ["후기·문의 작성 제한", "후기와 문의 글을 쓸 수 없어요"],
-  ["온라인 시청 제한", "이미 산 온라인 강의도 볼 수 없어요"],
+type LimKey = "login" | "apply" | "write" | "watch";
+const LIMS: [LimKey, string, string][] = [
+  ["login", "로그인 차단", "로그인 자체가 안 돼요"],
+  ["apply", "수강 신청 제한", "새 수업 신청·결제가 안 돼요"],
+  ["write", "후기·문의 작성 제한", "후기와 문의 글을 쓸 수 없어요"],
+  ["watch", "온라인 시청 제한", "이미 산 온라인 강의도 볼 수 없어요"],
 ];
+
+async function send<T = Record<string, unknown>>(url: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "저장하지 못했어요");
+  return data as T;
+}
 const BOUGHT = ["수강확정", "수강완료", "취소신청"];
 const STATUS_CHIP: Record<string, [string, string]> = {
   입금대기: ["입금대기", "amber"],
@@ -59,10 +67,16 @@ function downloadCsv(name: string, rows: (string | number)[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Members({ members }: { members: Member[] }) {
+export default function Members({ members: initial, groups: initialGroups }: { members: Member[]; groups: ManualGroup[] }) {
+  const [members, setMembers] = useState(initial);
+  const [groups, setGroups] = useState(initialGroups);
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<"join" | "buy">("join");
-  const [group, setGroup] = useState(""); // "" 전체 · "__none" 그룹 없음 · 강의 그룹 이름
+  const [sort, setSort] = useState<"join" | "buy" | "pts">("join");
+  const [state, setState] = useState<"all" | "ok" | "lim">("all");
+  const [group, setGroup] = useState(""); // "" 전체 · "__none" 그룹 없음 · 강의 그룹 이름 · "g:<id>" 직접 그룹
+  const [newGroup, setNewGroup] = useState<string | null>(null); // 그룹 이름 입력 중
+  const { toast, showToast } = useToast();
+  const patchMember = (id: string, change: Partial<Member>) => setMembers((l) => l.map((x) => (x.id === id ? { ...x, ...change } : x)));
   const [sel, setSel] = useState<string | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
 
@@ -74,12 +88,45 @@ export default function Members({ members }: { members: Member[] }) {
   const list = members
     .filter((m) => {
       const ag = activeGroups(m);
-      if (group === "__none" ? ag.length > 0 : group && !ag.includes(group)) return false;
+      if (state === "ok" && m.restriction) return false;
+      if (state === "lim" && !m.restriction) return false;
+      if (group.startsWith("g:")) {
+        if (!m.manualGroups.includes(Number(group.slice(2)))) return false;
+      } else if (group === "__none" ? ag.length > 0 || m.manualGroups.length > 0 : group && !ag.includes(group)) return false;
       if (!query) return true;
       if (`${m.name} ${m.email} ${m.shop}`.toLowerCase().includes(query)) return true;
       return qDigits.length >= 3 && m.phone.replace(/\D/g, "").includes(qDigits);
     })
-    .sort((a, b) => (sort === "buy" ? bought(b).n - bought(a).n || b.joined.localeCompare(a.joined) : b.joined.localeCompare(a.joined)));
+    .sort((a, b) =>
+      sort === "buy" ? bought(b).n - bought(a).n || b.joined.localeCompare(a.joined)
+      : sort === "pts" ? b.points - a.points || b.joined.localeCompare(a.joined)
+      : b.joined.localeCompare(a.joined));
+
+  const addGroup = async () => {
+    const name = (newGroup ?? "").trim();
+    if (!name) return setNewGroup(null);
+    try {
+      const { group: g } = await send<{ group: ManualGroup }>("/api/admin/member-groups", "POST", { name });
+      setGroups((l) => [...l, g]);
+      setNewGroup(null);
+      showToast("그룹을 만들었어요");
+    } catch (e) {
+      showToast((e as Error).message);
+    }
+  };
+  const delGroup = async (id: number) => {
+    if (!window.confirm("이 그룹을 지울까요? 회원은 그대로 남고 그룹 묶음만 없어져요.")) return;
+    try {
+      await send(`/api/admin/member-groups?id=${id}`, "DELETE");
+      setGroups((l) => l.filter((g) => g.id !== id));
+      setMembers((l) => l.map((x) => ({ ...x, manualGroups: x.manualGroups.filter((g) => g !== id) })));
+      setGroup("");
+      showToast("그룹을 지웠어요");
+    } catch (e) {
+      showToast((e as Error).message);
+    }
+  };
+  const curGroup = group.startsWith("g:") ? groups.find((g) => g.id === Number(group.slice(2))) : undefined;
 
   const m = members.find((x) => x.id === sel);
 
@@ -89,10 +136,11 @@ export default function Members({ members }: { members: Member[] }) {
   };
 
   const exportCsv = () => {
-    const rows: (string | number)[][] = [["이름", "연락처", "이메일", "매장", "가입일", "그룹", "구매 건수", "구매 금액"]];
+    const rows: (string | number)[][] = [["이름", "연락처", "이메일", "매장", "가입일", "그룹", "구매 건수", "구매 금액", "적립금", "이용 제한"]];
     list.forEach((x) => {
       const b = bought(x);
-      rows.push([x.name, phoneOf(x.phone), x.email, x.shop, x.joined, activeGroups(x).join(" / "), b.n, b.sum]);
+      const gs = [...activeGroups(x), ...x.manualGroups.map((id) => groups.find((g) => g.id === id)?.name ?? "")].filter(Boolean);
+      rows.push([x.name, phoneOf(x.phone), x.email, x.shop, x.joined, gs.join(" / "), b.n, b.sum, x.points, x.restriction ? "제한 중" : ""]);
     });
     downloadCsv("회원목록.csv", rows);
   };
@@ -115,27 +163,27 @@ export default function Members({ members }: { members: Member[] }) {
 
       <div className="am-mini">
         <div className="m"><b>{members.length.toLocaleString("ko-KR")}</b><span>전체 회원</span></div>
-        <div className="m off"><b>-</b><span>이용 제한 중 · 백엔드 연결 후</span></div>
-        <div className="m off"><b>-</b><span>포인트 잔액 합계 · 백엔드 연결 후</span></div>
+        <div className="m"><b>{members.filter((x) => x.restriction).length}</b><span>이용 제한 중</span></div>
+        <div className="m"><b>{won(members.reduce((a, x) => a + x.points, 0))}</b><span>적립금 잔액 합계</span></div>
       </div>
 
       <div className="am-toolbar">
         <div className="am-mfilters">
           <input className="search" placeholder="이름·연락처·이메일 검색" aria-label="회원 검색" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="seg" role="group" aria-label="상태">
-            <button type="button" className="on" aria-pressed>전체</button>
-            <button type="button" disabled>정상</button>
-            <button type="button" disabled>제한 중</button>
+            {([["all", "전체"], ["ok", "정상"], ["lim", "제한 중"]] as const).map(([k, label]) => (
+              <button key={k} type="button" className={state === k ? "on" : ""} aria-pressed={state === k} onClick={() => setState(k)}>{label}</button>
+            ))}
           </div>
-          <select className="am-inp sm" aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value as "join" | "buy")}>
+          <select className="am-inp sm" aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value as "join" | "buy" | "pts")}>
             <option value="join">최근 가입순</option>
-            <option value="pts" disabled>포인트 많은 순 (백엔드 연결 후)</option>
+            <option value="pts">적립금 많은 순</option>
             <option value="buy">구매 많은 순</option>
           </select>
         </div>
         <button type="button" className="btn btn-ghost" onClick={exportCsv} disabled={!list.length}>엑셀(CSV)로 내보내기</button>
       </div>
-      <p className="am-hint" style={{ margin: "-8px 0 16px" }}>정상·제한 중 보기는 이용 제한 기능이 생기면 쓸 수 있어요. 엑셀에는 지금 보이는 목록이 그대로 들어가요.</p>
+      <p className="am-hint" style={{ margin: "-8px 0 16px" }}>엑셀에는 지금 보이는 목록이 그대로 들어가요.</p>
 
       <div className="am-mbwrap">
         <nav className="am-card am-grpnav" aria-label="회원 그룹">
@@ -158,9 +206,22 @@ export default function Members({ members }: { members: Member[] }) {
           </div>
           <div className="am-gsec s-man">
             <div className="am-gsec-h"><span>직접 그룹</span><small>관리자가 직접 만들고 회원을 넣어요</small></div>
-            <div className="sub">아직 만든 그룹이 없어요</div>
-            <button type="button" className="am-gn add" disabled>+ 그룹 추가</button>
-            <div className="am-reason">직접 그룹은 그룹 저장소가 생기면 만들 수 있어요. {BACKEND}</div>
+            {groups.length ? (
+              <div className="am-gsec-list">
+                {groups.map((g) => gn(`g:${g.id}`, g.name, members.filter((x) => x.manualGroups.includes(g.id)).length))}
+              </div>
+            ) : (
+              <div className="sub">아직 만든 그룹이 없어요</div>
+            )}
+            {newGroup == null ? (
+              <button type="button" className="am-gn add" onClick={() => setNewGroup("")}>+ 그룹 추가</button>
+            ) : (
+              <div className="am-inline">
+                <input className="am-inp" autoFocus maxLength={30} placeholder="그룹 이름" aria-label="새 그룹 이름" value={newGroup}
+                  onChange={(e) => setNewGroup(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addGroup(); if (e.key === "Escape") setNewGroup(null); }} />
+                <button type="button" className="btn btn-mint" onClick={addGroup}>만들기</button>
+              </div>
+            )}
           </div>
         </nav>
 
@@ -168,7 +229,13 @@ export default function Members({ members }: { members: Member[] }) {
           {group === "__none" && (
             <div className="am-gbar"><b>그룹 없음</b><div className="sub">지금 시청 중인 온라인 강의가 없는 회원이에요.</div></div>
           )}
-          {group && group !== "__none" && (
+          {curGroup && (
+            <div className="am-gbar">
+              <b>{curGroup.name} <span className="am-chip">직접</span></b>
+              <div className="sub">관리자가 직접 만든 그룹이에요. 회원 상세에서 넣고 뺄 수 있어요. <button type="button" className="am-link" onClick={() => delGroup(curGroup.id)}>그룹 지우기</button></div>
+            </div>
+          )}
+          {group && group !== "__none" && !group.startsWith("g:") && (
             <div className="am-gbar">
               <b>{group} <span className="am-chip blue">자동</span></b>
               <div className="sub">온라인 강의와 연결된 그룹이에요. 결제가 완료되면 들어오고, 시청 기간이 끝나면 빠져요. 여기서는 바꿀 수 없어요.</div>
@@ -182,7 +249,7 @@ export default function Members({ members }: { members: Member[] }) {
                 return (
                   <button key={x.id} type="button" className={`am-row am-mrow${sel === x.id ? " sel" : ""}`} aria-pressed={sel === x.id} onClick={() => pick(x.id)}>
                     <div>
-                      <div className="nm">{x.name}</div>
+                      <div className="nm">{x.name}{x.restriction && <span className="am-chip red" style={{ marginLeft: 6 }}>제한 중</span>}</div>
                       <div className="sub">{phoneOf(x.phone)} · 가입 {dot(x.joined)}</div>
                       {ag.length > 0 && (
                         <div className="chips">
@@ -211,15 +278,69 @@ export default function Members({ members }: { members: Member[] }) {
           {!m ? (
             <div className="am-empty"><b>회원을 골라 주세요</b>목록에서 회원을 누르면 수강·결제 내역과 그룹을 여기서 볼 수 있어요.</div>
           ) : (
-            <MemberDetail m={m} />
+            <MemberDetail key={m.id} m={m} groups={groups} onChange={(c) => patchMember(m.id, c)} say={showToast} />
           )}
         </div>
       </div>
+      {toast}
     </div>
   );
 }
 
-function MemberDetail({ m }: { m: Member }) {
+function MemberDetail({ m, groups, onChange, say }: { m: Member; groups: ManualGroup[]; onChange: (c: Partial<Member>) => void; say: (t: string) => void }) {
+  const [ptMode, setPtMode] = useState<"add" | "sub">("add");
+  const [ptAmt, setPtAmt] = useState("");
+  const [ptWhy, setPtWhy] = useState("");
+  const [lim, setLim] = useState({ login: false, apply: false, write: false, watch: false, ...(m.restriction ?? {}) });
+  const [limWhy, setLimWhy] = useState(m.restriction?.reason ?? "");
+  const [limUntil, setLimUntil] = useState(m.restriction?.until ?? "");
+  const [memo, setMemo] = useState(m.memo);
+  const [addTo, setAddTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const act = async (body: Record<string, unknown>) => {
+    setBusy(true);
+    try {
+      return await send(`/api/admin/members/${m.id}`, "POST", body);
+    } catch (e) {
+      say((e as Error).message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const applyPoints = async () => {
+    const n = parseInt(ptAmt.replace(/[^0-9]/g, "") || "0", 10);
+    if (!n) return say("금액을 입력해 주세요");
+    if (!ptWhy.trim()) return say("사유를 적어 주세요");
+    const r = await act({ action: "points", delta: ptMode === "add" ? n : -n, reason: ptWhy });
+    if (!r) return;
+    onChange({ points: r.balance as number });
+    setPtAmt("");
+    setPtWhy("");
+    say(ptMode === "add" ? `${won(n)} 지급했어요` : `${won(n)} 차감했어요`);
+  };
+  const saveLim = async (clear = false) => {
+    const flags = clear ? { login: false, apply: false, write: false, watch: false } : lim;
+    const r = await act({ action: "restrict", ...flags, reason: limWhy, until: limUntil || null });
+    if (!r) return;
+    const any = Object.values(flags).some(Boolean);
+    if (clear) setLim(flags);
+    onChange({ restriction: any ? { ...flags, reason: limWhy, until: limUntil || null } : null });
+    say(any ? "이용 제한을 저장했어요" : "이용 제한을 모두 풀었어요");
+  };
+  const saveMemo = async () => {
+    if (await act({ action: "memo", memo })) {
+      onChange({ memo });
+      say("메모를 저장했어요");
+    }
+  };
+  const setGroup = async (groupId: number, on: boolean) => {
+    if (await act({ action: "group", groupId, on })) {
+      onChange({ manualGroups: on ? [...m.manualGroups, groupId] : m.manualGroups.filter((g) => g !== groupId) });
+      setAddTo("");
+      say(on ? "그룹에 넣었어요" : "그룹에서 뺐어요");
+    }
+  };
   const b = bought(m);
   const groupOf = (cls: string) => m.groups.find((g) => g.name === cls);
   const pending = m.orders.filter((o) => o.online && o.status === "입금대기");
@@ -260,49 +381,57 @@ function MemberDetail({ m }: { m: Member }) {
           <div className="am-hint" style={{ marginTop: 0 }}>속한 그룹이 아직 없어요.</div>
         )}
         <div className="am-inline">
-          <select className="am-inp" aria-label="그룹 추가" disabled><option>직접 그룹을 골라요</option></select>
-          <button type="button" className="btn btn-ghost" disabled>그룹에 넣기</button>
+          <select className="am-inp" aria-label="그룹 추가" value={addTo} onChange={(e) => setAddTo(e.target.value)} disabled={!groups.length}>
+            <option value="">{groups.length ? "직접 그룹을 골라요" : "만든 직접 그룹이 없어요"}</option>
+            {groups.filter((g) => !m.manualGroups.includes(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+          <button type="button" className="btn btn-ghost" disabled={!addTo || busy} onClick={() => setGroup(Number(addTo), true)}>그룹에 넣기</button>
         </div>
-        <div className="am-reason">직접 그룹에 넣기는 그룹 저장소가 생기면 쓸 수 있어요. {BACKEND}</div>
+        {m.manualGroups.map((id) => (
+          <div key={id} className="am-limrow">
+            <div><b>{groups.find((g) => g.id === id)?.name ?? "(지운 그룹)"} <span className="am-chip">직접</span></b></div>
+            <button type="button" className="btn btn-ghost sm" disabled={busy} onClick={() => setGroup(id, false)}>빼기</button>
+          </div>
+        ))}
         <p className="am-hint">온라인 강의를 결제 완료하면 그 강의 그룹에 자동으로 들어가고, 바로 영상을 볼 수 있어요. 시청 기간이 끝나면 자동으로 빠져요.</p>
       </div>
 
       <div className="am-msec">
         <h3>포인트</h3>
-        <div className="am-ptbig">-</div>
+        <div className="am-ptbig">{won(m.points)}</div>
         <div className="seg" style={{ marginTop: 12 }}>
-          <button type="button" className="on" disabled>지급</button>
-          <button type="button" disabled>차감</button>
+          <button type="button" className={ptMode === "add" ? "on" : ""} onClick={() => setPtMode("add")}>지급</button>
+          <button type="button" className={ptMode === "sub" ? "on" : ""} onClick={() => setPtMode("sub")}>차감</button>
         </div>
-        <input className="am-inp" style={{ marginTop: 8 }} inputMode="numeric" placeholder="금액 (원)" aria-label="포인트 금액" disabled />
+        <input className="am-inp" style={{ marginTop: 8 }} inputMode="numeric" placeholder="금액 (원)" aria-label="포인트 금액" value={ptAmt}
+          onChange={(e) => setPtAmt(e.target.value.replace(/[^0-9]/g, ""))} />
         <div className="am-inline">
-          <input className="am-inp" placeholder="사유를 직접 적어 주세요 (예: 후기 이벤트 당첨)" aria-label="사유" disabled />
-          <button type="button" className="btn btn-mint" disabled>적용</button>
+          <input className="am-inp" placeholder="사유를 직접 적어 주세요 (예: 후기 이벤트 당첨)" aria-label="사유" value={ptWhy} onChange={(e) => setPtWhy(e.target.value)} />
+          <button type="button" className="btn btn-mint" disabled={busy} onClick={applyPoints}>적용</button>
         </div>
-        <div className="am-reason">포인트는 아직 사이트에 없어요. 포인트 잔액·내역 저장소가 생기면 지급·차감할 수 있어요.</div>
+        <p className="am-hint">구매평을 쓰면 자동으로 쌓여요 (글 1,000원 · 사진 1,500원). 잔액보다 많이 뺄 수 없어요.</p>
       </div>
 
       <div className="am-msec">
         <h3>이용 제한</h3>
-        {LIMS.map(([t, d]) => (
-          <div key={t} className="am-limrow">
+        {LIMS.map(([k, t, d]) => (
+          <div key={k} className="am-limrow">
             <div><b>{t}</b><small>{d}</small></div>
-            <button type="button" className="am-sw" role="switch" aria-checked="false" aria-label={t} disabled />
+            <button type="button" className="am-sw" role="switch" aria-checked={lim[k]} aria-label={t} onClick={() => setLim({ ...lim, [k]: !lim[k] })} />
           </div>
         ))}
         <div className="am-field" style={{ marginTop: 10 }}>
           <label htmlFor="lmWhy">제한 사유 <span className="am-tiny">고객에게는 보이지 않아요</span></label>
-          <input className="am-inp" id="lmWhy" disabled />
+          <input className="am-inp" id="lmWhy" value={limWhy} onChange={(e) => setLimWhy(e.target.value)} />
         </div>
         <div className="am-field">
           <label htmlFor="lmUntil">해제 예정일 <span className="am-tiny">비우면 직접 풀 때까지 유지돼요</span></label>
-          <input className="am-inp sm" id="lmUntil" type="date" disabled />
+          <input className="am-inp sm" id="lmUntil" type="date" value={limUntil} onChange={(e) => setLimUntil(e.target.value)} />
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" className="btn btn-mint" disabled>제한 저장</button>
-          <button type="button" className="btn btn-ghost" disabled>모두 해제</button>
+          <button type="button" className="btn btn-mint" disabled={busy} onClick={() => saveLim()}>제한 저장</button>
+          <button type="button" className="btn btn-ghost" disabled={busy || !m.restriction} onClick={() => saveLim(true)}>모두 해제</button>
         </div>
-        <div className="am-reason">이용 제한은 로그인·신청·작성·시청을 막는 서버 기능이 생기면 쓸 수 있어요. {BACKEND}</div>
       </div>
 
       <div className="am-msec">
@@ -337,9 +466,8 @@ function MemberDetail({ m }: { m: Member }) {
 
       <div className="am-msec">
         <h3>관리자 메모</h3>
-        <textarea className="am-inp" placeholder="이 회원에 대해 기억해 둘 내용 (고객에게 보이지 않아요)" aria-label="관리자 메모" disabled />
-        <div style={{ marginTop: 8 }}><button type="button" className="btn btn-ghost" disabled>메모 저장</button></div>
-        <div className="am-reason">관리자 메모는 저장할 곳(회원 메모 칸)이 생기면 쓸 수 있어요.</div>
+        <textarea className="am-inp" placeholder="이 회원에 대해 기억해 둘 내용 (고객에게 보이지 않아요)" aria-label="관리자 메모" value={memo} onChange={(e) => setMemo(e.target.value)} />
+        <div style={{ marginTop: 8 }}><button type="button" className="btn btn-ghost" disabled={busy || memo === m.memo} onClick={saveMemo}>메모 저장</button></div>
       </div>
     </>
   );

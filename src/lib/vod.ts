@@ -2,6 +2,7 @@ import "server-only";
 import { coursePct, DONE_RATIO, nextReach, unlockedIds, type LessonProgress } from "./lessons";
 import { notifyMilestone } from "./nudges";
 import { getAdminSupabase } from "./supabase/admin";
+import { isRestricted } from "./restrictions";
 import { cleanEmail, ensure2000User, getWsStates, twokplanConfigured, wsKey, type WsLink, type WsState } from "./twokplan";
 
 /*
@@ -67,7 +68,7 @@ export type Course = {
   pct: number;
 };
 
-export type CourseAccess = { ok: true; course: Course } | { ok: false; reason: "none" | "expired" };
+export type CourseAccess = { ok: true; course: Course } | { ok: false; reason: "none" | "expired" | "restricted" };
 
 /** 잠금 상태 다시 계산 — 잠긴 강의는 vimeoId 를 비운다 */
 function withLocks(videos: ClassVideo[], progress: LessonProgress, unlockAll: boolean, wsDone: string[]): CourseVideo[] {
@@ -87,6 +88,7 @@ export async function getMyCourse(profileId: string, classId: number): Promise<C
     .eq("class_id", classId)
     .maybeSingle();
   if (!en) return { ok: false, reason: "none" };
+  if (await isRestricted(profileId, "watch")) return { ok: false, reason: "restricted" };
   if (en.expires_at && new Date(en.expires_at) < new Date()) return { ok: false, reason: "expired" };
   const progress = (en.lesson_progress ?? {}) as LessonProgress;
   const wsDone = (en.ws_done ?? []) as string[];

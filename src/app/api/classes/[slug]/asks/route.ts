@@ -4,6 +4,7 @@ import { getClass } from "@/lib/api";
 import { getProfile, getUser } from "@/lib/auth";
 import { ASK_BODY_MAX, ASK_NAME_MAX, ASK_TOPICS, listClassAsks } from "@/lib/classAsks";
 import { notifyHq } from "@/lib/notify";
+import { isRestricted, RESTRICTED_MSG } from "@/lib/restrictions";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { serviceRoleConfigured } from "@/lib/supabase/env";
 import type { InquiryTopic } from "@/lib/types";
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   if (body.length > ASK_BODY_MAX) return err(`문의 내용은 ${ASK_BODY_MAX}자 이내로 적어 주세요`);
 
   const me = await viewer();
+  if (me && (await isRestricted(me.id, "write"))) return err(RESTRICTED_MSG.write, 403);
   if (isPrivate && !me) return err("비공개 문의는 로그인 후 남길 수 있어요. 답변도 로그인하면 볼 수 있어요.", 401);
   const name = (String(b.name ?? "").trim() || me?.name || "").slice(0, ASK_NAME_MAX);
   if (!name) return err("이름을 입력해 주세요");
