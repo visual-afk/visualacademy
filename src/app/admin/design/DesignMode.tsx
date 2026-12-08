@@ -33,6 +33,35 @@ type Modal = { kind: "publish" } | { kind: "reset" } | { kind: "history" } | { k
  */
 const LS = (k: EditorPageKey) => `va-design:v4:${k}`;
 const TSK = ["fs", "ls", "lh", "fw", "al"] as const;
+
+/*
+ * 12.08 — 메인 · 클래스 목록 · 온라인 강의는 미리보기에 "지금 실제 고객 화면"(같은 주소의 실제 페이지)을 그대로 띄운다.
+ * 섹션 스위치("이 페이지에 보이기")로 끈 영역은 미리보기에서 사라지지 않고 제자리에 30%로 흐리게 남는다 (시안 12.08).
+ * 고객 페이지는 꺼진 영역을 hidden 으로 그려 두고(data-dm), 여기서 CSS 로 흐리게 보여준다. STEP 라벨은 data-dm-step.
+ */
+type RealKey = "main" | "list" | "online";
+const REAL_SRC: Record<RealKey, string> = { main: "/", list: "/classes", online: `/classes?cat=${encodeURIComponent("온라인")}` };
+const REAL_NAME: Record<RealKey, string> = { main: "메인", list: "클래스 목록", online: "온라인 강의" };
+const SW_LABEL = { road: "4단계 로드맵", prog: "프로그램" } as const;
+type SwKey = keyof typeof SW_LABEL;
+/** 페이지별 스위치 → 콘텐츠 위치 (온라인 강의는 클래스 목록 콘텐츠의 onlineRoad) */
+const SW_PATH: Record<RealKey, Partial<Record<SwKey, string>>> = {
+  main: { road: "visible.roadmap", prog: "visible.programs" },
+  list: { road: "visible.roadmap" },
+  online: { road: "onlineRoad" },
+};
+const LINE_MAX = 30;
+const DM_CSS =
+  "html.dm .site [data-dm][hidden]{display:block!important}html.dm .site [data-dm-step][hidden]{display:inline-flex!important}" +
+  ".dm-hid{position:relative!important;cursor:pointer;outline:2px dashed #b9beb9;outline-offset:-10px}" +
+  ".dm-hid>*{opacity:.3!important;pointer-events:none}" +
+  '.dm-hid::before{content:"숨김 · 고객 화면에는 안 보여요";position:absolute;right:28px;top:22px;z-index:20;background:#14161a;color:#fff;font:700 14px/1 Pretendard,sans-serif;border-radius:999px;padding:9px 16px}' +
+  "html.dm.dm-real .site .dm-hid[data-dm]{display:none!important}" +
+  "html.dm.dm-nostep .site [data-dm-step]{opacity:.3}html.dm.dm-real.dm-nostep .site [data-dm-step]{display:none!important}" +
+  ".dm-flash{animation:dmf 1.2s}@keyframes dmf{0%{box-shadow:inset 0 0 0 4px #67f7e0}100%{box-shadow:inset 0 0 0 4px transparent}}" +
+  ".notice-pop{display:none!important}" +
+  "html.dm #program .class-card[data-cls]{cursor:pointer}html.dm #program .class-card[data-cls]:hover,html.dm #program .class-card.dm-on{outline:2px solid #67f7e0;outline-offset:2px}" +
+  "html.dm .cc-line.dm-ph{color:#8b9089}html.dm.dm-real .cc-line.dm-ph{display:none}";
 /** 미리보기 뷰포트 폭 — 실제 페이지 CSS의 @media 가 그대로 적용된다 */
 const VIEW_W = { pc: 1280, mobile: 390 };
 
@@ -129,7 +158,7 @@ export default function DesignMode({ server }: { server: AdminContent }) {
     () => Object.fromEntries(EDITOR_KEYS.map((k) => [k, loadState(k, server[k])])) as Record<EditorPageKey, PageState>,
   );
   /** 편집 서랍: 열림 여부 + 편집 중인 영역 (null = 영역 목록) */
-  const [drawer, setDrawer] = useState(!!init.sec);
+  const [drawer, setDrawer] = useState(!!init.sec || init.page === "main" || init.page === "list");
   const [openSec, setOpenSec] = useState<string | null>(init.sec);
   const [mode, setMode] = useState<"draft" | "live">("draft");
   const [previewVer, setPreviewVer] = useState<number | null>(null);
@@ -138,8 +167,23 @@ export default function DesignMode({ server }: { server: AdminContent }) {
   const [pubNote, setPubNote] = useState("");
   const [tsOpen, setTsOpen] = useState<Set<string>>(new Set());
   const [stage, setStage] = useState({ w: 0, h: 0 });
+  /** 클래스 목록 칩 안에서: 클래스 목록 / 온라인 강의(?cat=온라인) */
+  const [sub, setSub] = useState<"list" | "online">(() => {
+    try { return new URLSearchParams(window.location.search).get("sub") === "online" ? "online" : "list"; } catch { return "list"; }
+  });
+  /** 실제 화면 미리보기 보기 방식: 숨긴 영역도 보기 · 고객 화면 그대로 · (예전) 문구 수정 초안 */
+  const [pvView, setPvView] = useState<"edit" | "real" | "draft">("edit");
+  /** 흐린 섹션을 눌렀을 때 오른쪽에서 연한 민트로 표시할 스위치 */
+  const [pick, setPick] = useState<SwKey | null>(null);
+  /** 메인 VISUAL CLASS 카드 한 줄 글 편집 중인 강의 */
+  const [lineEdit, setLineEdit] = useState<{ id: string; name: string } | null>(null);
   const { toast, showToast } = useToast(2600);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const realRef = useRef<HTMLIFrameElement>(null);
+  const realHandler = useRef<(e: MouseEvent) => void>(() => {});
+  const flashKey = useRef<SwKey | null>(null);
+  /** 실제 화면이 그려지고(하이드레이션) 난 뒤에만 카드 글을 끼워 넣는다 */
+  const realReady = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const drBodyRef = useRef<HTMLDivElement>(null);
   /** 다음 미리보기 렌더 후 스크롤할 영역 */
@@ -153,6 +197,13 @@ export default function DesignMode({ server }: { server: AdminContent }) {
   const dirty = diffCount(savedObj, D);
   const readOnly = mode === "live" || previewVer !== null;
   const editSec = drawer && openSec && meta.sec[openSec] ? openSec : null;
+  const realKey: RealKey | null = cur === "main" ? "main" : cur === "list" ? sub : null;
+  /** 실제 화면 iframe 을 쓰는지 — 버전 보기나 '문구 수정 초안' 보기는 예전 미리보기 */
+  const useReal = !!realKey && previewVer === null && (pvView !== "draft" || realKey === "online");
+  const swState = (k: RealKey): Partial<Record<SwKey, boolean>> =>
+    Object.fromEntries(Object.entries(SW_PATH[k]).map(([s, p]) => [s, getAt(D, p as string) === true])) as Partial<Record<SwKey, boolean>>;
+  const sw = realKey ? swState(realKey) : {};
+  const recruitLines: Record<string, string> = (cur === "main" && (D.recruit as any)?.lines) || {};
 
   const viewData: any = useMemo(() => {
     if (previewVer !== null) return JSON.parse(st.hist.find((h) => h.id === previewVer)?.data ?? st.saved);
@@ -178,9 +229,11 @@ export default function DesignMode({ server }: { server: AdminContent }) {
       const u = new URL(window.location.href);
       u.searchParams.set("page", cur);
       u.searchParams.delete("sec");
+      if (cur === "list" && sub === "online") u.searchParams.set("sub", "online");
+      else u.searchParams.delete("sub");
       window.history.replaceState(window.history.state, "", u);
     } catch { /* noop */ }
-  }, [cur]);
+  }, [cur, sub]);
 
   /* 미리보기 영역 크기 */
   useEffect(() => {
@@ -221,15 +274,20 @@ export default function DesignMode({ server }: { server: AdminContent }) {
   };
   const openList = () => { setOpenSec(null); setDrawer(true); };
   const closeDrawer = () => { setOpenSec(null); setDrawer(false); };
-  const switchPage = (k: EditorPageKey, sec: string | null = null) => {
+  const switchPage = (k: EditorPageKey, sec: string | null = null, nextSub: "list" | "online" = "list") => {
     if (k !== cur) {
       setCur(k);
       setMode("draft");
       setPreviewVer(null);
       frameRef.current?.contentWindow?.scrollTo({ top: 0 });
     }
+    setSub(nextSub);
+    setPick(null);
+    setLineEdit(null);
+    if (nextSub === "online" && pvView === "draft") setPvView("edit");
     setOpenSec(sec);
-    setDrawer(!!sec);
+    /* 메인 · 클래스 목록 · 온라인 강의는 오른쪽 칸(섹션 스위치)을 열어 둔다 */
+    setDrawer(!!sec || k === "main" || k === "list");
     pendingScroll.current = sec;
   };
   /** "page:sec" 형식 바로가기 (공통 헤더·푸터 클릭, 안내 문구 링크) */
@@ -335,7 +393,91 @@ export default function DesignMode({ server }: { server: AdminContent }) {
       /* 처음 열 때는 iframe CSS·사진이 늦게 들어와 위치가 바뀌므로 한 번 더 */
       setTimeout(() => scrollPv(ps), 600);
     }
-  }, [html, meta.tstyle, viewData, scrollPv]);
+  }, [html, meta.tstyle, viewData, scrollPv, useReal]);
+
+  /* ── 실제 화면 미리보기 (메인 · 클래스 목록 · 온라인 강의) ── */
+  const applyReal = useCallback(() => {
+    const d = realRef.current?.contentDocument;
+    if (!realKey || !d?.documentElement || !d.head) return;
+    if (!d.getElementById("dm-css")) {
+      const st = d.createElement("style");
+      st.id = "dm-css";
+      st.textContent = DM_CSS;
+      d.head.appendChild(st);
+      d.addEventListener("click", (e) => realHandler.current(e as MouseEvent), true);
+    }
+    const root = d.documentElement;
+    root.classList.add("dm");
+    root.classList.toggle("dm-real", pvView === "real");
+    root.classList.toggle("dm-nostep", realKey !== "main" && !sw.road);
+    const fk = flashKey.current;
+    flashKey.current = null;
+    for (const k of Object.keys(SW_PATH[realKey]) as SwKey[]) {
+      const el = d.querySelector<HTMLElement>(`[data-dm="${k}"]`);
+      if (!el) continue;
+      el.classList.toggle("dm-hid", !sw[k]);
+      if (fk === k) {
+        el.classList.remove("dm-flash");
+        void el.offsetWidth;
+        el.classList.add("dm-flash");
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+    /* 메인 VISUAL CLASS 카드 한 줄 글 — 초안을 바로 보여주고, 비어 있으면 미리보기에만 '+ 한 줄 글 쓰기' */
+    if (realKey === "main" && realReady.current) {
+      d.querySelectorAll<HTMLElement>("#program .class-card[data-cls]").forEach((card) => {
+        const id = card.dataset.cls ?? "";
+        const text = (recruitLines[id] ?? "").trim();
+        let p = card.querySelector<HTMLElement>(".cc-line");
+        if (!p) {
+          p = d.createElement("p");
+          p.className = "cc-line";
+          card.querySelector("h3")?.after(p);
+        }
+        p.textContent = text || "+ 한 줄 글 쓰기";
+        p.classList.toggle("dm-ph", !text);
+        card.classList.toggle("dm-on", lineEdit?.id === id);
+      });
+    }
+  }, [realKey, pvView, sw.road, sw.prog, recruitLines, lineEdit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    realHandler.current = (e) => {
+      const t = e.target as HTMLElement;
+      const hid = t.closest<HTMLElement>(".dm-hid[data-dm]");
+      const card = realKey === "main" ? t.closest<HTMLElement>("#program .class-card[data-cls]") : null;
+      /* 링크는 따라가지 않는다 (미리보기 안에서 페이지가 바뀌지 않게) — 버튼(보기 전환 등)은 그대로 동작 */
+      if (t.closest("a") || hid || card) { e.preventDefault(); e.stopPropagation(); }
+      if (hid) {
+        setPick(hid.dataset.dm as SwKey);
+        setDrawer(true);
+        setOpenSec(null);
+        showToast("오른쪽 스위치를 켜면 고객 화면에 다시 보여요");
+        return;
+      }
+      if (card) {
+        setLineEdit({ id: card.dataset.cls ?? "", name: card.querySelector("h3")?.textContent?.trim() ?? "" });
+        setDrawer(true);
+        setOpenSec(null);
+      }
+    };
+    applyReal();
+  });
+
+  const toggleSw = (k: SwKey) => {
+    if (!realKey) return;
+    const p = SW_PATH[realKey][k]!;
+    const on = !sw[k];
+    editD((x) => setAt(x, p, on));
+    flashKey.current = on ? k : null;
+    setPick(null);
+    showToast(`${SW_LABEL[k]}을 ${on ? "켰어요" : "껐어요"} · 게시하면 고객 화면에 반영돼요`);
+  };
+  const goSw = (k: SwKey) => {
+    if (pvView === "real" && !sw[k]) { showToast("고객 화면에서는 숨겨져 있어요 · \"숨긴 영역도 보기\"로 바꿔 보세요"); return; }
+    realRef.current?.contentDocument?.querySelector(`[data-dm="${k}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  const setLine = (id: string, v: string) => setPath(`recruit.lines.${id}`, v.slice(0, LINE_MAX));
 
   /* ── 영역 순서·노출 ── */
   const moveSec = (id: string, d: number) => {
@@ -415,6 +557,7 @@ export default function DesignMode({ server }: { server: AdminContent }) {
     const a = savedObj, out: string[] = [];
     for (const id of D.order) if (JSON.stringify(a[id]) !== JSON.stringify(D[id]) || a.visible[id] !== D.visible[id]) out.push(meta.sec[id]?.name ?? id);
     if (JSON.stringify(a.order) !== JSON.stringify(D.order)) out.push("영역 순서");
+    if (cur === "list" && a.onlineRoad !== D.onlineRoad) out.push("온라인 강의 · 4단계 로드맵");
     return out;
   };
   const doPublish = async () => {
@@ -627,10 +770,18 @@ export default function DesignMode({ server }: { server: AdminContent }) {
           {EDITOR_KEYS.map((k) => {
             const d = states[k].saved !== JSON.stringify(states[k].D);
             return (
-              <button key={k} type="button" className={`pg${k === cur ? " on" : ""}`} onClick={() => switchPage(k)}>
-                {PAGES[k].name}
-                {d && <span className="soon draft">초안</span>}
-              </button>
+              <span key={k} style={{ display: "contents" }}>
+                <button type="button" className={`pg${k === cur && !(k === "list" && sub === "online") ? " on" : ""}`} onClick={() => switchPage(k)}>
+                  {PAGES[k].name}
+                  {d && <span className="soon draft">초안</span>}
+                </button>
+                {/* 메뉴 "온라인 강의" 페이지 (= 클래스 목록 ?cat=온라인) — 스위치는 클래스 목록과 따로 */}
+                {k === "list" && (
+                  <button type="button" className={`pg${cur === "list" && sub === "online" ? " on" : ""}`} onClick={() => switchPage("list", null, "online")}>
+                    온라인 강의
+                  </button>
+                )}
+              </span>
             );
           })}
         </div>
@@ -647,6 +798,21 @@ export default function DesignMode({ server }: { server: AdminContent }) {
                 </div>
               </div>
             </div>
+            {realKey && previewVer === null ? (
+              /* 12.08 시안: 숨긴 영역도 보기(기본) / 고객 화면 그대로 — 미리보기는 지금 실제 고객 화면 */
+              <div className="modebar">
+                <div className="pv-tabs">
+                  <button type="button" className={pvView === "edit" ? "on" : undefined} onClick={() => setPvView("edit")}>숨긴 영역도 보기</button>
+                  <button type="button" className={pvView === "real" ? "on" : undefined} onClick={() => setPvView("real")}>고객 화면 그대로</button>
+                  {realKey !== "online" && (
+                    <button type="button" className={pvView === "draft" ? "on" : undefined} onClick={() => { setPvView("draft"); setMode("draft"); }}>문구 수정 초안</button>
+                  )}
+                </div>
+                <span className="modehint">
+                  {pvView === "draft" ? "게시 전 문구·사진 초안을 보여줘요 · 고치고 싶은 곳을 클릭" : `고객이 보는 ${REAL_NAME[realKey]} 페이지 그대로예요`}
+                </span>
+              </div>
+            ) : (
             <div className="modebar">
               <div className="pv-tabs" style={{ opacity: previewVer !== null ? 0.4 : 1 }}>
                 <button type="button" className={mode === "draft" && previewVer === null ? "on" : undefined} onClick={() => { setMode("draft"); setPreviewVer(null); }}>수정 중 (초안)</button>
@@ -654,6 +820,7 @@ export default function DesignMode({ server }: { server: AdminContent }) {
               </div>
               {!readOnly && <span className="modehint">고치고 싶은 곳을 클릭</span>}
             </div>
+            )}
             {previewVer !== null ? (
               <div className="banner">
                 <span>v{previewVer} · {st.hist.find((h) => h.id === previewVer)?.time} 버전을 보는 중이에요 (보기만 가능)</span>
@@ -662,22 +829,38 @@ export default function DesignMode({ server }: { server: AdminContent }) {
                   <button type="button" onClick={() => setPreviewVer(null)}>닫기</button>
                 </span>
               </div>
-            ) : mode === "live" ? (
+            ) : mode === "live" && !useReal ? (
               <div className="banner">
                 <span>지금 사이트에 보이는 화면이에요 (보기만 가능)</span>
                 <span className="bb"><button type="button" onClick={() => setMode("draft")}>수정으로 돌아가기</button></span>
               </div>
             ) : null}
             <div className="pv-frame">
-              <div className="pv-bar"><i /><i /><i /><span>{meta.url}{mobile ? " · 모바일 390px" : ""}</span></div>
+              <div className="pv-bar"><i /><i /><i /><span>{useReal && realKey ? `고객이 보는 ${REAL_NAME[realKey]} 페이지 · ${decodeURIComponent(REAL_SRC[realKey])}` : meta.url}{mobile ? " · 모바일 390px" : ""}</span></div>
               <div className={`pv-stage${mobile ? " mob" : ""}`} ref={stageRef}>
                 <div className="pv-box" style={{ width: mobile ? vw * zoom : "100%", height: stage.h || undefined }}>
-                  <iframe
-                    ref={frameRef}
-                    title={`${meta.name} 미리보기`}
-                    className="pv-iframe"
-                    style={{ width: mobile ? vw : Math.max(vw, stage.w / zoom), height: frameH, transform: `scale(${zoom})` }}
-                  />
+                  {useReal && realKey ? (
+                    <iframe
+                      key={realKey}
+                      ref={realRef}
+                      src={REAL_SRC[realKey]}
+                      title="고객 화면 미리보기"
+                      className="pv-iframe"
+                      style={{ width: mobile ? vw : Math.max(vw, stage.w / zoom), height: frameH, transform: `scale(${zoom})` }}
+                      onLoad={() => {
+                        realReady.current = false;
+                        applyReal();
+                        setTimeout(() => { realReady.current = true; applyReal(); }, 700);
+                      }}
+                    />
+                  ) : (
+                    <iframe
+                      ref={frameRef}
+                      title={`${meta.name} 미리보기`}
+                      className="pv-iframe"
+                      style={{ width: mobile ? vw : Math.max(vw, stage.w / zoom), height: frameH, transform: `scale(${zoom})` }}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -696,7 +879,7 @@ export default function DesignMode({ server }: { server: AdminContent }) {
             </>
           ) : (
             <>
-              <h3>영역 목록<small>{meta.fixed ? "이 페이지는 구성이 고정이에요" : "▲▼ 순서 · 스위치로 숨기기"}</small></h3>
+              <h3>{realKey ? `${REAL_NAME[realKey]} 페이지` : "영역 목록"}<small>{realKey ? "섹션 켜고 끄기 · 문구 · 사진 수정" : meta.fixed ? "이 페이지는 구성이 고정이에요" : "▲▼ 순서 · 스위치로 숨기기"}</small></h3>
               <button type="button" className="btn btn-mint" onClick={closeDrawer}>닫기</button>
             </>
           )}
@@ -716,7 +899,51 @@ export default function DesignMode({ server }: { server: AdminContent }) {
             </>
           ) : (
             <>
-              <p className="dr-hint">고칠 영역을 누르세요. 화면에서 직접 클릭해도 돼요.</p>
+              {realKey && (
+                <div className="dm-sw">
+                  {lineEdit && realKey === "main" && (
+                    <div className="grp pick">
+                      <div className="r"><span className="nm">카드 한 줄 글</span><button type="button" className="ib" title="닫기" onClick={() => setLineEdit(null)}>✕</button></div>
+                      <p className="st"><b>{lineEdit.name}</b> 카드의 강의 이름 아래 한 줄이에요. 안 쓰면 그 줄 없이 카드가 정리돼요.</p>
+                      <input
+                        type="text"
+                        autoFocus
+                        maxLength={LINE_MAX}
+                        placeholder="예) 손상모도 매끈하게, 복구매직 한 번에"
+                        value={recruitLines[lineEdit.id] ?? ""}
+                        onChange={(e) => setLine(lineEdit.id, e.target.value)}
+                      />
+                      <p className="cnt">{(recruitLines[lineEdit.id] ?? "").length} / {LINE_MAX}자 · 상세페이지용 &ldquo;요약 소개&rdquo;와는 다른 글이에요</p>
+                    </div>
+                  )}
+                  <h4>{REAL_NAME[realKey]} 페이지</h4>
+                  <p className="lead">스위치를 끄면 이 페이지에서만 숨겨져요. 미리보기에는 흐리게 남아 있어서, 다시 켜고 싶을 때 바로 찾을 수 있어요.</p>
+                  {(Object.keys(SW_PATH[realKey]) as SwKey[]).map((k) => {
+                    const on = !!sw[k];
+                    return (
+                      <div key={k} className={`grp${pick === k ? " pick" : ""}`}>
+                        <div className="r">
+                          <span className="nm">{SW_LABEL[k]}</span>
+                          <button type="button" className={`sw${on ? " on" : ""}`} role="switch" aria-checked={on} aria-label={`${SW_LABEL[k]} 이 페이지에 보이기`} disabled={previewVer !== null} onClick={() => toggleSw(k)} />
+                        </div>
+                        <p className="st">
+                          이 페이지에 보이기 · <b>{on ? "켜짐" : "꺼짐"}</b>
+                          {!on && <><br />미리보기에는 흐리게 남아 있지만, 고객 화면에는 안 보여요.</>}
+                          {k === "road" && realKey !== "main" && <><br />{on ? "강의 카드의 STEP 라벨도 같이 보여요." : "강의 카드의 STEP 라벨도 같이 숨겨요."}</>}
+                        </p>
+                        <button type="button" className="go" onClick={() => goSw(k)} disabled={!useReal}>미리보기에서 위치 보기</button>
+                      </div>
+                    );
+                  })}
+                  {realKey === "main" && <p className="st sm">VISUAL CLASS 카드를 누르면 카드 한 줄 글(30자)을 쓸 수 있어요.</p>}
+                  <p className="st sm">스위치를 바꾼 뒤 위의 <b>게시하기</b>를 누르면 고객 화면에 반영돼요.</p>
+                </div>
+              )}
+              {realKey === "online" ? (
+                <div className="note" style={{ margin: "12px 0 0" }}>온라인 강의 페이지의 문구·카드는 <a href="#" data-goto="list">클래스 목록</a>과 같이 쓰여요.</div>
+              ) : (
+              <>
+              <p className="dr-hint">{realKey ? "그 아래로 이 페이지의 다른 문구 · 사진 수정 칸이 이어져요." : "고칠 영역을 누르세요. 화면에서 직접 클릭해도 돼요."}</p>
               {meta.common && (
                 <div className="note" style={{ margin: "0 0 12px" }}>
                   <b>상단 메뉴 · 푸터</b>는 모든 페이지 공통이에요.{" "}
@@ -746,6 +973,8 @@ export default function DesignMode({ server }: { server: AdminContent }) {
                   );
                 })}
               </div>
+              </>
+              )}
             </>
           )}
         </div>

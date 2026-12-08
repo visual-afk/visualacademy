@@ -6,7 +6,7 @@
 import { ROADMAP_LINE_END, ROADMAP_LINE_START, roadmapDotY } from "@/components/site/roadmapGeometry";
 import { classes } from "@/data/classes";
 import { dday, shortDate } from "@/lib/format";
-import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
+import { badgeClass, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 import { esc, ICON_SEARCH, img, instructorSlider, nl, siteFooter, siteHeader, sp, tag, type PagePreview } from "./kit";
 
@@ -29,21 +29,16 @@ function pickRecruit(rule: string, count: number): Row[] {
   return rows.slice(0, count);
 }
 
-/** 실제 page.tsx RecruitCard 와 같은 마크업 (12.02 시안: 썸네일 · 개강일 · 수강료 · 클래스 보기) */
-function recruitCard(c: Row, hot: boolean) {
+/** 실제 page.tsx RecruitCard 와 같은 마크업 (12.08: 일정·시간 줄 없음 · 카드 한 줄 글) */
+function recruitCard(c: Row, hot: boolean, line?: string) {
   const online = c.type === "online", wait = c.type === "waitlist";
   const badge = online ? "상시 수강" : wait ? "개설 대기" : c.status;
   const applied = c.applied ?? 0;
-  const info: [string, string][] = online
-    ? [["구성", c.months ? `영상 강의 · 수강 기간 ${c.months}개월` : "영상 강의"]]
-    : wait
-      ? [["일정", "인원이 차면 일정 안내"], ["구성", `${CATEGORY_LABELS[c.cat] ?? c.cat} · ${c.weeks ? `${c.weeks}주 과정` : "1일 과정"}`]]
-      : [["일정", `${c.date ? shortDate(c.date) : "미정"} 개강${c.weeks ? ` · 총 ${c.weeks}주` : ""}`], ...(c.time ? [["시간", c.time] as [string, string]] : [])];
   const dd = online ? `<span class="dday mute">온라인</span>` : wait ? `<span class="dday mute">${applied}명 대기 중</span>` : `<span class="dday">${c.date ? esc(shortDate(c.date)) + " 개강" : "모집중"}</span>`;
   const thumb = c.images?.thumb;
   const th = `<a class="cc-thumb${online ? " on" : ""}${thumb ? " has-img" : ""}">${thumb ? `<img src="${esc(thumb)}" alt="">` : `<span class="ct-tag">VISUAL ACADEMY</span><span class="ct-name">${esc(c.name.split(/s*:s*/)[0])}</span>`}</a>`;
   return `<div class="class-card has-thumb${hot ? " hot" : ""}">${th}<div class="cc-body"><div class="cc-top"><span class="badge ${online || wait ? "badge-line" : badgeClass(c.status)}">${esc(badge)}</span>${dd}</div>
-    <h3><a>${esc(c.name)}</a></h3><ul class="cc-info">${info.map(([k, v]) => `<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ul>
+    <h3><a>${esc(c.name)}</a></h3>${line ? `<p class="cc-line">${esc(line)}</p>` : ""}
     <a class="btn ${online || wait ? "btn-ghost" : "btn-mint"}">${wait ? "개설 알림 신청" : "클래스 보기"}</a></div></div>`;
 }
 
@@ -75,11 +70,10 @@ export const PV_MAIN: PagePreview = {
       ${d.badges?.[0] ? `<div class="hero-badge badge-tl"><span class="dot"></span>${esc(d.badges[0].t)}</div>` : ""}${d.badges?.[1] ? `<div class="hero-badge badge-br"><span class="dot"></span>${esc(d.badges[1].t)}</div>` : ""}
       <div class="hero-inner"><p class="hero-eyebrow">${esc(d.eyebrow)}</p><h1>${esc(d.title)}</h1>
         <div class="searchbox" id="search"><input type="text" readonly tabindex="-1" placeholder="${esc(d.placeholder)}"><button type="button" class="btn btn-mint" aria-label="검색">${ICON_SEARCH(20, 2.2)}</button></div>
-        <div class="hero-suggest">${(d.suggest || []).map((s: any, i: number) => `${i > 0 ? `<span class="sep">·</span>` : ""}<button type="button">${esc(s.t)}</button>`).join("")}</div>
       </div></section>`,
     roadmap: (d) => `<section id="diagnosis" class="roadmap-section"><div class="wrap">${roadmap(d)}</div></section>`,
-    recruit: (d) => `<section class="bg-surface" id="program"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
-      <div class="cards3">${pickRecruit(d.rule, Number(d.count) || 3).map((c, i) => recruitCard(c, i === 0)).join("")}</div></div></section>`,
+    recruit: (d) => `<section class="bg-surface" id="program"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2>${d.desc ? `<p>${esc(d.desc)}</p>` : ""}</div>
+      <div class="cards3">${pickRecruit(d.rule, Number(d.count) || 3).map((c, i) => recruitCard(c, i === 0, d.lines?.[String(c.id)])).join("")}</div></div></section>`,
     programs: (d) => `<section id="academy"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
       <div class="cards3">${(d.cards || []).map((p: any, i: number) => `<div class="class-card"><div class="cc-top"><span class="badge badge-line">${String(i + 1).padStart(2, "0")}</span>${sp(p.chips).length ? `<span class="dday mute">${esc(sp(p.chips).join(" · "))}</span>` : ""}</div>
         <h3>${esc(p.title)}</h3><p class="cc-desc">${esc(p.desc)}</p><a class="btn btn-ghost">전체 보기</a></div>`).join("")}</div></div></section>`,

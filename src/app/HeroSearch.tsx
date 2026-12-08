@@ -3,18 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SearchIcon } from "@/components/site/SiteHeader";
-import { heroSuggestions } from "@/data/searchIndex";
-import { COMPANY, ROUTES } from "@/data/site";
+import { COMPANY } from "@/data/site";
 import { runSearch, type SearchClassInfo, type SearchResult } from "@/lib/search";
 
-/** 히어로 내부 검색 — 입력 중 220ms 디바운스로 결과 갱신, Enter/버튼/추천 질문은 즉시 검색 */
+/** 히어로 내부 검색 — 입력 중 220ms 디바운스로 결과 갱신, Enter/버튼은 즉시 검색 (12.08: 아래 예시 질문 줄은 삭제) */
 export default function HeroSearch({
-  placeholder = "예) 3년차인데 뭐부터 들어야 할까요?",
-  suggestions = heroSuggestions,
+  placeholder = "예) 복구매직 어떻게 배우나요?",
   classes,
 }: {
   placeholder?: string;
-  suggestions?: string[];
   /** 실제 클래스 목록 — 가지치기 규칙으로 찾은 수업의 이름·소개를 최신으로 보여준다 */
   classes?: SearchClassInfo[];
 }) {
@@ -44,11 +41,6 @@ export default function HeroSearch({
     debounce.current = setTimeout(() => search(v, false), 220);
   };
 
-  const pick = (q: string) => {
-    setQuery(q);
-    search(q);
-  };
-
   return (
     <>
       <div className="searchbox" id="search">
@@ -66,16 +58,6 @@ export default function HeroSearch({
           <SearchIcon size={20} stroke={2.2} />
         </button>
       </div>
-      <div className="hero-suggest">
-        {suggestions.map((s, i) => (
-          <span key={s} style={{ display: "contents" }}>
-            {i > 0 && <span className="sep">·</span>}
-            <button type="button" onClick={() => pick(s)}>
-              {s}
-            </button>
-          </span>
-        ))}
-      </div>
       {result && (
         <div className="results" ref={boxRef} key={result.text}>
           <div className="results-card">
@@ -85,7 +67,7 @@ export default function HeroSearch({
               {result.kind === "empty" ? (
                 <p className="results-empty">
                   원하는 답을 못 찾으셨나요? 카카오톡 채널 <b>{COMPANY.kakao}</b> 또는 <b>{COMPANY.phone}</b>로 문의해주세요.{" "}
-                  <Link href={ROUTES.about("way")}>상담 신청하기</Link>
+                  <a href={COMPANY.kakaoUrl} target="_blank" rel="noopener noreferrer">상담 신청하기</a>
                 </p>
               ) : (
                 result.items.map((item) => (

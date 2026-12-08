@@ -39,10 +39,10 @@ const ABOUT: Record<string, R> = {
   inst: (d, _all, ctx) => `<div class="section"><h2>${esc(d.title)}</h2>${instructorSlider(ctx.main?.instructors)}</div>`,
   gallery: (d) => `<div class="section"><h2>${esc(d.title)}</h2><div class="gallery-grid">${(d.list || []).map((g: any, i: number) =>
     `<div class="gallery-tile ${url(g.img) ? "has-img" : `g${(i % 6) + 1}`}"${url(g.img) ? ` style="${bg(g.img)}"` : ""}><span>${esc(g.c)}</span></div>`).join("")}</div></div>`,
-  way: (d) => `<div class="section"><h2>${esc(d.title)}</h2>${url(d.mapImg) ? `<img class="map-img" src="${esc(url(d.mapImg))}" alt="${esc(d.title)} 약도">` : `<div class="map-box">${PIN}<p>${esc(d.mapNote)}</p></div>`}
+  way: (d) => `<div class="section"><h2>${esc(d.title)}</h2>${url(d.mapImg) ? `<img class="map-img" src="${esc(url(d.mapImg))}" alt="${esc(d.title)} 약도">` : `<a class="map-box map-link">${PIN}<b>${esc(d.title)}</b><span class="btn btn-sm map-btn">네이버 지도에서 길찾기 ↗</span></a>`}
     <div class="info-list"><div class="info-row"><span class="info-label">주소</span><span class="info-val">${rich(d.addr)}</span></div>
-    <div class="info-row"><span class="info-label">전화</span><span class="info-val">${esc(d.tel)}</span></div>
-    <div class="info-row"><span class="info-label">운영 시간</span><span class="info-val">${esc(d.hours)}</span></div></div></div>`,
+    <div class="info-row"><span class="info-label">${esc(d.telLabel)}</span><span class="info-val"><a class="info-link">${esc(d.tel)}</a></span></div>
+    <div class="info-row"><span class="info-label">${esc(d.hoursLabel)}</span><span class="info-val">${esc(d.hours)}</span></div></div></div>`,
   partner: (d) => `<div class="section"><h2>${esc(d.title)}</h2><p class="lead" style="margin-bottom:24px">${esc(d.lead)}</p>
     <form class="contact-form">
       <div class="field"><label>담당자명</label><input type="text" placeholder="홍길동" readonly tabindex="-1"></div>

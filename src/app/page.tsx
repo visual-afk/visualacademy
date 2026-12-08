@@ -8,8 +8,7 @@ import { type MainContent } from "@/data/siteContent";
 import { getPublishedContent } from "@/lib/pageContentServer";
 import { getClasses } from "@/lib/api";
 import { dday, shortDate } from "@/lib/format";
-import { optionLine } from "@/lib/pricing";
-import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
+import { badgeClass, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 import HeroSearch from "./HeroSearch";
 import InstructorSlider from "./InstructorSlider";
@@ -26,6 +25,9 @@ const HERO_WAVES = [
   { a: "M-60,620 C240,720 460,540 760,660 C1000,750 1180,600 1280,680", b: "M-60,650 C240,680 460,600 760,630 C1000,654 1180,660 1280,650", dur: "14s", opacity: 0.28 },
   { a: "M-40,380 C300,300 560,460 820,360 C1020,290 1180,380 1260,340", b: "M-40,350 C300,410 560,420 820,390 C1020,367 1180,320 1260,370", dur: "9s", opacity: 0.2 },
 ];
+
+/** 디자인 모드 "이 페이지에 보이기" 스위치로 켜고 끄는 영역 — 꺼도 hidden 으로 남긴다 */
+const SWITCHED = new Set(["roadmap", "programs"]);
 
 const lines = (s: string) => s.split("\n").flatMap((l, i) => (i ? [<br key={i} />, l] : [l]));
 const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -52,25 +54,17 @@ function pickRecruit(all: AcademyClass[], rule: string, count: number) {
   return rows.slice(0, count);
 }
 
-/** 모집중 카드 (12.02 시안) — 위 정사각 썸네일 · 배지·개강일 · 일정/시간 · 수강료 · '클래스 보기'(상세로). 값은 모두 클래스 데이터에서 */
-function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; hot: boolean }) {
+/** 모집중 카드 — 위 정사각 썸네일 · 배지 · 강의 이름 · 한 줄 글 · '클래스 보기'(상세로).
+ *  12.08: 일정·시간 줄 삭제(날짜·시간은 상세에서만). 한 줄 글은 디자인 모드에서 강의마다 쓰고, 안 쓴 강의는 줄 자체가 없다 */
+function RecruitCard({ c, hot, line }: { c: AcademyClass & { status: ClassStatus }; hot: boolean; line?: string }) {
   const online = c.type === "online";
   const wait = c.type === "waitlist";
   const badge = online ? "상시 수강" : wait ? "개설 대기" : c.status;
   const applied = c.applied ?? 0;
   const href = ROUTES.classDetail(c.slug);
-  /* (11.17) 확정된 정보만 — 정원·잔여석 바와 장소 줄은 빼고 일정·시간(또는 구성)만 보여준다 */
-  const info: [string, string][] = online
-    ? [["구성", c.months ? `영상 강의 · 수강 기간 ${c.months}개월` : "영상 강의"]]
-    : wait
-      ? [["일정", "인원이 차면 일정 안내"], ["구성", `${CATEGORY_LABELS[c.cat] ?? c.cat} · ${c.weeks ? `${c.weeks}주 과정` : "1일 과정"}`]]
-      : [
-          ["일정", c.date ? `${shortDate(c.date)} 개강${c.weeks ? ` · 총 ${c.weeks}주` : ""}` : (optionLine(c) ?? "신청 후 안내")],
-          ...(c.time ? [["시간", c.time] as [string, string]] : []),
-        ];
   const thumb = c.images?.thumb;
   return (
-    <div className={`class-card has-thumb${hot ? " hot" : ""}`}>
+    <div className={`class-card has-thumb${hot ? " hot" : ""}`} data-cls={c.id}>
       <Link className={`cc-thumb${online ? " on" : ""}${thumb ? " has-img" : ""}`} href={href} aria-label={`${c.name} 클래스 보기`}>
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -94,9 +88,7 @@ function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; ho
           )}
         </div>
         <h3><Link href={href}>{c.name}</Link></h3>
-        <ul className="cc-info">
-          {info.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
-        </ul>
+        {line && <p className="cc-line">{line}</p>}
         <Link className={`btn ${online || wait ? "btn-ghost" : "btn-mint"}`} href={href}>{wait ? "개설 알림 신청" : "클래스 보기"}</Link>
       </div>
     </div>
@@ -140,14 +132,14 @@ export default async function HomePage() {
           <h1>{C.hero.title}</h1>
           <HeroSearch
             placeholder={C.hero.placeholder}
-            suggestions={C.hero.suggest.map((s) => s.t)}
             classes={classes.map((c) => ({ slug: c.slug, name: c.name, summary: c.summary }))}
           />
         </div>
       </section>
     ),
+    /* 로드맵·프로그램은 꺼져 있어도 hidden 으로 그려 둔다 — 고객 화면에는 안 보이고(자리도 없음), 디자인 모드 미리보기에서는 흐리게 보인다 */
     roadmap: () => (
-      <section key="roadmap" id="diagnosis" className="roadmap-section">
+      <section key="roadmap" id="diagnosis" className="roadmap-section" data-dm="road" hidden={!C.visible.roadmap}>
         <div className="wrap">
           <GrowthRoadmap title={C.roadmap.title} description={C.roadmap.desc} tabs={C.roadmap.tabs.map((t) => t.t)} columns={roadmapColumns(C.roadmap)} />
         </div>
@@ -156,15 +148,15 @@ export default async function HomePage() {
     recruit: () => (
       <section key="recruit" className="bg-surface" id="program">
         <div className="wrap">
-          <div className="section-head"><h2>{C.recruit.title}</h2><p>{C.recruit.desc}</p></div>
+          <div className="section-head"><h2>{C.recruit.title}</h2>{C.recruit.desc && <p>{C.recruit.desc}</p>}</div>
           <div className="cards3">
-            {pickRecruit(classes, C.recruit.rule, Number(C.recruit.count) || 3).map((c, i) => <RecruitCard key={c.id} c={c} hot={i === 0} />)}
+            {pickRecruit(classes, C.recruit.rule, Number(C.recruit.count) || 3).map((c, i) => <RecruitCard key={c.id} c={c} hot={i === 0} line={C.recruit.lines[String(c.id)]} />)}
           </div>
         </div>
       </section>
     ),
     programs: () => (
-      <section key="programs" id="academy">
+      <section key="programs" id="academy" data-dm="prog" hidden={!C.visible.programs}>
         <div className="wrap">
           <div className="section-head"><h2>{C.programs.title}</h2><p>{C.programs.desc}</p></div>
           {/* (12.07) 모집중 카드와 같은 카드 틀 — 번호 배지 · 오른쪽 작은 태그(chips) · 설명 · '전체 보기'. 아이콘 없음 */}
@@ -249,7 +241,7 @@ export default async function HomePage() {
   return (
     <div className="site pg-home">
       {C.visible.nav && <SiteHeader hero={C.visible.hero && C.order.indexOf("hero") === C.order.indexOf("nav") + 1} />}
-      {C.order.filter((id) => id !== "nav" && id !== "footer" && C.visible[id as keyof typeof C.visible]).map((id) => sections[id]?.())}
+      {C.order.filter((id) => id !== "nav" && id !== "footer" && (SWITCHED.has(id) || C.visible[id as keyof typeof C.visible])).map((id) => sections[id]?.())}
       <SiteFooter />
     </div>
   );
