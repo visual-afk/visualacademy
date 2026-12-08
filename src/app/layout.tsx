@@ -23,7 +23,9 @@ import "@/styles/pages/auth.css";
 import "@/styles/pages/login.css";
 import "@/styles/pages/legal.css";
 import "@/styles/refund.css";
+import "@/styles/popups.css";
 import RefundPopup from "@/components/site/RefundPopup";
+import SitePopups from "@/components/site/SitePopups";
 
 export const metadata: Metadata = {
   title: {
@@ -44,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
+        <SitePopups />
         {children}
         <RefundPopup />
       </body>

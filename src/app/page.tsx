@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadmap";
-import NoticePopup from "@/components/site/NoticePopup";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
@@ -252,7 +251,6 @@ export default async function HomePage() {
       {C.visible.nav && <SiteHeader hero={C.visible.hero && C.order.indexOf("hero") === C.order.indexOf("nav") + 1} />}
       {C.order.filter((id) => id !== "nav" && id !== "footer" && C.visible[id as keyof typeof C.visible]).map((id) => sections[id]?.())}
       <SiteFooter />
-      <NoticePopup />
     </div>
   );
 }
