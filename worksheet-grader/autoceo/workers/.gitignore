@@ -1,0 +1,6 @@
+node_modules/
+.dev.vars
+.wrangler/
+.cf-token
+build/
+.preview.mjs

@@ -1,0 +1,24 @@
+name = "2000plan-worksheet"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# 시크릿은 코드/파일에 넣지 말고 wrangler secret put 으로 등록하세요:
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_SERVICE_KEY
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put FROM_EMAIL
+#
+# 로컬 개발(npm run dev)용으로는 .dev.vars 파일에 같은 키들을 넣으면 됩니다.
+# (.dev.vars 는 .gitignore 에 포함 — 절대 커밋하지 마세요)
+
+[triggers]
+crons = ["* * * * *"]   # 1분마다 pending 제출 채점
+
+[vars]
+# 비밀이 아닌 설정값만 여기 둡니다.
+ALLOWED_ORIGIN = "*"        # 운영 시 아임웹 도메인으로 좁히세요 (예: https://your.imweb.me)
+CLAUDE_MODEL   = "claude-sonnet-4-6"
+MAX_ATTEMPTS   = "3"
+CLUB_REQUIRED_LECTURES = "8"   # 2000클럽 자격 강의 수 (결정대기 #1 확정 후 조정)

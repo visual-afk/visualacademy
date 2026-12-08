@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 워크시트 채점 서버(Cloudflare Workers) — 따로 빌드·배포한다
+    "worksheet-grader/**",
   ]),
 ]);
 

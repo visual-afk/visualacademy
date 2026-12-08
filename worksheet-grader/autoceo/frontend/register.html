@@ -1,0 +1,177 @@
+<!-- ★ 아임웹 "내 정보 등록" 페이지 코드위젯에 이 전체를 붙여넣으세요 ★ -->
+<!-- 오토사장반 전용 · 개인(대표 1인) 등록만. 결제 직후 안내/마이페이지에 두세요. -->
+<!-- 배포 후 아래 API_URL 을 autoceo-worksheet Worker 주소로 바꾸세요. -->
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+.rg-wrap{
+  --rg-mint:#00F5D4; --rg-mint-deep:#00C4AA; --rg-mint-hover:#00A088; --rg-mint-soft:#EAFCF8;
+  --rg-ink:#141414; --rg-body:#4E5968; --rg-sub:#8B95A1; --rg-hint:#B0B8C1;
+  --rg-line:#E2E6E4; --rg-fill:#F2F4F6; --rg-fill-2:#F9FAFB; --rg-red:#F04452;
+  font-family:'Pretendard',-apple-system,sans-serif;max-width:460px;margin:40px auto;padding:0 20px;box-sizing:border-box;color:var(--rg-ink)}
+.rg-wrap *{box-sizing:border-box;margin:0;padding:0}
+/* 아임웹 테마 폰트/굵기 덮어쓰기 방지 — Pretendard·굵기 강제 */
+.rg-wrap,.rg-wrap *{font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,sans-serif !important;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.rg-badge,.rg-h2,.rg-done-title{font-weight:800 !important}
+.rg-lbl,.rg-btn,.rg-done-desc em,.rg-req{font-weight:700 !important}
+.rg-sub,.rg-note,.rg-done-desc,.rg-inp{font-weight:400 !important}
+.rg-err{font-weight:500 !important}
+/* 폰트 사이즈도 강제 (아임웹이 !important로 크기를 박아도 방어 — 입력칸 16px=iOS 확대 방지) */
+.rg-h2{font-size:23px !important;line-height:1.35 !important}
+.rg-done-title{font-size:22px !important}
+.rg-inp,.rg-btn{font-size:16px !important}
+.rg-lbl,.rg-sub,.rg-done-desc{font-size:15px !important}
+.rg-err{font-size:13.5px !important}
+.rg-note{font-size:13px !important}
+.rg-badge{font-size:12px !important}
+.rg-card{background:#fff;border:1px solid var(--rg-line);border-radius:24px;padding:36px 28px 28px;box-shadow:0 8px 30px rgba(0,196,170,0.08)}
+@media(max-width:480px){.rg-card{padding:28px 20px 20px;border-radius:20px}}
+.rg-badge{display:inline-block;background:var(--rg-mint-soft);color:var(--rg-mint-deep);font-size:12px;font-weight:800;padding:6px 12px;border-radius:8px;letter-spacing:0.3px;margin-bottom:16px}
+.rg-h2{font-size:23px;font-weight:800;color:var(--rg-ink);margin-bottom:8px;letter-spacing:-0.5px}
+.rg-sub{font-size:15px;color:var(--rg-sub);line-height:1.6;margin-bottom:24px}
+
+.rg-field{margin-bottom:22px}
+.rg-lbl{display:block;font-size:15px;font-weight:700;color:var(--rg-ink);margin-bottom:10px}
+.rg-req{color:var(--rg-red);margin-left:3px}
+.rg-inp{width:100%;padding:15px 16px;background:var(--rg-fill-2);border:1px solid var(--rg-line);border-radius:12px;color:var(--rg-ink);font-size:16px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.rg-inp:focus{border-color:var(--rg-mint-deep);background:#fff;box-shadow:0 0 0 4px rgba(0,196,170,0.13)}
+.rg-inp::placeholder{color:var(--rg-hint)}
+.rg-btn{width:100%;padding:16px;border:none;border-radius:14px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;background:var(--rg-mint-deep);color:#fff;transition:background .15s,transform .1s,opacity .2s;margin-top:8px;box-shadow:0 6px 16px rgba(0,196,170,.24)}
+.rg-btn:hover:not(:disabled){background:var(--rg-mint-hover)}
+.rg-btn:active{transform:scale(0.985)}
+.rg-btn:disabled{opacity:0.45;cursor:not-allowed;box-shadow:none}
+.rg-err{background:rgba(240,68,82,0.07);border-radius:12px;padding:13px 16px;font-size:13.5px;color:var(--rg-red);margin-bottom:18px;display:none;line-height:1.5;font-weight:500}
+.rg-err.show{display:block}
+.rg-note{text-align:center;font-size:13px;color:var(--rg-sub);margin-top:18px;line-height:1.7}
+.rg-consent{display:flex;align-items:flex-start;gap:10px;margin:0 2px 4px;font-size:14px;color:var(--rg-body);line-height:1.5;cursor:pointer}
+.rg-consent input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:var(--rg-mint-deep);cursor:pointer}
+.rg-consent b{font-weight:700;color:var(--rg-ink)}
+.rg-spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;animation:rgSpin .6s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes rgSpin{to{transform:rotate(360deg)}}
+.rg-screen{display:none}.rg-screen.active{display:block}
+
+/* 완료 */
+.rg-done-icon{width:64px;height:64px;margin:8px auto 20px;background:var(--rg-mint-soft);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--rg-mint-deep)}
+.rg-done-title{font-size:22px;font-weight:800;color:var(--rg-ink);text-align:center;margin-bottom:10px;letter-spacing:-0.4px}
+.rg-done-desc{font-size:15px;color:var(--rg-body);text-align:center;line-height:1.7}
+.rg-done-desc em{color:var(--rg-mint-deep);font-style:normal;font-weight:700}
+</style>
+
+<div class="rg-wrap">
+  <div class="rg-card">
+
+    <!-- 입력 -->
+    <div class="rg-screen active" id="rgEntry">
+      <div class="rg-badge">내 정보 등록</div>
+      <h2 class="rg-h2">대표님 정보 등록</h2>
+      <p class="rg-sub">결제하신 이메일로 한 번만 등록하면, 워크시트 결과에 대표님 정보가 표시돼요.</p>
+
+      <div class="rg-err" id="rgErr"></div>
+
+      <div class="rg-field">
+        <label class="rg-lbl">결제 이메일<span class="rg-req">*</span></label>
+        <input type="email" class="rg-inp" id="rgEmail" placeholder="example@email.com" />
+      </div>
+      <div class="rg-field">
+        <label class="rg-lbl">대표님 성함<span class="rg-req">*</span></label>
+        <input type="text" class="rg-inp" id="rgName" placeholder="예: 이셀린" />
+      </div>
+      <div class="rg-field">
+        <label class="rg-lbl">휴대폰 번호<span class="rg-req">*</span></label>
+        <input type="tel" class="rg-inp" id="rgPhone" inputmode="numeric" placeholder="010-1234-5678" />
+      </div>
+      <div class="rg-field">
+        <label class="rg-lbl">소속사(매장)명</label>
+        <input type="text" class="rg-inp" id="rgSalon" placeholder="예: 신사점 · 없으면 비워두세요" />
+      </div>
+      <label class="rg-consent">
+        <input type="checkbox" id="rgAlimtalk" />
+        <span>(필수) <b>워크시트 진행 알림톡 수신</b>에 동의합니다. 채점 완료·다음 파트 안내 등을 카카오 알림톡으로 보내드려요.</span>
+      </label>
+      <button class="rg-btn" id="rgBtn" onclick="rgSave()">등록하기</button>
+      <div class="rg-note">결제하신 이메일만 등록할 수 있어요</div>
+    </div>
+
+    <!-- 완료 -->
+    <div class="rg-screen" id="rgDone">
+      <div class="rg-done-icon">✓</div>
+      <h3 class="rg-done-title" id="rgDoneTitle">등록 완료했어요</h3>
+      <p class="rg-done-desc" id="rgDoneDesc">
+        <em id="rgDoneName">대표님</em>, 등록되었어요.<br><br>
+        이제 워크시트 페이지에서 바로 시작할 수 있어요.
+      </p>
+      <a class="rg-btn" id="rgGoBtn" href="#" style="display:block;text-decoration:none;text-align:center;margin-top:24px">강의 보러 가기 →</a>
+      <div class="rg-note">잠시 후 강의 페이지로 자동 이동해요</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ★★★ 배포된 오토사장반 Workers 주소로 변경하세요 (워크시트 위젯과 동일) ★★★ */
+  var API_URL = 'https://autoceo-worksheet.visual-f2e.workers.dev';
+
+  /* 등록 후 이동할 강의 페이지 (비우면 이동 안 함) */
+  var LECTURE_URL = '';
+
+  /* 완료 화면 → 강의 페이지로 (버튼 + 2.5초 후 자동 이동) */
+  function rgGoto(url){
+    if(!url) return;
+    document.getElementById('rgGoBtn').href = url;
+    setTimeout(function(){ window.location.href = url; }, 2500);
+  }
+
+  function showErr(id,msg){
+    var el=document.getElementById(id);
+    el.textContent=msg;el.classList.add('show');
+    setTimeout(function(){el.classList.remove('show')},5000);
+  }
+  function rgShow(id){
+    var s=document.querySelectorAll('.rg-screen');
+    for(var i=0;i<s.length;i++) s[i].classList.remove('active');
+    document.getElementById(id).classList.add('active');
+  }
+
+  /* ===== 개인(대표 1인) 등록 ===== */
+  window.rgSave = function(){
+    var email=document.getElementById('rgEmail').value.trim().toLowerCase();
+    var name=document.getElementById('rgName').value.trim();
+    var salon=document.getElementById('rgSalon').value.trim();
+    var phoneRaw=document.getElementById('rgPhone').value.trim();
+    var phoneDigits=phoneRaw.replace(/[^0-9]/g,'');
+    var alimtalk=document.getElementById('rgAlimtalk').checked;
+    if(!email||email.indexOf('@')<0){showErr('rgErr','올바른 이메일을 입력해주세요.');return;}
+    if(!name){showErr('rgErr','대표님 성함을 입력해주세요.');return;}
+    if(phoneDigits.length<10||phoneDigits.length>11){showErr('rgErr','휴대폰 번호를 정확히 입력해주세요. (예: 010-1234-5678)');return;}
+    if(!alimtalk){showErr('rgErr','알림톡 수신 동의가 필요해요.');return;}
+
+    var btn=document.getElementById('rgBtn');
+    btn.disabled=true;btn.innerHTML='<span class="rg-spinner"></span>등록 중...';
+    fetch(API_URL+'/profile',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email,name:name,salon_name:salon,phone:phoneDigits,alimtalk_consent:alimtalk})
+    }).then(function(r){return r.json()}).then(function(d){
+      btn.disabled=false;btn.textContent='등록하기';
+      if(!d.success){showErr('rgErr',d.message||'등록에 실패했어요.');return;}
+      document.getElementById('rgDoneName').textContent=name+' 대표님';
+      rgShow('rgDone');
+      rgGoto(LECTURE_URL);
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='등록하기';
+      showErr('rgErr','서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.');
+    });
+  };
+
+  /* 엔터로 제출 */
+  document.getElementById('rgSalon').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();rgSave();}
+  });
+  document.getElementById('rgName').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();rgSave();}
+  });
+  document.getElementById('rgPhone').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();rgSave();}
+  });
+})();
+</script>
