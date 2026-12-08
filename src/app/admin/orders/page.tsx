@@ -8,13 +8,17 @@ import "@/styles/pages/admin-ops.css";
 
 export const metadata: Metadata = { title: "수강 관리" };
 
-export default async function OrdersPage() {
+/** ?type=offline|online&stat=all|wait|done|refund — 관리자 홈 카드에서 바로 그 목록으로 */
+export default async function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   await connection();
+  const q = await searchParams;
+  const type = q.type === "online" ? "online" : "offline";
+  const stat = ["wait", "done", "refund"].includes(String(q.stat)) ? (String(q.stat) as "wait" | "done" | "refund") : "all";
   const orders = await getOpsOrders();
   return (
     <div className="admin-ui pg-ops">
       <AdminTopbar />
-      <Orders initial={orders} today={kstToday()} />
+      <Orders initial={orders} today={kstToday()} initialType={type} initialStat={stat} />
     </div>
   );
 }

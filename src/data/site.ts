@@ -34,6 +34,10 @@ export const ROUTES = {
   /** 결제 내역에서 주문 하나를 바로 열기 — refund: 환불 창까지 열기, amount: 규정 환불 금액 미리 채우기 */
   adminPaymentFocus: (orderNo: string, opts: { refund?: boolean; amount?: number | null } = {}) =>
     `/admin/payments?q=${encodeURIComponent(orderNo)}${opts.refund ? "&refund=1" : ""}${opts.amount ? `&amt=${opts.amount}` : ""}`,
+  /** 수강 관리 — type: offline|online, stat: wait|done|refund 로 처음 보일 목록을 고른다 */
+  adminOrders: "/admin/orders",
+  adminMembers: "/admin/members",
+  adminNotice: "/admin/notice",
   adminApplicants: "/admin/applicants",
   adminClaims: "/admin/claims",
   adminAlerts: "/admin/alerts",
