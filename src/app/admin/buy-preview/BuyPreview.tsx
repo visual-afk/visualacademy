@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ROUTES } from "@/data/site";
 import { fullDate, optionWon, priceLabel, won } from "@/lib/format";
-import { mustNoticeFor } from "@/lib/mustNotice";
+import { mustNoticeFor, type MustSettings } from "@/lib/mustNotice";
 import { earlyActive, optionCompare, optionPrice } from "@/lib/pricing";
 import { computeStatus, ctaLabel } from "@/lib/status";
 import type { AcademyClass } from "@/lib/types";
@@ -16,7 +16,7 @@ import type { AcademyClass } from "@/lib/types";
 
 const CLOSED = ["종료", "마감", "품절", "개설대기", "개설예정"];
 
-export default function BuyPreview({ classes }: { classes: AcademyClass[] }) {
+export default function BuyPreview({ classes, must }: { classes: AcademyClass[]; must: MustSettings }) {
   const [slug, setSlug] = useState(classes.find((c) => !c.draft)?.slug ?? classes[0]?.slug ?? "");
   const [picked, setPicked] = useState(false);
   const [optIdx, setOptIdx] = useState(0);
@@ -62,16 +62,17 @@ export default function BuyPreview({ classes }: { classes: AcademyClass[] }) {
           <div className="am-empty"><b>미리 볼 강의가 없어요</b>강의 목록에서 강의를 등록하면 여기서 고객 구매창을 미리 볼 수 있어요.</div>
         </div>
       ) : (
-        <Preview key={c.slug} c={c} picked={picked} setPicked={setPicked} optIdx={optIdx} setOptIdx={setOptIdx} open={open} setOpen={setOpen} />
+        <Preview key={c.slug} c={c} must={must} picked={picked} setPicked={setPicked} optIdx={optIdx} setOptIdx={setOptIdx} open={open} setOpen={setOpen} />
       )}
     </div>
   );
 }
 
 function Preview({
-  c, picked, setPicked, optIdx, setOptIdx, open, setOpen,
+  c, must, picked, setPicked, optIdx, setOptIdx, open, setOpen,
 }: {
   c: AcademyClass;
+  must: MustSettings;
   picked: boolean;
   setPicked: (v: boolean) => void;
   optIdx: number;
@@ -88,7 +89,7 @@ function Preview({
   const needDate = !online && !!c.date;
   const ready = online || !needDate || picked;
   const closed = CLOSED.includes(status);
-  const notice = mustNoticeFor(c);
+  const notice = mustNoticeFor(c, must);
 
   const dateText = online ? `결제일로부터 ${c.months ?? "-"}개월` : c.date ? `${fullDate(c.date)}${c.time ? ` ${c.time}` : ""}` : "신청 후 안내";
   const btnText = closed ? ctaLabel(c, status) : !ready ? "날짜를 먼저 골라주세요" : `${price === 0 ? "무료로 신청하기" : "결제하기"} (미리보기)`;

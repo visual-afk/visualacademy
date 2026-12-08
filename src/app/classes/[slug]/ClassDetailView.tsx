@@ -7,10 +7,11 @@ import { useToast } from "@/components/common/useToast";
 import Accordion from "@/components/site/Accordion";
 import { tileClass } from "@/components/site/ClassThumb";
 import { RefundLink } from "@/components/site/RefundPopup";
-import { COMPANY, ROUTES } from "@/data/site";
+import { ROUTES } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, ddayLabel, optionWon, priceLabel, sessionDatesLabel, won } from "@/lib/format";
+import { atAcademy, MUST_DEFAULT, prepFor, type MustSettings } from "@/lib/mustNotice";
 import { sessionsText } from "@/lib/sessions";
 import { classCompare, classPrice, discountPct, earlyActive, mmdd, optionCompare, optionLine, optionPrice, saleDday, saleName } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel } from "@/lib/status";
@@ -18,16 +19,9 @@ import type { AcademyClass, ClassStatus, Instructor } from "@/lib/types";
 
 type Tab = "info" | "reviews" | "qna" | "refund";
 
-/* '꼭 확인해 주세요'의 환불 요약 — 12.02 확정 환불 규정. 표 전체는 푸터 환불 규정 팝업(디자인 모드 › 푸터)과 같은 내용 */
-const REFUND_SUMMARY = {
-  offline: "강의 7일 전까지 100% · 6~4일 전 90% · 3~1일 전 50% 환불, 강의 당일은 환불이 안 돼요.",
-  online: "영상을 보기 전에는 전액 환불, 시청한 뒤에는 환불이 안 돼요.",
-};
-
-/** 상세 탭 아래 '꼭 확인해 주세요' — 오시는 길 · 준비물(온라인은 수강 방법) · 환불 규정 */
-function Notice({ c, prep }: { c: AcademyClass; prep: string }) {
+/** 상세 탭 아래 '꼭 확인해 주세요' — 오시는 길 · 준비물(온라인은 수강 방법) · 환불 규정 (문구는 관리자 '필수 안내') */
+function Notice({ c, must }: { c: AcademyClass; must: MustSettings }) {
   const online = c.type === "online";
-  const atAcademy = !c.place || c.place.includes("본원");
   return (
     <div className="section">
       <h2>꼭 확인해 주세요</h2>
@@ -42,18 +36,18 @@ function Notice({ c, prep }: { c: AcademyClass; prep: string }) {
             <li>
               <b>오시는 길</b>
               {/* 본원이 아닌 장소(예: 코엑스 세미나)는 장소 이름만 — 주소는 신청 후 문자로 안내 */}
-              {atAcademy ? <>{COMPANY.address} <Link href={ROUTES.about("way")}>지도 보기</Link></> : c.place}
-              <small>강의 장소가 다르면 신청 후 문자로 따로 알려드려요.</small>
+              {atAcademy(c) ? <>{must.way} <Link href={ROUTES.about("way")}>지도 보기</Link></> : c.place}
+              {must.wayNote && <small>{must.wayNote}</small>}
             </li>
             <li>
               <b>준비물</b>
-              {prep || "준비물은 강의가 정해지면 이곳과 신청 완료 화면에 안내해요."}
+              {prepFor(c, must)}
             </li>
           </>
         )}
         <li>
           <b>환불 규정</b>
-          {online ? REFUND_SUMMARY.online : REFUND_SUMMARY.offline} <RefundLink>자세히 보기</RefundLink>
+          {online ? must.refundOnline : must.refundOffline} <RefundLink>자세히 보기</RefundLink>
         </li>
       </ul>
     </div>
@@ -336,7 +330,7 @@ function Lessons({ lessons }: { lessons: { t: string; d: string; hidden?: boolea
   );
 }
 
-export default function ClassDetailView({ c, inst, waitlisted = false }: { c: AcademyClass; inst: Instructor; waitlisted?: boolean }) {
+export default function ClassDetailView({ c, inst, waitlisted = false, must = MUST_DEFAULT }: { c: AcademyClass; inst: Instructor; waitlisted?: boolean; must?: MustSettings }) {
   const router = useRouter();
   const d = getClassDetail(c);
   const status = computeStatus(c);
@@ -487,7 +481,7 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
                 </div>
               )}
 
-              <Notice c={c} prep={d.prep} />
+              <Notice c={c} must={must} />
 
               {d.checklist.length > 0 && (
                 <div className="section">
