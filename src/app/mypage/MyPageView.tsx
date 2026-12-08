@@ -25,6 +25,7 @@ import {
 import { ROUTES } from "@/data/site";
 import { dday, taxNote, won } from "@/lib/format";
 import { logout } from "@/lib/loginState";
+import ReviewModal from "./ReviewModal";
 
 type MyTab = (typeof MY_TABS)[number]["key"];
 
@@ -40,9 +41,16 @@ type InvoiceForm = { p: Receipt; bizNo: string; bizName: string; ceo: string; em
 type Modal = { kind: "receipt"; p: Receipt } | { kind: "invoice"; f: InvoiceForm } | { kind: "claim"; list: MyApplication[] } | { kind: "withdraw" } | { kind: "logout" } | null;
 
 export type MyInfo = typeof mockMe;
-export type MyData = { applications: MyApplication[]; payments: MyPayment[]; courses: MyCourse[] };
+export type MyData = { applications: MyApplication[]; payments: MyPayment[]; courses: MyCourse[]; points?: number };
 
 const MOCK: MyData = { applications: mockApplications, payments: mockPayments, courses: mockCourses };
+
+/** 수강 내역·온라인 수강 카드의 구매평 버튼 */
+function ReviewBtn({ a, onWrite }: { a?: MyApplication; onWrite: (a: MyApplication) => void }) {
+  if (!a?.orderId || !a.review) return null;
+  if (a.review === "done") return <span className="app-reviewed">구매평 작성 완료</span>;
+  return <button type="button" className="app-review" onClick={() => onWrite(a)}>구매평 쓰고 적립금 받기</button>;
+}
 
 /** 2026-10-25T10:00:00Z → 2026.10.25 */
 const dotDate = (iso: string) => iso.slice(0, 10).replace(/-/g, ".");
@@ -72,7 +80,10 @@ function CourseRight({ c, app, onMock }: { c: MyCourse; app?: MyApplication; onM
 
 /** me·data: 로그인한 회원 정보와 신청·결제·수강 내역 (DB 미연결이면 목업) */
 export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyTab; me?: MyInfo; data?: MyData }) {
-  const { applications, payments: myPayments, courses: myCourses } = data;
+  const { applications: loaded, payments: myPayments, courses: myCourses } = data;
+  const [reviewedIds, setReviewedIds] = useState<string[]>([]);
+  /* 방금 구매평을 쓴 신청은 '작성 완료'로 */
+  const applications = loaded.map((a) => (a.orderId && reviewedIds.includes(a.orderId) ? { ...a, review: "done" as const } : a));
   const router = useRouter();
   const [modal, setModal] = useState<Modal>(null);
   const { toast, showToast } = useToast(2400);
@@ -85,6 +96,8 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
   const [claimDone, setClaimDone] = useState<string[]>([]);
 
   const applyList = applications.filter(showInApply);
+  const [writing, setWriting] = useState<MyApplication | null>(null); // 구매평 쓰는 중인 신청
+  const [points, setPoints] = useState(data?.points ?? 0);
   const claimRows = applications.flatMap((a, i) => {
     const info = claimInfo(a, myCourses);
     return info ? [{ a, info, key: a.orderId ?? `mock-${i}` }] : [];
@@ -184,6 +197,7 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
           <div className="profile-info">
             <p className="profile-name">
               {me.name} 님 <span className="badge badge-mint">{me.grade}</span>
+              {data?.points != null && <span className="profile-points">적립금 {won(points)}</span>}
             </p>
             <p className="profile-meta">{[me.email, me.phone].filter(Boolean).join(" · ")}</p>
           </div>
@@ -219,9 +233,10 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
                     <div className="app-right">
                       <span className={`badge ${cls}`}>{label}</span>
                       <span className="app-price">{won(a.price)}</span>
-                      {(a.status === "수강 확정" || a.status === "입금 대기") && (
+                      {(a.status === "수강 확정" || a.status === "입금 대기") && !a.review && (
                         <Link className="app-cancel" href="/mypage?tab=claim">취소·환불 신청</Link>
                       )}
+                      <ReviewBtn a={a} onWrite={setWriting} />
                     </div>
                     {notice && <div className="app-notice">{notice}</div>}
                   </div>
@@ -286,6 +301,7 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
                     </div>
                     <div className="course-right">
                       <CourseRight c={c} app={app} onMock={() => showToast("예시 화면이라 강의가 열리지 않아요")} />
+                      <ReviewBtn a={app} onWrite={setWriting} />
                     </div>
                   </div>
                 );
@@ -393,6 +409,19 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
         </div>
       </div>
 
+      {writing?.orderId && (
+        <ReviewModal
+          orderId={writing.orderId}
+          title={writing.title}
+          onClose={() => setWriting(null)}
+          onDone={(got) => {
+            setReviewedIds((l) => [...l, writing.orderId!]);
+            setPoints((p) => p + got);
+            setWriting(null);
+            showToast(got ? `구매평을 남겼어요 · 적립금 ${won(got)} 적립` : "구매평을 남겼어요");
+          }}
+        />
+      )}
       {modal && (
         <div className="modal-bg" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
           <div className="modal-box" role="dialog" aria-modal="true">

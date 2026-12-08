@@ -35,6 +35,8 @@ export type MyApplication = {
   cancelRequest?: { reason: string; requestedAt: string };
   /** 관리자가 취소·환불 신청을 반려했으면 사유 (수강 확정으로 돌아감) */
   rejected?: { reason: string; at: string };
+  /** 구매평 — can: 쓸 수 있음(수업을 들은 뒤) · done: 이미 씀 */
+  review?: "can" | "done";
 };
 
 export const applications: MyApplication[] = [
