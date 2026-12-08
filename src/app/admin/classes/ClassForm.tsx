@@ -9,6 +9,7 @@ import { SUMMARY_MAX, type ClassInput } from "@/lib/classInput";
 import { sessionDatesLabel, taxBreakdown, weekday } from "@/lib/format";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { IMAGE_BUCKET, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/uploads";
+import { getListSwitches } from "@/data/siteContent";
 import { stepLabel } from "@/lib/status";
 import type { AcademyClass, ClassCategory, PriceOption, RoadmapStep, SaleStatus, TaxType } from "@/lib/types";
 import DetailHtmlEditor from "./DetailHtmlEditor";
@@ -45,6 +46,8 @@ async function uploadImage(classId: number, slot: Slot, file: File): Promise<str
   return publicUrl;
 }
 
+/** 클래스 목록 페이지의 "4단계 로드맵" 스위치 (디자인 모드) */
+const LIST_ROAD_ON = getListSwitches().list.road;
 const draftKey = (id: number) => `va-class-draft-${id}`;
 
 const CATS: { key: ClassCategory; label: string }[] = [
@@ -504,6 +507,8 @@ export default function ClassForm({ mode, src }: { mode: Tab; src?: AcademyClass
               <p className="cb-label">메인 페이지 성장 로드맵 연결</p>
               <div className="field" style={{ marginBottom: 12 }}>
                 <span className="lbl">이 강의가 속하는 단계</span>
+                {/* 12.08: 로드맵을 꺼 둬도 단계는 저장된다 (디자인 모드 "이 페이지에 보이기") */}
+                {!LIST_ROAD_ON && <p className="hint" style={{ margin: "0 0 8px" }}>지금 클래스 페이지에서는 로드맵이 꺼져 있어요. 단계는 저장되고, 켜면 반영돼요.</p>}
                 <div className="seg">
                   <button type="button" className={step === null ? "on" : undefined} onClick={() => setStep(null)}>해당 없음</button>
                   {([1, 2, 3, 4] as RoadmapStep[]).map((s) => (

@@ -156,3 +156,19 @@
 - 고객 조회 API: `GET /api/classes/:slug/asks` — 공개 문의 + 로그인한 본인의 비공개 문의만 내용·답변 공개. 남의 비공개 문의는 "비공개 문의입니다"로만, 이름은 김○○처럼 가려서 내려줌 (서버에서 가림, 원문 이름·내용은 응답에 넣지 않기)
 - 관리자 API: 목록(`source`·강의·주제·상태 필터, 강의 이름 검색) · 답변 등록/수정(`reply`, `replied_at`, 상태 done) · 상태·메모 변경은 기존 `PATCH /api/admin/inquiries/:id` 와 같은 모양
 - 프론트 교체 지점: `src/app/classes/[slug]/ClassDetailView.tsx` 의 `AskForm` submit(지금 '준비 중' 안내 → POST 후 목록 새로고침, 그 아래 문의·답변 목록 표시) / `src/lib/api.ts` `getInquiries()` 매핑(지금 `payload.source·class_name·class_id·topic·is_private` 를 읽고 없으면 biz — 새 컬럼·조인으로 교체) / `src/app/admin/inquiries/Inquiries.tsx` 답변 입력칸 추가
+
+## 홈페이지 12.08 — 디자인 모드 섹션 스위치 · 카드 한 줄 글 · 네이버 지도
+
+지금은 화면만 있고 저장은 브라우저(localStorage)까지만 돼요. 고객 화면은 아래 기본값(코드)으로 보여요.
+
+- **섹션 스위치 "이 페이지에 보이기"** — 페이지마다 따로 저장.
+  - 메인: `visible.roadmap`(기본 켜짐) · `visible.programs`(기본 꺼짐) — `DEF_MAIN.visible`
+  - 클래스 목록: `visible.roadmap`(기본 꺼짐) — `DEF_LIST.visible`
+  - 온라인 강의(`/classes?cat=온라인`): `onlineRoad`(기본 꺼짐) — `DEF_LIST.onlineRoad`
+  - 필요한 것: 디자인 모드 "게시하기" = `PUT /api/content/:page` (main · list), 고객 페이지 = `GET /api/content/:page` (없으면 기본값). `getMainContent()` · `getListSwitches()` 본문을 fetch 로 바꾸면 돼요.
+  - 꺼진 영역은 고객 페이지에서 `hidden` 으로 그려져요(자리 없음). STEP 라벨(`data-dm-step`)은 그 페이지 로드맵 스위치를 따라가요. 강의 등록의 "단계"는 스위치와 상관없이 그대로 저장.
+- **메인 VISUAL CLASS 카드 한 줄 글 (30자)** — 강의마다 1개. 요약 소개(150자, 상세페이지용)와 별개.
+  - 지금: 메인 콘텐츠 `recruit.lines` = `{ [강의 id]: 글 }` (디자인 모드에서 카드를 눌러 입력).
+  - 필요한 것: 저장 자리 — 메인 콘텐츠 JSON 에 그대로 두거나, `classes.card_line text`(30자) 컬럼. 어느 쪽이든 `page.tsx` 의 `C.recruit.lines[id]` 만 바꾸면 돼요.
+- **오시는 길 네이버 지도** — 키 발급 전에는 "네이버 지도에서 길찾기" 칸(누르면 새 창)으로 대신해요.
+  - 필요한 것: 네이버 클라우드 플랫폼 → Maps → Application 등록(Dynamic Map · Geocoding 사용), 서비스 URL 에 사이트 주소 등록 → 받은 Client ID 를 Vercel 환경변수 `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID` 로 넣고 다시 배포. 그러면 같은 칸에 지도가 그려져요.

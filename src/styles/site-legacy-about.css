@@ -35,10 +35,11 @@
   .logo-img{display:block;height:22px;width:auto}
   .foot-top .logo-img{height:20px}
   @media(max-width:520px){.site-header .logo-img{height:17px}}
-  .navlinks{display:flex;gap:28px;flex:1;font-size:14.5px;color:var(--ink-2)}
-  .navlinks a{text-decoration:none;transition:color .15s}
-  .navlinks a.on{color:var(--ink);font-weight:700}
-  .navlinks a:hover{color:var(--ink)}
+  /* 메뉴 (12.08): 모든 고객 페이지 같은 모습 — 16px 검정 굵게 · 지금 페이지 2px 밑줄 · 올리면 연회색 바탕 */
+  .navlinks{display:flex;gap:4px;flex:1;font-size:16px;font-weight:700;color:var(--ink)}
+  .navlinks a{position:relative;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--ink);transition:background .15s}
+  .navlinks a:hover{background:var(--surface);color:var(--ink)}
+  .navlinks a.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;background:var(--ink)}
   .navutil{display:flex;align-items:center;gap:14px;margin-left:auto}
   .icon-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);text-decoration:none}

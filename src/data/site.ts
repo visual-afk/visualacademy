@@ -6,6 +6,8 @@ export const COMPANY = {
   address: "서울 강남구 언주로 622 (논현동, 구암빌딩) 1층",
   phone: "010-2755-7452",
   kakao: "_bipxhn",
+  /** 카카오 채널 (상담 신청 버튼 · 오시는 길 연락처) */
+  kakaoUrl: "https://pf.kakao.com/_bipxhn",
   email: "visual7452@gmail.com",
   hours: "평일 10:00 ~ 19:00 (주말·공휴일 휴무)",
 };

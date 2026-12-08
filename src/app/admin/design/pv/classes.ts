@@ -9,7 +9,7 @@ import { classes } from "@/data/classes";
 import { COMPANY } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
-import { dayLabel, ddayLabel, fullDate, priceLabel } from "@/lib/format";
+import { ddayLabel, fullDate, priceLabel } from "@/lib/format";
 import { optionLine } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel, STEP_NAMES } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
@@ -19,7 +19,6 @@ type Row = AcademyClass & { status: ClassStatus };
 const ROWS: Row[] = classes.filter((c) => !c.draft).map((c) => ({ ...c, status: computeStatus(c) }));
 const ORDER = ROWS.filter((c) => c.cat === "정석").sort((a, b) => (a.level ?? 0) - (b.level ?? 0));
 const OTHERS = ROWS.filter((c) => c.cat !== "정석");
-const ROW_CATS = ["특강", "세미나", "경영", "온라인"];
 const CAT_SHORT: Record<string, string> = { 특강: "특강", 세미나: "세미나", 경영: "경영", 온라인: "ON" };
 
 /* ── ClassThumb ── */
@@ -71,11 +70,14 @@ function linkedCard(c: Row) {
   return `<div class="linked-card${ended ? " past" : ""}" data-cat="${esc(c.cat)}"><div class="linkrow">${thumb(c)}<div class="lr-txt"><span class="badge ${ended ? "badge-ended" : "badge-line"}">${ended ? "종료" : esc(c.cat)}</span><h4><a class="card-link">${esc(c.name)}</a></h4></div></div>
     <p class="lc-meta">${esc(metaLine(c, false))}<span class="sep">·</span>${esc(c.place)}</p>${classBtn(c)}</div>`;
 }
-function rowCard(c: Row) {
-  return `<div class="row-card${c.status === "종료" || c.status === "품절" ? " past" : ""}"><div class="rctop"><span class="badge badge-line">${esc(c.cat)}</span><span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span></div>
+/* ClassList RowCard (12.08) — 오프라인/온라인 강의 배지 · 상태(오프라인만) · 이름 · 장소 또는 수강 기간 · STEP 라벨(data-dm-step) */
+const isOnline = (c: AcademyClass) => c.type === "online" || c.cat === "온라인";
+function rowCard(c: Row, stepOn: boolean) {
+  const online = isOnline(c);
+  return `<div class="row-card"><div class="rctop"><span class="badge badge-line">${online ? "온라인 강의" : "오프라인 강의"}</span>${online ? "" : `<span class="badge ${badgeClass(c.status)}">${esc(c.status === "개설대기" ? "개설 대기" : c.status)}</span>`}</div>
     <div class="headrow">${thumb(c)}<div class="ht"><h3><a class="card-link">${esc(c.name)}</a></h3></div></div>
-    ${c.status !== "품절" ? `<p class="meta">${esc(dayLabel(c.day))}<span class="sep">·</span>${esc(c.time)}</p>` : ""}<p class="meta" style="margin-top:2px">${esc(metaLine(c, true))}</p>
-    <div class="tags">${c.step ? `<span class="step-chip s${c.step}">STEP ${c.step} · ${esc(STEP_NAMES[c.step - 1])}</span>` : ""}${c.cert ? `<span class="tagchip">수료증 발급</span>` : ""}${c.noob ? `<span class="tagchip">비전공자 가능</span>` : ""}</div>
+    <p class="meta">${esc(online ? (c.months ? `상시 · 수강 기간 ${c.months}개월` : "상시") : "서울 강남구 언주로 622 비주얼아카데미")}</p>
+    <div class="tags">${c.step ? `<span class="step-chip s${c.step}" data-dm-step=""${stepOn ? "" : " hidden"}>STEP ${c.step} · ${esc(STEP_NAMES[c.step - 1])}</span>` : ""}${c.cert ? `<span class="tagchip">수료증 발급</span>` : ""}${c.noob ? `<span class="tagchip">비전공자 가능</span>` : ""}</div>
     ${classBtn(c)}</div>`;
 }
 
@@ -106,8 +108,6 @@ function roadmap(d: any) {
   </div></section>`;
 }
 
-const SELECT_OPTS = ["분류", "분야", "대상", "요일", "수료증", "비전공자"];
-
 export const PV_LIST: PagePreview = {
   root: "site pg-classes",
   before: commonBefore("classes"),
@@ -116,13 +116,9 @@ export const PV_LIST: PagePreview = {
     pagehead: (d) => `<section class="list-head"><div class="wrap"><h1>${esc(d.title)}</h1><p>${nl(d.desc)}</p>
       <form class="searchrow"><input type="text" readonly placeholder="${esc(d.placeholder)}"><button type="button" class="btn btn-mint">${esc(d.btn)}</button></form></div></section>`,
     roadmap: (d) => roadmap(d),
-    filters: (d) => `<section class="filterbar"><div class="wrap">
-        <div class="frow"><span class="flabel">상태</span>${(d.status || []).map((t: any, i: number) => `<button type="button" class="tab${i === 0 ? " on" : ""}">${esc(t.t)}</button>`).join("")}</div>
-        <div class="frow selectbar"><span class="flabel">필터</span>${(d.selects || []).map((t: any, i: number) => `<select aria-label="${esc(SELECT_OPTS[i] ?? "")}" disabled style="cursor:pointer"><option>${esc(t.t)}</option></select>`).join("")}<button type="button" class="reset-link">${esc(d.reset)}</button></div>
-      </div></section>
+    filters: (d) => `<section class="filterbar"><div class="wrap"><div class="frow"><span class="flabel">${esc(d.label)}</span>${(d.cats || []).map((t: any) => `<button type="button" class="tab">${esc(t.t)}</button>`).join("")}</div></div></section>
       <section style="padding:0"><div class="wrap"><div class="viewtoggle"><button type="button" class="vtab active">${esc(d.viewA)}</button><button type="button" class="vtab">${esc(d.viewB)}</button></div>
-        <div class="resultmeta">총 <b>${ROWS.filter((c) => c.status !== "종료").length}</b>개 클래스</div>
-        <div class="frow" style="padding:6px 0 0;gap:6px;flex-wrap:wrap"><span class="flabel">분류</span>${(d.cats || []).map((t: any) => `<span class="tagchip">${esc(t.t)}</span>`).join("")}</div></div></section>`,
+        <div class="resultmeta">총 <b>${ROWS.filter((c) => c.status !== "종료" && c.status !== "품절").length}</b>개 클래스</div></div></section>`,
     curriculum: (d) => {
       const cols = ORDER.map((oc) => {
         const linked = OTHERS.filter((r) => r.step === oc.level && r.status !== "종료");
@@ -131,11 +127,7 @@ export const PV_LIST: PagePreview = {
       return `<section style="padding:0"><div class="wrap"><div class="order-section"><div class="order-head"><div><h2>${esc(d.title)}</h2><p>${nl(d.desc)}</p></div><a>${esc(d.link)}</a></div>
         <div class="order-track"><div class="order-line"></div><div class="order-row">${cols}</div></div></div></div></section>`;
     },
-    rows: (d, all) => {
-      const groups = ROW_CATS.map((cat, i) => ({ label: d.list?.[i]?.t ?? cat, items: OTHERS.filter((c) => c.cat === cat && c.status !== "종료") }));
-      return `${tag(`'${esc(all.filters?.viewB)}' 화면`)}<section style="padding:0"><div class="wrap">${groups.map((g) =>
-        `<div class="row-section"><div class="row-head"><h2>${esc(g.label)}</h2><span>${g.items.length}개</span></div><div class="row-scroll">${g.items.map(rowCard).join("")}</div></div>`).join("")}</div></section>`;
-    },
+    rows: (_d, all) => `${tag(`'${esc(all.filters?.viewB)}' 화면`)}<section style="padding:0"><div class="wrap"><div class="all-grid">${ROWS.filter((c) => c.status !== "종료" && c.status !== "품절").map((c) => rowCard(c, !!all.visible?.roadmap)).join("")}</div></div></section>`,
     empty: (d) => `${tag("검색 결과가 없을 때")}<section style="padding:0"><div class="wrap"><div class="empty"><p class="big">${esc(d.big)}</p><p>${nl(d.desc)}</p><button type="button" class="btn btn-mint">${esc(d.btn)}</button></div></div></section>`,
   },
 };

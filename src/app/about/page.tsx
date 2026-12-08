@@ -3,8 +3,10 @@ import { Fragment } from "react";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import TabBar, { pickTab } from "@/components/site/TabBar";
+import { COMPANY } from "@/data/site";
 import { getAboutContent, getMainContent } from "@/data/siteContent";
 import InstructorSlider from "../InstructorSlider";
+import NaverMap from "./NaverMap";
 import PartnerForm from "./PartnerForm";
 
 export const metadata: Metadata = { title: "아카데미 소개" };
@@ -199,15 +201,16 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="map-img" src={C.way.mapImg} alt={`${C.way.title} 약도`} />
               ) : (
-                <div className="map-box">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 1 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                  <p>{C.way.mapNote}</p>
-                </div>
+                /* 12.08 네이버 지도 — 키 발급 전에는 누르면 네이버 지도가 열리는 칸 */
+                <NaverMap address="서울 강남구 언주로 622" query="서울 강남구 언주로 622" place={C.way.title} />
               )}
               <div className="info-list">
                 <div className="info-row"><span className="info-label">주소</span><span className="info-val"><Rich text={C.way.addr} /></span></div>
-                <div className="info-row"><span className="info-label">전화</span><span className="info-val">{C.way.tel}</span></div>
-                <div className="info-row"><span className="info-label">운영 시간</span><span className="info-val">{C.way.hours}</span></div>
+                <div className="info-row">
+                  <span className="info-label">{C.way.telLabel}</span>
+                  <span className="info-val"><a className="info-link" href={COMPANY.kakaoUrl} target="_blank" rel="noopener noreferrer">{C.way.tel}</a></span>
+                </div>
+                <div className="info-row"><span className="info-label">{C.way.hoursLabel}</span><span className="info-val">{C.way.hours}</span></div>
               </div>
             </div>
           )}
