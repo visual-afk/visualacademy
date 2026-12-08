@@ -52,8 +52,7 @@ const SEC_MAIN: Record<string, SectionSchema> = {
     { note: "카드 번호(01·02·03)는 순서대로 자동으로 붙어요. 작은 태그는 카드 오른쪽 위에 작게 보여요." }] },
   online: { name: "온라인 강의 배너", sub: "태그 · 문구 · 특징 · 버튼 · 가격", fields: [
     { k: "tag", l: "작은 태그", t: "text", hint: "비우면 숨김" }, { k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "text" },
-    { k: "feats", l: "특징 (체크 표시)", t: "text", hint: "쉼표로 구분" }, { k: "btn", l: "버튼 문구", t: "text" },
-    { k: "priceName", l: "버튼 아래 상품 이름", t: "text" }, { k: "price", l: "버튼 아래 가격", t: "text", hint: "비우면 가격 줄을 숨김" }] },
+    { k: "feats", l: "특징 (체크 표시)", t: "text", hint: "쉼표로 구분" }, { k: "btn", l: "버튼 문구", t: "text" }] },
   instructors: { name: "강사 소개", sub: "분류 탭 · 강사 카드 (사진 · 이력 · 소개)", fields: [
     { k: "title", l: "섹션 제목", t: "text" }, { k: "desc", l: "섹션 설명", t: "text" },
     { k: "cats", l: "분류 탭", t: "text", hint: "쉼표로 구분 — '전체' 탭은 자동으로 맨 앞에 붙어요" },

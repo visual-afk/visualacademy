@@ -7,7 +7,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
 import { getMainContent, type MainContent } from "@/data/siteContent";
 import { getClasses } from "@/lib/api";
-import { dday, priceLabel, shortDate } from "@/lib/format";
+import { dday, shortDate } from "@/lib/format";
 import { optionLine } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
@@ -97,12 +97,6 @@ function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; ho
         <ul className="cc-info">
           {info.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
         </ul>
-        {c.price !== null && (
-          <p className="price">
-            {priceLabel(c)}
-            {c.price > 0 && c.taxType === "exempt" && <small>면세</small>}
-          </p>
-        )}
         <Link className={`btn ${online || wait ? "btn-ghost" : "btn-mint"}`} href={href}>{wait ? "개설 알림 신청" : "클래스 보기"}</Link>
       </div>
     </div>
@@ -203,7 +197,6 @@ export default async function HomePage() {
             </div>
             <div className="ob-cta">
               <Link className="btn btn-mint" href={ROUTES.classList("온라인")}>{C.online.btn}</Link>
-              {C.online.price && <small>{C.online.priceName} <b>{C.online.price}</b></small>}
             </div>
           </div>
         </div>
