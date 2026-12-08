@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { bad, guardAdmin } from "@/lib/adminApi";
 import { getClassById } from "@/lib/api";
 import { classColumns, detailPatch, validateClassInput, type ClassInput } from "@/lib/classInput";
-import { fullDate } from "@/lib/format";
-import { notifyOnce } from "@/lib/notify";
+import { sendWaitlistOpen } from "@/lib/waitlist";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
 /** PUT /api/admin/classes/:id — 기본 정보 저장 */
@@ -32,19 +31,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext<"/api/a
   const opened = (prev.type === "waitlist" || prev.type === "upcoming") && v.opType === "offline" && !v.draft && v.date;
   let notified = 0;
   if (opened) {
-    const { data: alerts } = await db.from("waitlist_alerts").select("id, phone").eq("class_id", id).is("notified_at", null);
-    const link = `${request.nextUrl.origin}/classes/${prev.slug}`;
-    for (const a of alerts ?? []) {
-      const r = await notifyOnce("waitlist-open", a.id, a.phone, {
-        "#{클래스명}": v.name,
-        "#{일정}": `${fullDate(v.date!)} ${v.time?.split("~")[0] ?? ""}`.trim(),
-        "#{링크}": link,
-      });
-      if (r.sent) {
-        notified++;
-        await db.from("waitlist_alerts").update({ notified_at: new Date().toISOString() }).eq("id", a.id);
-      }
-    }
+    notified = (await sendWaitlistOpen({ id, slug: prev.slug, name: v.name, date: v.sessions?.[0]?.date ?? v.date!, time: v.time }, request.nextUrl.origin)).sent;
   }
   return NextResponse.json({ id, slug: prev.slug, notified });
 }
