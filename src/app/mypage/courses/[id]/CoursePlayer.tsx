@@ -42,7 +42,6 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
     if (!box.current || !current) return;
     const p = progress[current.id];
     startAt.current = p && !p.done ? p.sec : 0;
-    // 아직 완료하지 않은 강의는 본 데까지만 앞으로 갈 수 있다 (완료한 강의는 자유롭게)
     let reach = reachOf(p);
     let done = Boolean(p?.done);
     const player = new Player(box.current, {
@@ -89,11 +88,6 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
       last = { sec: seconds, dur: duration };
       if (seconds <= reach + SEEK_SLACK_SEC) reach = Math.max(reach, seconds);
       if (Math.abs(seconds - lastSaved) >= SAVE_EVERY_SEC) save(seconds, duration);
-    });
-    player.on("seeked", ({ seconds }) => {
-      if (done || seconds <= reach + SEEK_SLACK_SEC) return;
-      player.setCurrentTime(reach).catch(() => {});
-      setNotice("처음 듣는 강의는 아직 안 본 부분으로 건너뛸 수 없어요. 다 들은 뒤에는 자유롭게 돌려볼 수 있어요.");
     });
     player.on("pause", ({ seconds, duration }) => save(seconds, duration));
     player.on("ended", ({ duration }) => save(duration, duration));
