@@ -187,4 +187,18 @@ export interface Inquiry {
   body: string;
   /** 담당자 메모 (고객 비공개) */
   memo: string;
+  /** 들어온 곳 (12.08) — class 강의 상세 문의 · kakao 카카오톡 채널 · biz 제휴·가맹 폼. 없으면 biz 로 본다 */
+  source?: InquirySource;
+  /** 강의 문의일 때 문의한 강의 이름·id */
+  className?: string;
+  classId?: string;
+  /** 강의 문의 주제 */
+  topic?: InquiryTopic;
+  /** 강의 문의 — 비공개로 남겼는지 */
+  isPrivate?: boolean;
 }
+
+export type InquirySource = "class" | "kakao" | "biz";
+
+/** 강의 문의 주제 (12.08) — 고객 화면 ClassDetailView 의 주제 버튼과 같은 값 */
+export type InquiryTopic = "수업 내용" | "일정·장소" | "결제·환불" | "준비물" | "기타";
