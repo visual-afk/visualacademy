@@ -49,6 +49,10 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
       url: `https://vimeo.com/${current.vimeoId}${current.vimeoHash ? `/${current.vimeoHash}` : ""}`,
       responsive: true,
       dnt: true,
+      // 영상 위 제목(파일명)·업로더 이름·프로필 사진 숨기기
+      title: false,
+      byline: false,
+      portrait: false,
     });
     let lastSaved = -SAVE_EVERY_SEC;
     let last = { sec: 0, dur: 0 };
