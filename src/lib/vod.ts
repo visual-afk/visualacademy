@@ -3,7 +3,7 @@ import { coursePct, DONE_RATIO, nextReach, unlockedIds, type LessonProgress } fr
 import { notifyMilestone } from "./nudges";
 import { getAdminSupabase } from "./supabase/admin";
 import { isRestricted } from "./restrictions";
-import { cleanEmail, ensure2000User, getWsStates, twokplanConfigured, wsKey, type WsLink, type WsState } from "./twokplan";
+import { ensure2000User, getWsStates, markSiteMember, twokplanConfigured, worksheetIdentity, wsKey, type WsLink, type WsState } from "./twokplan";
 
 /*
  * 온라인 강의 (Vimeo 비공개 영상). 영상 주소는 수강권한·기한을 서버에서 확인한 뒤에만 내려준다.
@@ -166,8 +166,8 @@ export async function saveProgress(course: Course, videoId: string, sec: number,
 /* ── 기존 워크시트(2000플랜 · 오토사장반) 연결 ── */
 
 export type WorksheetSync = {
-  /** 채점 결과를 받을 이메일 — 없으면 수강생에게 먼저 물어본다 */
-  email: string | null;
+  /** 워크시트에서 이 회원을 구분하는 이메일 (묻지 않는다 — twokplan.worksheetIdentity). 위젯에 미리 넣는다 */
+  email: string;
   /** 강의 id → 낸 워크시트 상태 */
   states: Record<string, WsState>;
   videos: CourseVideo[];
@@ -182,18 +182,19 @@ export type WorksheetSync = {
  */
 export async function refreshWorksheets(
   course: Course,
-  profile: { name: string | null; email: string | null; worksheetEmail: string | null },
+  profile: { id: string; name: string | null; email: string | null; shop: string | null },
   origin?: string,
 ): Promise<WorksheetSync> {
-  const raw = profile.worksheetEmail || profile.email;
-  const email = raw ? cleanEmail(raw) : null;
+  const email = worksheetIdentity(profile);
   const all = await getClassVideos(course.classId);
   const linked = all.filter((v) => v.ws);
   const base = { email, states: {}, videos: course.videos, pct: pctOf(all, course.progress, course.wsDone), connected: twokplanConfigured() };
-  if (!linked.length || !email || !base.connected) return base;
+  if (!linked.length || !base.connected) return base;
 
+  // 사이트 회원 표시 — 채점 서버가 메일 대신 사이트에 알리고(알림톡), 결과는 강의 화면에서 본다
+  await markSiteMember(email, profile.id).catch((e) => console.error("[2000plan] site_members", (e as Error).message));
   if (linked.some((v) => v.ws!.source === "2000plan")) {
-    await ensure2000User(email, profile.name, course.expiresAt).catch((e) => console.error("[2000plan] 등록 실패", (e as Error).message));
+    await ensure2000User(email, profile.name, course.expiresAt, profile.shop).catch((e) => console.error("[2000plan] 등록 실패", (e as Error).message));
   }
   let byKey: Record<string, WsState>;
   try {
@@ -216,14 +217,4 @@ export async function refreshWorksheets(
     await milestones(course, pct, origin, remainingOf(all, course.progress, wsDone));
   }
   return { email, states, videos: changed ? withLocks(all, course.progress, course.unlockAll, wsDone) : course.videos, pct, connected: true };
-}
-
-export async function getWorksheetEmail(profileId: string): Promise<string | null> {
-  const { data } = await getAdminSupabase().from("profiles").select("worksheet_email").eq("id", profileId).maybeSingle();
-  return data?.worksheet_email ?? null;
-}
-
-export async function setWorksheetEmail(profileId: string, email: string) {
-  const { error } = await getAdminSupabase().from("profiles").update({ worksheet_email: email, updated_at: new Date().toISOString() }).eq("id", profileId);
-  if (error) throw new Error(error.message);
 }

@@ -16,6 +16,7 @@ import {
 import { getPart } from '../parts/registry';
 import { grade } from './claude';
 import { sendEmail } from './resend';
+import { notifySite } from './site';
 
 // 자동 재큐잉 상한. 이만큼 해도 계속 실패하면 진짜 문제이므로 error로 남겨 둔다.
 const MAX_AUTO_REQUEUE = 3;
@@ -107,6 +108,7 @@ export async function gradeOne(env: Env, sub: Submission): Promise<void> {
 
   const { subject, html } = mod.buildEmail(sub.data, feedback);
   await saveEmailHtml(env, sub.id, html); // 재발송이 이 본문을 재사용한다
+  await notifySite(env, 'autoceo', sub.id);
 
   // 발송 실패는 여기서 삼킨다. 예외를 위로 던지면 markError가 status를 scored → error로
   // 덮고, cron은 pending만 집으므로 영원히 재시도되지 않는다.

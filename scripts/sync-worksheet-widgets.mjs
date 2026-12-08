@@ -8,6 +8,8 @@
  *  - ?email= 로 이메일 칸을 미리 채움 · 2000플랜은 ?part=&lecture= 강의를 바로 열고 이메일 확인까지
  *  - 제출이 성공하면 부모 창(플레이어)에 알림 → 플레이어가 서버에서 제출 여부를 다시 확인하고 다음 강의를 연다
  *  - 높이를 부모 창에 알려 iframe 크기를 맞춘다
+ *  - ?site=1 (사이트 강의 화면): 이메일 칸·마케팅 메일 동의를 숨기고 "메일로 보내드려요" 문구를 카카오톡으로 바꾼다
+ *    (사이트 회원은 이메일을 묻지 않고, 결과는 강의 화면·알림톡으로 받는다 — 채점 서버 lib/site.ts)
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -21,6 +23,7 @@ const SHIM = `<script>
 (function () {
   var q = new URLSearchParams(location.search);
   var EMAIL = q.get("email") || "", LECTURE = Number(q.get("lecture")) || 0;
+  var SITE = q.get("site") === "1";
   function post(m) { m.source = "va-worksheet"; try { parent.postMessage(m, location.origin); } catch (e) {} }
   var orig = window.fetch;
   window.fetch = function (input) {
@@ -32,6 +35,40 @@ const SHIM = `<script>
   function fill() {
     if (!EMAIL) return;
     ["wsEmail", "f_email"].forEach(function (id) { var el = document.getElementById(id); if (el && !el.value) el.value = EMAIL; });
+  }
+  if (SITE) {
+    var WORDS = [
+      [/결제하실 때 등록한 이메일을 입력해주세요\./g, "워크시트를 불러오고 있어요."],
+      [/ ?(이)?메일이 안 보이면 스팸함(도|을) 확인해 ?(보세요|주세요)\.?/g, ""],
+      [/스팸함도 한 번 확인해주세요/g, ""],
+      [/결과 메일에서/g, "결과에서"],
+      [/(이)?메일로/g, "카카오톡으로"],
+      [/메일을 보내드려요/g, "결과를 카카오톡으로 알려드려요"],
+    ];
+    var hide = function (el) { if (el) el.style.setProperty("display", "none", "important"); };
+    var tidy = function () {
+      hide(document.querySelector("#wsStep0 .ws-field"));
+      var f = document.getElementById("f_email");
+      if (f) { hide(f); var lb = f.previousElementSibling; if (lb && lb.tagName === "LABEL" && /메일/.test(lb.textContent)) hide(lb); }
+      [].forEach.call(document.querySelectorAll("button"), function (b) { if (/이메일 다시 입력/.test(b.textContent)) hide(b); });
+      var m = document.getElementById("f_mkt");
+      if (m) hide(m.closest("label"));
+      var done = document.getElementById("wsDoneEmail");
+      if (done && done.parentNode && /@/.test(done.textContent)) done.parentNode.innerHTML = "AI가 채점을 시작했어요.<br>끝나면 강의 화면에 결과가 나오고 카카오톡으로 알려드려요.";
+      var done9 = document.getElementById("doneEmail");
+      if (done9 && /@/.test(done9.textContent)) done9.textContent = "결과가 나오면 강의 화면에서 보고, 카카오톡으로 알려드려요";
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), t;
+      while ((t = w.nextNode())) {
+        var v = t.nodeValue, o = v;
+        if (!/메일/.test(v)) continue;
+        WORDS.forEach(function (r) { v = v.replace(r[0], r[1]); });
+        if (v !== o) t.nodeValue = v;
+      }
+    };
+    document.addEventListener("DOMContentLoaded", function () {
+      tidy();
+      new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
   }
   var n = 0, t = setInterval(function () { fill(); if (++n > 60) clearInterval(t); }, 500);
   document.addEventListener("focusin", fill);

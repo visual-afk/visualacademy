@@ -8,12 +8,15 @@ import { expireUnpaidOrders } from "@/lib/orders";
 import { courseLink, nudgeBudget } from "@/lib/nudges";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getMustNotice } from "@/lib/mustNoticeServer";
+import { recentSiteScored, twokplanConfigured } from "@/lib/twokplan";
+import { notifyWsScored } from "@/lib/wsNotify";
 
 /*
  * GET /api/cron/notify — Vercel Cron 이 매일 09:00 KST 에 부른다 (vercel.json).
  * ① 개강 3일 전 준비물·오시는 길 ② 온라인 수강 만료 30일 전 안내
  * ③ 온라인 강의 넛지 — 기한 임박 저진도 > 워크시트만 남음 > 결제 후 안 틂 > 무활동 순으로 하루 한 통 (규칙 lib/learning.ts, 제한 lib/nudges.ts)
  * ④ 기한이 어제 끝난 사람 (완강 못 함)
+ * ⑤ 워크시트 채점 결과 알림톡 — 채점 서버 웹훅을 놓친 것 (최근 2일)
  * ⓪ 입금 기한이 지난 가상계좌 주문 — 입금됐으면 수강확정, 아니면 취소해 자리 반환 (토스 웹훅이 안 온 경우 대비)
  * notifyOnce 라 여러 번 돌아도 한 번만 나간다. 템플릿 ID 가 아직 없으면 조용히 건너뛴다.
  */
@@ -25,7 +28,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const db = getAdminSupabase();
-  const result = { d3: 0, expire30: 0, idle: 0, behind: 0, start: 0, wsPending: 0, expired: 0, vbankConfirmed: 0, vbankCancelled: 0, vbankFailed: [] as string[] };
+  const result = { d3: 0, expire30: 0, idle: 0, behind: 0, start: 0, wsPending: 0, expired: 0, wsScored: 0, vbankConfirmed: 0, vbankCancelled: 0, vbankFailed: [] as string[] };
 
   // ⓪ 입금 기한 지난 가상계좌 — 개강 3일 전 안내보다 먼저 (그 사이 입금 확인된 사람도 안내 받게)
   try {
@@ -182,6 +185,17 @@ export async function GET(request: NextRequest) {
       "#{진도}": `${e.progress}%`,
     });
     if (res.sent) result.expired++;
+  }
+
+  // ⑤ 워크시트 채점 결과 — 보통은 채점 서버가 바로 알려 준다(/api/worksheets/scored). 놓친 것만 여기서 (notifyOnce 라 중복 없음)
+  if (twokplanConfigured()) {
+    try {
+      for (const sub of await recentSiteScored(new Date(Date.now() - 2 * 86400 * 1000).toISOString())) {
+        if ((await notifyWsScored(sub, request.nextUrl.origin)) === "sent") result.wsScored++;
+      }
+    } catch (e) {
+      console.error("ws-scored step failed", (e as Error).message);
+    }
   }
 
   return NextResponse.json({ ok: true, ...result });

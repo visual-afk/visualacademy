@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, adminCookieOptions, signAdminSession } from "@/lib/adminSession";
 import { ensureProfile, fetchKakaoAccount, findKakaoAdmin } from "@/lib/auth";
 import { isRestricted, RESTRICTED_MSG } from "@/lib/restrictions";
+import { checkKakaoChannel, saveKakaoChannel } from "@/lib/kakaoChannel";
 import { safeNext } from "@/lib/safeNext";
 import { getServerSupabase } from "@/lib/supabase/server";
 
@@ -39,6 +40,9 @@ export async function GET(request: NextRequest) {
 
   // 고객 — 회원 행 준비(카카오 이름·전화번호로 미리 채움). 약관 동의 전이면 가입 화면에서 확인받는다
   const profile = await ensureProfile(user, await fetchKakaoAccount(data.session?.provider_token));
+  // 카카오톡 채널 친구 여부 — 강의 화면에서 친구가 아니면 채널 추가를 권한다 (동의 항목이 꺼져 있으면 null 이라 그대로 둔다)
+  const channel = await checkKakaoChannel(data.session?.provider_token);
+  if (channel) await saveKakaoChannel(profile.id, channel).catch(() => {});
   // 관리자가 로그인 차단한 회원 — 방금 만든 세션을 지우고 안내
   if (await isRestricted(profile.id, "login").catch(() => false)) {
     await supabase.auth.signOut();

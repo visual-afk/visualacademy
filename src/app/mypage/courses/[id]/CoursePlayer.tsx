@@ -14,7 +14,7 @@ const mmss = (s: number | null | undefined) => (s ? `${Math.floor(s / 60)}:${Str
 
 type SaveResult = { pct: number; done: boolean; reach: number; videos: CourseVideo[] | null };
 
-export default function CoursePlayer({ course, worksheets }: { course: Course; worksheets: WorksheetSync }) {
+export default function CoursePlayer({ course, worksheets, channelAdded }: { course: Course; worksheets: WorksheetSync; channelAdded: boolean }) {
   const [videos, setVideos] = useState(course.videos);
   const [ws, setWs] = useState(worksheets);
   const [pct, setPct] = useState(worksheets.pct);
@@ -154,6 +154,7 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
                 watched={Boolean(progress[current.id]?.done)}
                 email={ws.email}
                 state={ws.states[current.id]}
+                channelAdded={channelAdded}
                 onSync={onSync}
               />
             )}
