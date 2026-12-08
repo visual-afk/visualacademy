@@ -129,3 +129,20 @@
 
 **공통**
 - 목록 조회가 페이지 나누기 없이 전체를 읽음 — 데이터가 많아지면 서버 쪽 기간·상태 필터와 페이지 나누기 필요
+## 관리자 12.08 — 팝업 · 프로모션 / 수업 날짜 여러 개 / 요약 소개 150자
+
+**팝업 · 프로모션 (`/admin/popups`, 메뉴 열림 · 저장은 '준비 중' 안내)** — 화면·미리보기·입력 확인은 `src/app/admin/popups/Popups.tsx` 에 다 있고, 저장만 막혀 있음
+- 테이블 `popups`: id, title(40자), starts_at timestamptz, ends_at timestamptz null(=계속), image_url, image_mobile_url null(=image_url), link_url, link_new_tab bool, show_pc/show_mobile bool(하나 이상 CHECK), page_kind('home'|'all'|'path'|'course'), page_path, class_id(FK), audience('all'|'member'), form('layer'|'banner'), pc_position('c'|'tl'|'tr'|'bl'|'br'), pc_width int(120~1200), show_footer bool, close_button('x'|'today'|'none'), priority smallint 1~99 null, enabled bool, created_at, updated_at
+- 이미지 저장소(공개 버킷 `popups/`, 관리자만 업로드, 이미지 2MB 정도 제한, 삭제·교체 시 파일 정리)
+- 관리자 API: 목록 · 등록 · 수정 · 삭제 · 노출 켜기/끄기 · 복제(꺼진 상태, 제목 + " (복사본)") — 서버에서도 화면과 같은 입력 확인
+- 고객용 API: `GET /api/popups/current?path=&device=pc|mobile` — enabled · 기간 안(KST 입력, timestamptz 저장) · 기기 · 페이지(all / home='/' / path 일치 / course=그 강의 상세) · 대상(member 는 로그인 시만) · 정렬 priority 오름차순(null 뒤) → created_at 오름차순, 60초 정도 캐시
+- 고객 화면 표시 컴포넌트(레이아웃): 팝업(PC 위치·너비, 모바일은 가운데) / 상단 배너, 이미지 클릭 시 링크(새 창 옵션), "오늘 하루 보지 않기"는 팝업별 키를 다음 KST 자정까지 기억(쿠키 또는 localStorage), × 동작은 설정대로, 여러 개면 우선순위 순서
+- 연결되면 `Popups.tsx` 의 '준비 중' 창·목록 안내를 실제 저장·불러오기로 교체 (`page.tsx` 에서 initial 목록 전달)
+
+**강의 등록 — 수업 날짜 여러 개** (`ClassForm.tsx` 화면 완료, 지금은 첫 번째 날짜만 `classes.date` 에 저장되고 화면에 안내 문구 표시)
+- `classes.sessions jsonb` = `[{date:'YYYY-MM-DD', capacity:int|null}]`, `classes.date_mode text check in ('pick','all') default 'pick'`; `classes.date` 는 계속 sessions[0].date (모집중·마감 배지·D-day 기준)
+- `ClassInput`·`validateClassInput`(날짜 형식·정원 ≥ 1·최대 개수)·`classColumns`·`api.ts` 매핑에 sessions·dateMode 추가
+- 'pick'(날짜 하나 골라 수강): 날짜별 정원·신청 인원, 신청·결제 화면의 날짜 선택과 날짜별 마감
+- 'all'(여러 회차): 고객 화면 일정 문구 `sessionDatesLabel()`(`src/lib/format.ts`, "총 2회 · 12.9(수) · 12.23(수)") 로 목록·상세·결제에 표시; 요일이 여러 개면 `days` 배열 또는 첫 날짜 요일만 유지 결정
+
+**요약 소개 150자** — 화면·서버 입력 확인(`classInput.ts` SUMMARY_MAX) 모두 150 으로 변경 완료, DB 는 `summary text` 라 변경 없음
