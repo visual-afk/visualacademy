@@ -29,7 +29,9 @@ const opt = (k: string) => {
   const i = args.indexOf(k);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const OUT = resolve(opt("--out") ?? join(process.cwd(), "..", "imweb-backup"));
+/* 기본 저장 위치: 구글 드라이브(데스크톱용 Drive)가 있으면 내 드라이브 › 아임웹 강의 보관함 — 저절로 드라이브에 올라간다 */
+const DRIVE = "G:/내 드라이브/아임웹 강의 보관함";
+const OUT = resolve(opt("--out") ?? (existsSync("G:/내 드라이브") ? DRIVE : join(process.cwd(), "..", "imweb-backup")));
 const ONLY = opt("--only")?.split(",").map(Number);
 const LIMIT = Number(opt("--limit") ?? Infinity);
 const EXCEL = opt("--excel");
@@ -39,7 +41,7 @@ const INCLUDE_EXISTING = args.includes("--include-existing");
 const ON_SITE = new Set([208, 203, 193, 51, 3, 155, 161, 214, 163, 199, 196, 194, 191, 190, 187, 185, 184, 178, 171, 170, 168, 140, 139, 129, 126, 124, 112, 111, 106, 103, 92, 82, 57, 14, 5, 4]);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).replace(/[.,\s]+$/, ""); // 폴더 이름 끝의 마침표·쉼표는 윈도우·구글 드라이브에서 문제를 일으킨다
 const abs = (u: string) => (u.startsWith("//") ? `https:${u}` : u);
 
 /* ---------- 상품 목록 읽기 ---------- */
