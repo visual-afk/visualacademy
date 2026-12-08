@@ -11,6 +11,8 @@ export const metadata: Metadata = { title: "아카데미 소개" };
 
 /* 문구는 디자인 모드(아카데미 소개)에서 편집 — DEF_ABOUT */
 const C = getAboutContent();
+/** 지도에 찍을 도로명 주소 (C.way.addr 과 같은 곳) */
+const MAP_QUERY = "서울 강남구 언주로 622";
 const TAB_KEYS = ["intro", "inst", "gallery", "way", "partner"] as const;
 const TABS = TAB_KEYS.map((key, i) => ({ key, label: C.tabs.list[i]?.t ?? key }));
 
@@ -199,9 +201,19 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="map-img" src={C.way.mapImg} alt={`${C.way.title} 약도`} />
               ) : (
-                <div className="map-box">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 1 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                  <p>{C.way.mapNote}</p>
+                <div className="map-wrap">
+                  <iframe
+                    className="map-frame"
+                    title={`${C.way.title} 지도`}
+                    src={`https://maps.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&hl=ko&z=17&output=embed`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                  <div className="map-links">
+                    <a className="btn btn-ghost" href={`https://map.naver.com/p/search/${encodeURIComponent(MAP_QUERY)}`} target="_blank" rel="noopener noreferrer">네이버 지도로 보기</a>
+                    <a className="btn btn-ghost" href={`https://map.kakao.com/link/search/${encodeURIComponent(MAP_QUERY)}`} target="_blank" rel="noopener noreferrer">카카오맵으로 보기</a>
+                  </div>
                 </div>
               )}
               <div className="info-list">

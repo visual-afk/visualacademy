@@ -5,7 +5,7 @@
  */
 import { ROADMAP_LINE_END, ROADMAP_LINE_START, roadmapDotY } from "@/components/site/roadmapGeometry";
 import { classes } from "@/data/classes";
-import { dday, priceLabel, shortDate } from "@/lib/format";
+import { dday, shortDate } from "@/lib/format";
 import { badgeClass, CATEGORY_LABELS, computeStatus } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 import { esc, ICON_SEARCH, img, instructorSlider, nl, siteFooter, siteHeader, sp, tag, type PagePreview } from "./kit";
@@ -44,7 +44,6 @@ function recruitCard(c: Row, hot: boolean) {
   const th = `<a class="cc-thumb${online ? " on" : ""}${thumb ? " has-img" : ""}">${thumb ? `<img src="${esc(thumb)}" alt="">` : `<span class="ct-tag">VISUAL ACADEMY</span><span class="ct-name">${esc(c.name.split(/s*:s*/)[0])}</span>`}</a>`;
   return `<div class="class-card has-thumb${hot ? " hot" : ""}">${th}<div class="cc-body"><div class="cc-top"><span class="badge ${online || wait ? "badge-line" : badgeClass(c.status)}">${esc(badge)}</span>${dd}</div>
     <h3><a>${esc(c.name)}</a></h3><ul class="cc-info">${info.map(([k, v]) => `<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ul>
-    ${c.price !== null ? `<p class="price">${esc(priceLabel(c))}${c.price > 0 && c.taxType === "exempt" ? "<small>면세</small>" : ""}</p>` : ""}
     <a class="btn ${online || wait ? "btn-ghost" : "btn-mint"}">${wait ? "개설 알림 신청" : "클래스 보기"}</a></div></div>`;
 }
 
@@ -86,7 +85,7 @@ export const PV_MAIN: PagePreview = {
         <h3>${esc(p.title)}</h3><p class="cc-desc">${esc(p.desc)}</p><a class="btn btn-ghost">전체 보기</a></div>`).join("")}</div></div></section>`,
     online: (d) => `<section class="bg-surface tight" id="online"><div class="wrap"><div class="online-banner"><div>
         ${d.tag ? `<div class="ob-tag"><i></i>${esc(d.tag)}</div>` : ""}<h3>${esc(d.title)}</h3><p>${esc(d.desc)}</p><div class="ob-feat">${sp(d.feats).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>
-      <div class="ob-cta"><a class="btn btn-mint">${esc(d.btn)}</a>${d.price ? `<small>${esc(d.priceName)} <b>${esc(d.price)}</b></small>` : ""}</div></div></div></section>`,
+      <div class="ob-cta"><a class="btn btn-mint">${esc(d.btn)}</a></div></div></div></section>`,
     instructors: (d) => `<section><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>${instructorSlider(d, "인사말")}</div></section>`,
     reviews: (d) => `<section class="bg-surface" id="reviews"><div class="wrap"><div class="section-head"><h2>${esc(d.title)}</h2><p>${esc(d.desc)}</p></div>
       <div class="testi-grid">${(d.list || []).map((r: any) => `<div class="testi-card"><div class="qm" aria-hidden="true">&ldquo;</div>${r.course ? `<span class="tcourse">${esc(r.course)}</span>` : ""}

@@ -13,7 +13,8 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { sanitizeDetailHtml } from "@/lib/detailHtml";
 import { IMAGE_BUCKET } from "@/lib/uploads";
 
-const SITE = "https://www.visualacademy.co.kr";
+/* 기존 아임웹 사이트의 아임웹 기본 주소 — 도메인(visualacademy.co.kr·trifield.co.kr)은 새 사이트로 옮겨 가므로 이 주소를 쓴다 */
+const SITE = "https://ygyg042225861.imweb.me";
 
 /* 우리 클래스 slug → 아임웹 상품번호. imweb-숫자 slug 는 자동으로 맞춘다 */
 const SLUG_TO_IDX: Record<string, number> = {

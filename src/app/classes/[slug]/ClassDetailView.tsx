@@ -463,8 +463,18 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
               {d.reviews.length ? (
                 d.reviews.map((r) => (
                   <div key={r.name + r.text} className="review">
-                    <div className="rtop"><span className="rname">{r.name}</span><span className="rstars">★★★★★</span></div>
+                    <div className="rtop">
+                      <span className="rname">{r.name}{r.date && <span className="rdate">{r.date.replaceAll("-", ".")}</span>}</span>
+                      <span className="rstars" aria-label={`별점 ${r.rating ?? 5}점`}>{"★".repeat(r.rating ?? 5)}{"☆".repeat(5 - (r.rating ?? 5))}</span>
+                    </div>
                     <p>{r.text}</p>
+                    {r.images?.length ? (
+                      <div className="rphotos">
+                        {r.images.map((src) => (
+                          <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="구매평 사진" loading="lazy" /></a>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 ))
               ) : (

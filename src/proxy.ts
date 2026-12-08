@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, adminGateEnabled, verifyAdminSession } from "@/lib/adminSession";
+import { imwebRedirectTarget } from "@/lib/imwebRedirect";
 
 /*
  * 요청마다 ① Supabase 로그인 세션 갱신 ② 로그인이 필요한 화면 막기.
@@ -15,6 +16,10 @@ const matches = (path: string, base: string) => path === base || path.startsWith
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+
+  // 옛 아임웹 주소(trifield.co.kr, /online/?idx=…)는 새 페이지로 영구 이동
+  const moved = imwebRedirectTarget(request.headers.get("host"), request.nextUrl.origin, path, request.nextUrl.searchParams);
+  if (moved) return NextResponse.redirect(moved, 308);
 
   if ((matches(path, "/admin") && !matches(path, "/admin/login")) || matches(path, "/api/admin")) {
     if (adminGateEnabled() && !(await verifyAdminSession(request.cookies.get(ADMIN_COOKIE)?.value))) {
