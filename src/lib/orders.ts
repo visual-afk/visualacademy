@@ -257,6 +257,7 @@ export async function expireUnpaidOrders(now = new Date()) {
     const due = pay?.virtual_account?.dueDate;
     if (!due || new Date(due).getTime() + VBANK_GRACE_MS > now.getTime()) continue;
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- payments 를 빼고 주문 행만 남긴다
     const { payments: _p, ...order } = row;
     try {
       let p = await getPaymentByOrderId(order.order_no);
