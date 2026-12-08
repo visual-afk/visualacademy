@@ -1,6 +1,7 @@
 import "server-only";
 import { getAdminSupabase } from "./supabase/admin";
 import { serviceRoleConfigured } from "./supabase/env";
+import { readAll } from "./readAll";
 
 /*
  * 관리자 — 정산 · 회원 관리 (읽기 전용 조회만).
@@ -10,19 +11,6 @@ import { serviceRoleConfigured } from "./supabase/env";
 
 /** UTC ISO → KST 날짜 YYYY-MM-DD */
 const kstDay = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-
-/* Supabase 는 한 번에 1000행까지만 준다 — 끝까지 나눠 읽는다 */
-const PAGE = 1000;
-async function readAll<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>, what: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await fetchPage(from, from + PAGE - 1);
-    if (error) throw new Error(`${what} 조회 실패: ${error.message}`);
-    const rows = (data ?? []) as T[];
-    out.push(...rows);
-    if (rows.length < PAGE) return out;
-  }
-}
 
 type PaymentPart = { amount: number; status: string; method: string | null; refund: { amount?: number } | null; paid_at: string | null; created_at: string };
 const PAID = ["결제완료", "부분환불", "환불완료"];

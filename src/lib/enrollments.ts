@@ -1,6 +1,7 @@
 import "server-only";
 import { addMonths, extendBase, nextExpiry, type ExpiryChange } from "./expiry";
 import { getAdminSupabase } from "./supabase/admin";
+import { readAll } from "./readAll";
 
 /*
  * 온라인 수강권 · 개인별 수강기한 (서버 전용).
@@ -99,12 +100,18 @@ export type Student = {
 };
 
 export async function getStudents(classId: number): Promise<Student[]> {
-  const { data, error } = await getAdminSupabase()
-    .from("enrollments")
-    .select("id, source, expires_at, progress, note, created_at, last_watched_at, completed_at, unlock_all, ws_done, profiles(name, phone, email, shop, user_id), enrollment_changes(kind, prev_expires_at, new_expires_at, reason, actor, created_at)")
-    .eq("class_id", classId)
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(`수강생 조회 실패: ${error.message}`);
+  const db = getAdminSupabase();
+  const data = await readAll<unknown>(
+    (from, to) =>
+      db
+        .from("enrollments")
+        .select("id, source, expires_at, progress, note, created_at, last_watched_at, completed_at, unlock_all, ws_done, profiles(name, phone, email, shop, user_id), enrollment_changes(kind, prev_expires_at, new_expires_at, reason, actor, created_at)")
+        .eq("class_id", classId)
+        .order("created_at", { ascending: true })
+        .order("id")
+        .range(from, to),
+    "수강생",
+  );
   type Row = {
     id: string; source: EnrollmentSource; expires_at: string | null; progress: number; note: string | null; created_at: string;
     last_watched_at: string | null; completed_at: string | null; unlock_all: boolean; ws_done: string[] | null;
