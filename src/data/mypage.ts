@@ -33,6 +33,8 @@ export type MyApplication = {
   refunded?: boolean;
   /** 취소·환불 신청 정보 (취소 요청 상태) */
   cancelRequest?: { reason: string; requestedAt: string };
+  /** 관리자가 취소·환불 신청을 반려했으면 사유 (수강 확정으로 돌아감) */
+  rejected?: { reason: string; at: string };
 };
 
 export const applications: MyApplication[] = [
@@ -112,6 +114,7 @@ export function appBadge(a: MyApplication): [string, string] {
 export function appNotice(a: MyApplication): string {
   if (a.status === "신청 취소") return a.refunded ? "환불이 완료됐어요. 결제수단으로 돌려드렸어요." : "";
   if (a.status === "취소 요청") return "취소·환불 신청이 접수됐어요. 관리자 확인 후 승인해 드려요.";
+  if (a.rejected && a.status === "수강 확정") return `취소·환불 신청이 반려됐어요 · 사유: ${a.rejected.reason} (문의는 카카오채널로 남겨 주세요)`;
   if (a.status === "입금 대기") return "입금이 확인되면 신청이 확정돼요. 기한 안에 입금하지 않으면 자동으로 취소돼요.";
   return "";
 }

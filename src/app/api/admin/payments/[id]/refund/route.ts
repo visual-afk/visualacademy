@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { bad, guardAdmin } from "@/lib/adminApi";
+import { getAdmin } from "@/lib/auth";
 import { adjustInvoiceForRefund } from "@/lib/invoice";
 import { notifyHq } from "@/lib/notify";
 import { popbillConfigured } from "@/lib/popbill";
@@ -35,6 +36,13 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/api/
     const taxFree = pay.tax_type === "exempt" ? (amount ?? balance) : 0;
     const p = await cancelPayment(pay.toss_payment_key, reason, amount, `refund-${order.id}-${refunded}-${amount ?? "full"}`, taxFree);
     await applyTossPayment(order as OrderRow, p);
+    // 마이페이지 취소 요청에서 온 환불이면 '승인'으로 기록
+    if (order.status === "취소신청" && order.cancel_request) {
+      await db
+        .from("orders")
+        .update({ cancel_request: { ...order.cancel_request, state: "approved", handledAt: new Date().toISOString(), handledBy: (await getAdmin())?.name ?? "관리자" } })
+        .eq("id", order.id);
+    }
     const refundedNow = p.totalAmount - p.balanceAmount;
     // 계산서 금액 맞추기는 환불을 막지 않는다 — 실패하면 화면과 본사 채팅으로 알리고 팝빌에서 직접 처리
     let invoiceNote: string | null = null;

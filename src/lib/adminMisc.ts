@@ -67,6 +67,7 @@ export async function getSettleRows(): Promise<SettleRow[]> {
         .from("orders")
         .select("order_no, status, amount, applicant, created_at, classes(name, type), payments(amount, status, method, refund, paid_at, created_at)")
         .in("status", ["수강완료", "수강확정"])
+        .eq("exclude_from_settle", false) // 테스트 주문 등 '정산에서 빼기' 한 건
         .order("created_at", { ascending: false })
         .range(from, to),
     "정산",

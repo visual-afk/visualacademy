@@ -13,7 +13,7 @@ const PAY_STATUS: Record<string, MyPaymentStatus> = { 결제완료: "결제완�
 const dot = (iso: string) => iso.slice(0, 10).replace(/-/g, ".");
 
 type Row = {
-  id: string; status: string; amount: number; created_at: string; cancel_request: { reason?: string; requestedAt?: string } | null;
+  id: string; status: string; amount: number; created_at: string; cancel_request: { reason?: string; requestedAt?: string; state?: string; rejectReason?: string; handledAt?: string } | null;
   classes: { id: number; slug: string; name: string; cat: string; date: string | null; time: string | null; place: string | null; type: string; tax_type: TaxType; draft: boolean };
   payments: { method: string | null; status: string; amount: number; paid_at: string | null; created_at: string; raw: { receipt?: { url?: string } } | null; invoice: InvoiceRecord | null }[];
 };
@@ -50,6 +50,7 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
       classId: c.id,
       refunded: o.payments.some((p) => p.status === "환불완료" || p.status === "부분환불"),
       cancelRequest: o.cancel_request?.requestedAt ? { reason: o.cancel_request.reason ?? "", requestedAt: o.cancel_request.requestedAt } : undefined,
+      rejected: o.cancel_request?.state === "rejected" ? { reason: o.cancel_request.rejectReason ?? "", at: o.cancel_request.handledAt ?? "" } : undefined,
     };
   });
 

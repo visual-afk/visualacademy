@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
 import { dot, won } from "@/lib/opsStatus";
 import type { Claim, ClaimState } from "@/lib/adminOps";
@@ -17,15 +18,40 @@ function what(c: Claim) {
 function StateChip({ s, status }: { s: ClaimState; status: string }) {
   if (s === "wait") return <span className="chip amber">확인 대기</span>;
   if (s === "done") return <span className="chip mint">승인됨</span>;
+  if (s === "rejected") return <span className="chip red">반려됨</span>;
   return <span className="chip">지금 상태: {status}</span>;
 }
 
 export default function Claims({ initial }: { initial: Claim[] }) {
+  const [items, setItems] = useState<Claim[]>(initial);
   const [f, setF] = useState<F>("wait");
-  const wait = initial.filter((c) => c.state === "wait").length;
-  const done = initial.filter((c) => c.state === "done").length;
-  const list = initial.filter((c) => inSeg(c, f));
-  const SEG: [F, string, number][] = [["wait", "확인 대기", wait], ["done", "처리 완료", initial.length - wait], ["all", "전체", initial.length]];
+  const [rej, setRej] = useState<{ id: string; reason: string } | null>(null); // 반려 사유 입력 중인 건
+  const [busy, setBusy] = useState(false);
+  const { toast, showToast } = useToast();
+  const wait = items.filter((c) => c.state === "wait").length;
+  const done = items.filter((c) => c.state === "done").length;
+  const rejected = items.filter((c) => c.state === "rejected").length;
+  const list = items.filter((c) => inSeg(c, f));
+  const SEG: [F, string, number][] = [["wait", "확인 대기", wait], ["done", "처리 완료", items.length - wait], ["all", "전체", items.length]];
+
+  /** 반려 — 주문을 수강확정으로 되돌리고 사유를 고객 마이페이지에 보여준다 */
+  const reject = async () => {
+    if (!rej) return;
+    if (!rej.reason.trim()) return showToast("반려 사유를 적어 주세요");
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${rej.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reject", reason: rej.reason }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return showToast(data.error ?? "반려하지 못했어요");
+      setItems((l) => l.map((c) => (c.id === rej.id && c.cancelRequest
+        ? { ...c, state: "rejected", status: "수강확정", cancelRequest: { ...c.cancelRequest, state: "rejected", rejectReason: rej.reason.trim(), handledAt: null } }
+        : c)));
+      setRej(null);
+      showToast("반려했어요 · 고객 마이페이지에 사유가 보여요");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="wrap ops">
@@ -38,7 +64,7 @@ export default function Claims({ initial }: { initial: Claim[] }) {
       <div className="mini">
         <div className="m"><b>{wait}</b><span>확인 대기</span></div>
         <div className="m"><b>{done}</b><span>승인 완료</span></div>
-        <div className="m"><b>–</b><span>반려 · 백엔드 연결 후 집계돼요</span></div>
+        <div className="m"><b>{rejected}</b><span>반려</span></div>
       </div>
       <div className="filters">
         <div className="frow">
@@ -52,7 +78,7 @@ export default function Claims({ initial }: { initial: Claim[] }) {
       </div>
       {wait > 0 && (
         <p className="note">
-          <b>승인하고 환불</b>을 누르면 결제 내역 · 환불 화면으로 가요. 거기서 주문번호로 찾아 환불하면 이 목록에서 승인됨으로 바뀌어요. <b>반려</b>는 반려 기록과 고객 안내가 필요해서 백엔드 연결 후 사용할 수 있어요.
+          <b>승인하고 환불</b>을 누르면 결제 내역 · 환불 화면으로 가요. 거기서 환불하면 이 목록에서 승인됨으로 바뀌어요. <b>반려</b>는 사유를 적으면 수강확정으로 되돌리고, 고객 마이페이지에 반려 사유가 보여요.
         </p>
       )}
 
@@ -60,8 +86,8 @@ export default function Claims({ initial }: { initial: Claim[] }) {
         <div className="rows">
           {list.length === 0 ? (
             <div className="empty">
-              <b>{initial.length ? "이 상태의 신청이 없어요" : "들어온 취소·환불 신청이 없어요"}</b>
-              {initial.length ? null : "고객이 마이페이지에서 신청하면 여기에 쌓여요."}
+              <b>{items.length ? "이 상태의 신청이 없어요" : "들어온 취소·환불 신청이 없어요"}</b>
+              {items.length ? null : "고객이 마이페이지에서 신청하면 여기에 쌓여요."}
             </div>
           ) : (
             list.map((c) => (
@@ -92,13 +118,24 @@ export default function Claims({ initial }: { initial: Claim[] }) {
                   {c.state === "wait" ? (
                     <div className="btns">
                       <Link className="btn btn-mint sm" href={ROUTES.adminPaymentFocus(c.orderNo, { refund: true, amount: c.rule.amount })}>승인하고 환불</Link>
-                      <button className="btn btn-ghost sm" type="button" disabled>반려</button>
-                      <span className="why">반려는 백엔드 연결 후 사용할 수 있어요</span>
+                      <button className="btn btn-ghost sm" type="button" onClick={() => setRej(rej?.id === c.id ? null : { id: c.id, reason: "" })}>반려</button>
                     </div>
+                  ) : c.state === "rejected" ? (
+                    <span className="sub">반려 사유: {c.cancelRequest?.rejectReason || "-"}{c.cancelRequest?.handledAt ? ` · ${dot(c.cancelRequest.handledAt.slice(0, 10))}` : ""}{c.cancelRequest?.handledBy ? ` · ${c.cancelRequest.handledBy}` : ""}</span>
                   ) : c.state === "done" ? (
                     <span className="sub">{c.refunded ? `${won(c.refunded)} 환불` : "취소 처리"}{c.refundedAt ? ` · ${dot(c.refundedAt.slice(0, 10))}` : ""}</span>
                   ) : (
-                    <span className="sub">취소 요청 뒤 상태가 바뀐 건이에요 (반려 기록은 아직 저장되지 않아요)</span>
+                    <span className="sub">취소 요청 뒤 상태가 바뀐 건이에요 (반려 기록 저장 전에 처리된 건)</span>
+                  )}
+                  {rej?.id === c.id && c.state === "wait" && (
+                    <div className="claim-rej">
+                      <input className="inp" autoFocus placeholder="반려 사유 (고객 마이페이지에 보여요)" value={rej.reason} maxLength={200}
+                        onChange={(e) => setRej({ id: c.id, reason: e.target.value })} onKeyDown={(e) => e.key === "Enter" && reject()} />
+                      <div className="btns">
+                        <button className="btn btn-danger sm" type="button" disabled={busy} onClick={reject}>반려하기</button>
+                        <button className="btn btn-ghost sm" type="button" onClick={() => setRej(null)}>닫기</button>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
@@ -106,6 +143,7 @@ export default function Claims({ initial }: { initial: Claim[] }) {
           )}
         </div>
       </div>
+      {toast}
     </div>
   );
 }

@@ -72,4 +72,17 @@
     .act .line{justify-content:flex-start}
     .detail-panel .row{grid-template-columns:1fr 1fr}
   }
+
+  /* 수강 관리 — 주문 수정 창 · 처리 중 확인 (12.08 백엔드 연결) */
+  .ed-grid{display:grid;gap:12px;margin:14px 0}
+  .ed-grid .field{display:grid;gap:6px;margin:0}
+  .ed-grid .lbl{font-size:14px;font-weight:700}
+  .ed-grid .tiny{font-weight:400;font-size:12px;color:var(--ink-3);margin-left:6px}
+  .ed-grid .inp{width:100%;box-sizing:border-box}
+  .modal .muted{font-size:14px;color:var(--ink-2);margin:0 0 12px}
+  .pp-err{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#fdecec;color:#d6282c;font-size:14px}
+  .btn.sure{background:#d6282c;color:#fff}
+  .act label.chip{cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+  .claim-rej{display:grid;gap:8px;margin-top:8px}
+  .claim-rej .inp{width:100%;box-sizing:border-box}
 }
