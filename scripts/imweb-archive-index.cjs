@@ -1,4 +1,5 @@
 // node archive-index.cjs "<보관함 폴더>" — 보관함 맨 위에 '목록 보기.html' 을 만든다 (썸네일·이름·이미지 수·상세 보기 링크)
+/* eslint-disable @typescript-eslint/no-require-imports -- node 로 바로 실행하는 CommonJS 스크립트 */
 const fs = require("fs");
 const path = require("path");
 const root = process.argv[2];
