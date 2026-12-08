@@ -3,12 +3,9 @@
 import Player from "@vimeo/player";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { reachOf, SAVE_EVERY_SEC, type LessonProgress } from "@/lib/lessons";
+import { SAVE_EVERY_SEC, type LessonProgress } from "@/lib/lessons";
 import type { Course, CourseVideo, WorksheetSync } from "@/lib/vod";
 import WorksheetPanel from "./WorksheetPanel";
-
-/** 이만큼(초)까지는 앞으로 넘겨도 건너뛰기로 보지 않는다 (버퍼링·키보드 →) */
-const SEEK_SLACK_SEC = 3;
 
 const mmss = (s: number | null | undefined) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "");
 
@@ -42,8 +39,7 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
     if (!box.current || !current) return;
     const p = progress[current.id];
     startAt.current = p && !p.done ? p.sec : 0;
-    // 아직 완료하지 않은 강의는 본 데까지만 앞으로 갈 수 있다 (완료한 강의는 자유롭게)
-    let reach = reachOf(p);
+    // 원하는 위치로 자유롭게 넘길 수 있다. 진도·완료는 서버가 실제 재생 시간 기준(reach)으로만 올린다 (lib/lessons.ts)
     let done = Boolean(p?.done);
     const player = new Player(box.current, {
       url: `https://vimeo.com/${current.vimeoId}${current.vimeoHash ? `/${current.vimeoHash}` : ""}`,
@@ -64,7 +60,6 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
       if (!res?.ok) return;
       const r = (await res.json().catch(() => null)) as SaveResult | null;
       if (!r) return;
-      reach = Math.max(reach, r.reach);
       if (r.done && !done) {
         done = true;
         setNotice(
@@ -79,17 +74,11 @@ export default function CoursePlayer({ course, worksheets }: { course: Course; w
     };
 
     player.on("loaded", () => {
-      if (startAt.current > 5) player.setCurrentTime(Math.min(startAt.current, reach)).catch(() => {});
+      if (startAt.current > 5) player.setCurrentTime(startAt.current).catch(() => {});
     });
     player.on("timeupdate", ({ seconds, duration }) => {
       last = { sec: seconds, dur: duration };
-      if (seconds <= reach + SEEK_SLACK_SEC) reach = Math.max(reach, seconds);
       if (Math.abs(seconds - lastSaved) >= SAVE_EVERY_SEC) save(seconds, duration);
-    });
-    player.on("seeked", ({ seconds }) => {
-      if (done || seconds <= reach + SEEK_SLACK_SEC) return;
-      player.setCurrentTime(reach).catch(() => {});
-      setNotice("처음 듣는 강의는 아직 안 본 부분으로 건너뛸 수 없어요. 다 들은 뒤에는 자유롭게 돌려볼 수 있어요.");
     });
     player.on("pause", ({ seconds, duration }) => save(seconds, duration));
     player.on("ended", ({ duration }) => save(duration, duration));
