@@ -177,31 +177,27 @@ export async function getPayments(): Promise<Payment[]> {
 
 type InquiryRow = {
   id: string; handled: boolean; created_at: string;
-  payload: {
-    name?: string; shop?: string; phone?: string; type?: string; body?: string; status?: Inquiry["status"]; memo?: string;
-    /* 강의 문의 (12.08) — 아직 저장하는 곳이 없어 실제 행에는 없다. 생기면 그대로 읽는다 */
-    source?: string; class_name?: string; className?: string; class_id?: string; classId?: string; topic?: string;
-    is_private?: boolean; isPrivate?: boolean;
-  } | null;
+  source: string | null; topic: string | null; is_private: boolean | null; status: Inquiry["status"] | null;
+  memo: string | null; reply: string | null; replied_at: string | null; class_id: number | null;
+  classes: { name: string } | null;
+  payload: { name?: string; shop?: string; phone?: string; type?: string; body?: string; class_name?: string } | null;
 };
 const INQUIRY_TYPES: InquiryType[] = ["가맹 개설 문의", "교육 제휴 문의", "기업 단체 교육 문의", "기타"];
 const INQUIRY_SOURCES: InquirySource[] = ["class", "kakao", "biz"];
 const INQUIRY_TOPICS: InquiryTopic[] = ["수업 내용", "일정·장소", "결제·환불", "준비물", "기타"];
 
-/** GET /api/admin/inquiries — 제휴·가맹 문의함, 최근 순 */
+/** 관리자 문의함 — 제휴·가맹 폼 + 강의 문의, 최근 순 */
 export async function getInquiries(): Promise<Inquiry[]> {
   if (!serviceRoleConfigured()) return mockInquiries;
   const { data, error } = await getAdminSupabase()
     .from("inquiries")
-    .select("id, handled, created_at, payload")
+    .select("id, handled, created_at, payload, source, topic, is_private, status, memo, reply, replied_at, class_id, classes(name)")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`문의 조회 실패: ${error.message}`);
-  return ((data ?? []) as InquiryRow[]).map((r) => {
+  return ((data ?? []) as unknown as InquiryRow[]).map((r) => {
     const p = r.payload ?? {};
-    const className = p.class_name || p.className;
-    const classId = p.class_id || p.classId;
-    const topic = INQUIRY_TOPICS.find((t) => t === p.topic);
-    // TODO(backend): 처리 상태(신규/확인중/완료)·메모 컬럼이 아직 없다 — 지금은 handled=완료, 나머지=신규 (docs/backend-todo.md)
+    const className = r.classes?.name || p.class_name;
+    const topic = INQUIRY_TOPICS.find((t) => t === r.topic);
     return {
       id: r.id,
       date: kstStamp(r.created_at),
@@ -209,15 +205,16 @@ export async function getInquiries(): Promise<Inquiry[]> {
       shop: p.shop || "-",
       phone: p.phone || "-",
       type: INQUIRY_TYPES.find((t) => t === p.type) ?? "기타",
-      status: p.status ?? (r.handled ? "done" : "new"),
+      status: r.status ?? (r.handled ? "done" : "new"),
       body: p.body ?? "",
-      memo: p.memo ?? "",
-      // 지금 들어오는 행은 모두 홈페이지 제휴 문의 폼 → source 가 없으면 '제휴·가맹'
-      source: INQUIRY_SOURCES.find((s) => s === p.source) ?? "biz",
+      memo: r.memo ?? "",
+      source: INQUIRY_SOURCES.find((s) => s === r.source) ?? "biz",
       ...(className ? { className } : {}),
-      ...(classId ? { classId } : {}),
+      ...(r.class_id ? { classId: String(r.class_id) } : {}),
       ...(topic ? { topic } : {}),
-      ...((p.is_private ?? p.isPrivate) ? { isPrivate: true } : {}),
+      ...(r.is_private ? { isPrivate: true } : {}),
+      ...(r.reply ? { reply: r.reply } : {}),
+      ...(r.replied_at ? { repliedAt: kstStamp(r.replied_at) } : {}),
     };
   });
 }
