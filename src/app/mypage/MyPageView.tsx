@@ -26,6 +26,7 @@ import { ROUTES } from "@/data/site";
 import { dday, taxNote, won } from "@/lib/format";
 import { logout } from "@/lib/loginState";
 import ReviewModal from "./ReviewModal";
+import InfoForm from "./InfoForm";
 
 type MyTab = (typeof MY_TABS)[number]["key"];
 
@@ -40,7 +41,7 @@ type Receipt = MyPayment;
 type InvoiceForm = { p: Receipt; bizNo: string; bizName: string; ceo: string; email: string; error: string; sending: boolean };
 type Modal = { kind: "receipt"; p: Receipt } | { kind: "invoice"; f: InvoiceForm } | { kind: "claim"; list: MyApplication[] } | { kind: "withdraw" } | { kind: "logout" } | null;
 
-export type MyInfo = typeof mockMe;
+export type MyInfo = typeof mockMe & { shop?: string; marketing?: boolean; live?: boolean };
 export type MyData = { applications: MyApplication[]; payments: MyPayment[]; courses: MyCourse[]; points?: number };
 
 const MOCK: MyData = { applications: mockApplications, payments: mockPayments, courses: mockCourses };
@@ -79,7 +80,9 @@ function CourseRight({ c, app, onMock }: { c: MyCourse; app?: MyApplication; onM
 }
 
 /** me·data: 로그인한 회원 정보와 신청·결제·수강 내역 (DB 미연결이면 목업) */
-export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyTab; me?: MyInfo; data?: MyData }) {
+export default function MyPageView({ tab, me: loadedMe = mockMe, data = MOCK }: { tab: MyTab; me?: MyInfo; data?: MyData }) {
+  const [info, setInfo] = useState(loadedMe); // 내 정보 저장하면 위 프로필 카드도 바로 바뀐다
+  const me = info;
   const { applications: loaded, payments: myPayments, courses: myCourses } = data;
   const [reviewedIds, setReviewedIds] = useState<string[]>([]);
   /* 방금 구매평을 쓴 신청은 '작성 완료'로 */
@@ -392,18 +395,7 @@ export default function MyPageView({ tab, me = mockMe, data = MOCK }: { tab: MyT
           {tab === "info" && (
             <div className="section">
               <h2 style={{ marginBottom: 19 }}>내 정보</h2>
-              <div className="info-form">
-                <div className="field"><label htmlFor="my-name">이름</label><input id="my-name" type="text" value={me.name} readOnly disabled /></div>
-                <div className="field"><label htmlFor="my-email">이메일</label><input id="my-email" type="text" value={me.email} readOnly disabled /></div>
-                <div className="field">
-                  <label htmlFor="my-phone">휴대폰 번호</label>
-                  <input id="my-phone" type="tel" value={me.phone} readOnly disabled />
-                  <p className="field-hint">수업 시간·준비물 안내가 이 번호로 가요.</p>
-                </div>
-                <p className="info-note">이름·휴대폰 번호는 아직 여기서 바꿀 수 없어요. 바뀐 정보가 있으면 카카오채널로 알려주세요.</p>
-                <div className="divider-line" />
-                <button type="button" className="danger-link" onClick={() => setModal({ kind: "withdraw" })}>회원 탈퇴</button>
-              </div>
+              <InfoForm me={info} onSaved={(m, msg) => { setInfo(m); showToast(msg); }} onWithdraw={() => setModal({ kind: "withdraw" })} />
             </div>
           )}
         </div>

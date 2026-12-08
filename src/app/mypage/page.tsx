@@ -5,9 +5,16 @@ import { MY_TABS } from "@/data/mypage";
 import { getProfile, getUser } from "@/lib/auth";
 import { formatPhone } from "@/lib/format";
 import { getMyPageData } from "@/lib/mypage";
+import { getAdminSupabase } from "@/lib/supabase/admin";
 import MyPageView, { type MyData, type MyInfo } from "./MyPageView";
 
 export const metadata: Metadata = { title: "마이페이지" };
+
+/** 마케팅 수신 동의 (0003) */
+async function marketingOptIn(profileId: string): Promise<boolean> {
+  const { data } = await getAdminSupabase().from("profiles").select("marketing_opt_in").eq("id", profileId).maybeSingle();
+  return !!data?.marketing_opt_in;
+}
 
 export default async function MyPage({ searchParams }: PageProps<"/mypage">) {
   const tab = pickTab(MY_TABS, (await searchParams).tab);
@@ -20,6 +27,9 @@ export default async function MyPage({ searchParams }: PageProps<"/mypage">) {
         grade: "정회원",
         email: profile.email ?? "",
         phone: profile.phone ? formatPhone(profile.phone) : "",
+        shop: profile.shop ?? "",
+        marketing: await marketingOptIn(profile.id),
+        live: true,
       }
     : undefined;
   const data: MyData | undefined = profile ? await getMyPageData(profile.id) : undefined;
