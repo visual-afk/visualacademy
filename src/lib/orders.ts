@@ -35,7 +35,7 @@ export function canPurchase(c: AcademyClass): boolean {
 export async function createOrder(
   profile: Profile, slug: string, applicant: Applicant, agreements: Record<string, boolean>, optionIndex?: number, sessionDate?: string,
 ) {
-  const c = await getClass(slug);
+  const c = await getClass(slug, profile.id);
   if (!c) return { error: "클래스를 찾을 수 없어요" } as const;
   if (!canPurchase(c)) return { error: "지금은 신청할 수 없는 클래스예요" } as const;
   // 날짜를 골라 수강하는 강의는 남은 날짜 중 하나를 꼭 골라야 한다 (정원은 결제 직전 hold_seat 이 다시 확인)

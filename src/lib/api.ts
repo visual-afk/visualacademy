@@ -133,20 +133,37 @@ export async function getClasses(opts: { includeDraft?: boolean } = {}): Promise
   if (!serviceRoleConfigured()) return mockClasses();
   let q = getAdminSupabase().from("class_with_counts").select("*").order("sort_order").order("id");
   if (!opts.includeDraft) q = q.eq("draft", false);
-  const { data, error } = await q;
+  const [{ data, error }, priv] = await Promise.all([q, opts.includeDraft ? null : privateClassIds()]);
   if (error) throw new Error(`클래스 조회 실패: ${error.message}`);
-  // 숨김 클래스도 고객 화면에서는 뺀다 (관리자 목록에는 보임)
-  return (data as ClassRow[]).filter((r) => opts.includeDraft || r.sale_status !== "hidden").map(rowToClass);
+  // 숨김 클래스·비공개 클래스(class_access)는 고객 화면에서 뺀다 (관리자 목록에는 보임)
+  return (data as ClassRow[])
+    .filter((r) => opts.includeDraft || (r.sale_status !== "hidden" && !priv?.has(r.id)))
+    .map(rowToClass);
 }
 
-/** GET /api/classes/:slug (프로토타입 ?cls=offline|online 별칭 호환) */
-export async function getClass(slugOrAlias: string | null | undefined): Promise<AcademyClass | undefined> {
+/** 비공개 클래스 id — class_access 에 한 줄이라도 있는 클래스 */
+async function privateClassIds(): Promise<Set<number>> {
+  const { data, error } = await getAdminSupabase().from("class_access").select("class_id");
+  if (error) throw new Error(`비공개 클래스 조회 실패: ${error.message}`);
+  return new Set((data ?? []).map((r) => r.class_id as number));
+}
+
+/** 비공개 클래스면 viewer(회원 id)가 허용 목록에 있어야 볼 수 있다 */
+async function canSeeClass(classId: number, viewer: string | null | undefined): Promise<boolean> {
+  const { data, error } = await getAdminSupabase().from("class_access").select("profile_id").eq("class_id", classId);
+  if (error) throw new Error(`비공개 클래스 조회 실패: ${error.message}`);
+  return !data?.length || (!!viewer && data.some((r) => r.profile_id === viewer));
+}
+
+/** GET /api/classes/:slug (프로토타입 ?cls=offline|online 별칭 호환). 비공개 클래스는 viewer(로그인한 회원 id)가 허용돼야 보인다 */
+export async function getClass(slugOrAlias: string | null | undefined, viewer?: string | null): Promise<AcademyClass | undefined> {
   if (!slugOrAlias) return undefined;
   const slug = CLASS_ALIASES[slugOrAlias] ?? slugOrAlias;
   if (!serviceRoleConfigured()) return mockClasses().find((c) => c.slug === slug);
   const { data, error } = await getAdminSupabase().from("class_with_counts").select("*").eq("slug", slug).eq("draft", false).maybeSingle();
   if (error) throw new Error(`클래스 조회 실패: ${error.message}`);
-  return data && (data as ClassRow).sale_status !== "hidden" ? rowToClass(data as ClassRow) : undefined;
+  if (!data || (data as ClassRow).sale_status === "hidden") return undefined;
+  return (await canSeeClass((data as ClassRow).id, viewer)) ? rowToClass(data as ClassRow) : undefined;
 }
 
 /** GET /api/admin/classes/:id */
