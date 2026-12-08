@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getProfile, getUser } from "@/lib/auth";
 import { confirmFreeOrder, createOrder, type Applicant } from "@/lib/orders";
+import { isRestricted, RESTRICTED_MSG } from "@/lib/restrictions";
 import { tossConfigured } from "@/lib/toss";
 
 type Body = { slug: string; applicant: Applicant; agreements: Record<string, boolean>; option?: number; sessionDate?: string };
@@ -11,6 +12,7 @@ export async function POST(request: NextRequest) {
   const user = await getUser();
   const profile = user ? await getProfile(user.id) : null;
   if (!profile) return NextResponse.json({ error: "로그인이 필요해요" }, { status: 401 });
+  if (await isRestricted(profile.id, "apply")) return NextResponse.json({ error: RESTRICTED_MSG.apply }, { status: 403 });
 
   const b = (await request.json().catch(() => null)) as Body | null;
   const a = b?.applicant;

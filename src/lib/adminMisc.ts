@@ -124,17 +124,26 @@ export type Member = {
   joined: string;
   orders: MemberOrder[];
   groups: MemberGroup[];
+  /** 적립금 잔액 */
+  points: number;
+  /** 지금 걸린 이용 제한 (없으면 null) */
+  restriction: { login: boolean; apply: boolean; write: boolean; watch: boolean; reason: string; until: string | null } | null;
+  memo: string;
+  /** 직접 그룹 id */
+  manualGroups: number[];
 };
+export type ManualGroup = { id: number; name: string };
 
 /** 가입 회원 + 회원별 수강·결제 내역 + 온라인 수강권한(강의 그룹) */
 export async function getMembers(): Promise<Member[]> {
   if (!serviceRoleConfigured()) return [];
   const db = getAdminSupabase();
-  type P = { id: string; name: string | null; phone: string | null; email: string | null; shop: string | null; created_at: string };
+  type P = { id: string; name: string | null; phone: string | null; email: string | null; shop: string | null; created_at: string; admin_memo: string | null };
+  type R = { profile_id: string; login: boolean; apply: boolean; write: boolean; watch: boolean; reason: string | null; until: string | null };
   type O = { profile_id: string; order_no: string; status: string; amount: number; created_at: string; classes: { name: string; type: string } | null; payments: PaymentPart[] | null };
   type E = { profile_id: string; expires_at: string | null; source: string | null; created_at: string; classes: { name: string } | null };
-  const [profiles, orders, enrolls] = await Promise.all([
-    readAll<P>((f, t) => db.from("profiles").select("id, name, phone, email, shop, created_at").order("created_at", { ascending: false }).range(f, t), "회원"),
+  const [profiles, orders, enrolls, pts, rests, gms] = await Promise.all([
+    readAll<P>((f, t) => db.from("profiles").select("id, name, phone, email, shop, created_at, admin_memo").order("created_at", { ascending: false }).range(f, t), "회원"),
     readAll<O>(
       (f, t) =>
         db
@@ -146,7 +155,19 @@ export async function getMembers(): Promise<Member[]> {
       "회원 주문",
     ),
     readAll<E>((f, t) => db.from("enrollments").select("profile_id, expires_at, source, created_at, classes(name)").order("created_at", { ascending: false }).range(f, t), "수강권한"),
+    readAll<{ profile_id: string; balance: number }>((f, t) => db.from("profile_points").select("profile_id, balance").range(f, t), "적립금"),
+    readAll<R>((f, t) => db.from("member_restrictions").select("profile_id, login, apply, write, watch, reason, until").range(f, t), "이용 제한"),
+    readAll<{ group_id: number; profile_id: string }>((f, t) => db.from("member_group_members").select("group_id, profile_id").range(f, t), "직접 그룹"),
   ]);
+  const ptsBy = new Map(pts.map((x) => [x.profile_id, x.balance]));
+  const today = kstDay(new Date().toISOString());
+  const restBy = new Map(
+    rests
+      .filter((r) => (r.login || r.apply || r.write || r.watch) && !(r.until && r.until < today))
+      .map((r) => [r.profile_id, { login: r.login, apply: r.apply, write: r.write, watch: r.watch, reason: r.reason ?? "", until: r.until }]),
+  );
+  const gmBy = new Map<string, number[]>();
+  for (const g of gms) gmBy.set(g.profile_id, [...(gmBy.get(g.profile_id) ?? []), g.group_id]);
 
   const byOrder = new Map<string, MemberOrder[]>();
   for (const o of orders) {
@@ -185,5 +206,16 @@ export async function getMembers(): Promise<Member[]> {
     joined: kstDay(p.created_at),
     orders: byOrder.get(p.id) ?? [],
     groups: byGroup.get(p.id) ?? [],
+    points: ptsBy.get(p.id) ?? 0,
+    restriction: restBy.get(p.id) ?? null,
+    memo: p.admin_memo ?? "",
+    manualGroups: gmBy.get(p.id) ?? [],
   }));
+}
+
+/** 직접 그룹 목록 */
+export async function getManualGroups(): Promise<ManualGroup[]> {
+  if (!serviceRoleConfigured()) return [];
+  const { data } = await getAdminSupabase().from("member_groups").select("id, name").order("created_at");
+  return (data ?? []) as ManualGroup[];
 }

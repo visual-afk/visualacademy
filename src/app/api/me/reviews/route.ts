@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getProfile, getUser } from "@/lib/auth";
+import { isRestricted, RESTRICTED_MSG } from "@/lib/restrictions";
 import { IMAGE_BUCKET } from "@/lib/uploads";
 import {
   addPoints, getOrderForReview, REVIEW_BODY_MAX, REVIEW_BODY_MIN, REVIEW_IMAGE_PREFIX, REVIEW_MAX_IMAGES, REVIEW_POINTS, reviewable, reviewDisplayName,
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
   const user = await getUser();
   const profile = user ? await getProfile(user.id) : null;
   if (!profile) return err("로그인이 필요해요", 401);
+  if (await isRestricted(profile.id, "write")) return err(RESTRICTED_MSG.write, 403);
   const b = (await request.json().catch(() => null)) as { orderId?: string; rating?: number; body?: string; images?: string[] } | null;
   if (!b?.orderId) return err("요청 형식이 올바르지 않아요");
   const rating = Number(b.rating);
