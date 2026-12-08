@@ -24,11 +24,10 @@ const SEC_MAIN: Record<string, SectionSchema> = {
     { k: "logo", l: "로고 텍스트", t: "text" },
     { k: "links", l: "메뉴", t: "list", item: "메뉴", fixed: true, f: [{ k: "label", l: "메뉴 이름", t: "text" }] },
     { k: "cta", l: "상담 버튼 문구", t: "text" }] },
-  hero: { name: "첫 화면 (검색)", sub: "제목 · 검색창 · 추천 검색어 · 배지", fields: [
+  hero: { name: "첫 화면 (검색)", sub: "제목 · 검색창 · 배지", fields: [
     { k: "eyebrow", l: "작은 제목 (위)", t: "text" },
     { k: "title", l: "큰 제목", t: "textarea" },
     { k: "placeholder", l: "검색창 안내 문구", t: "text" },
-    { k: "suggest", l: "추천 검색어", t: "list", item: "검색어", max: 5, f: [{ k: "t", l: "검색어", t: "text" }] },
     { k: "badges", l: "떠 있는 배지", t: "list", item: "배지", max: 2, f: [{ k: "t", l: "문구", t: "text" }] },
     { note: "검색 결과·동의어·추천 질문 등 검색 데이터는 별도 '검색 관리' 메뉴에서 다룰 예정이에요." }] },
   roadmap: { name: "성장 로드맵", sub: "4단계 · hover 이미지 · 연결 강의", fields: [
@@ -39,11 +38,11 @@ const SEC_MAIN: Record<string, SectionSchema> = {
       { k: "img", l: "마우스 올릴 때 보이는 사진", t: "image", rec: [420, 630, "2:3 세로"] },
       { sub: "선택 시 아래에 나오는 연결 강의 카드" },
       { k: "cls", l: "강의명", t: "text" }, { k: "meta", l: "요일 · 기간 · 조건", t: "text" }, { k: "chips", l: "함께 보여줄 강의", t: "text", hint: "쉼표로 구분" }] }] },
-  recruit: { name: "이번 기수 모집중", sub: "제목 · 노출 규칙 (카드는 클래스 관리에서 자동)", fields: [
+  recruit: { name: "VISUAL CLASS (모집중 강의)", sub: "제목 · 노출 규칙 · 카드 한 줄 글", fields: [
     { k: "title", l: "섹션 제목", t: "text" }, { k: "desc", l: "섹션 설명", t: "text" },
     { k: "count", l: "보여줄 클래스 수", t: "select", o: [["3", "3개"], ["6", "6개"]] },
     { k: "rule", l: "노출 우선순위", t: "select", o: [["imminent", "마감 임박 순"], ["start", "개강일 빠른 순"], ["manual", "클래스 관리에서 지정한 순서"]] },
-    { note: `카드 안의 일정·정원·수강료는 <a href="${DASH}">클래스 관리</a>에서 입력한 값이 자동으로 들어와요. 여기서는 노출 방식만 정해요.` }] },
+    { note: `카드의 썸네일·이름·모집 상태는 <a href="${DASH}">클래스 관리</a>에서 입력한 값이 자동으로 들어와요. <b>카드 한 줄 글</b>은 미리보기에서 카드를 눌러 강의마다 써요 (30자).` }] },
   programs: { name: "프로그램 3갈래", sub: "카드 3개 · 클래스 목록 연결", fields: [
     { k: "title", l: "섹션 제목", t: "text" }, { k: "desc", l: "섹션 설명", t: "text" },
     { k: "cards", l: "카드", t: "list", item: "카드", fixed: true, f: [{ k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "textarea" },
@@ -100,12 +99,11 @@ const SEC_LIST: Record<string, SectionSchema> = {
       { sub: "선택 시 아래에 나오는 카드" },
       { k: "card", l: "카드 제목", t: "text" }, { k: "meta", l: "요일 · 기간 · 조건", t: "text" }] },
     { note: "각 단계 옆의 <b>모집중·마감임박·개설 예정</b> 상태 배지는 클래스 관리의 정원·개강일로 자동 계산돼요." }] },
-  filters: { name: "상태 탭 · 필터", sub: "탭 이름 · 필터 항목 이름 · 보기 전환", fields: [
-    { k: "status", l: "상태 탭", t: "list", item: "탭", fixed: true, f: [{ k: "t", l: "탭 이름", t: "text" }] },
-    { k: "selects", l: "필터 기본 항목 (6개)", t: "list", item: "필터", fixed: true, f: [{ k: "t", l: "표시 문구", t: "text" }] },
-    { k: "cats", l: "분류 이름", t: "list", item: "분류", fixed: true, f: [{ k: "t", l: "분류 이름", t: "text" }] },
-    { k: "reset", l: "필터 초기화 문구", t: "text" },
-    { k: "viewA", l: "보기 전환 ① 문구", t: "text" }, { k: "viewB", l: "보기 전환 ② 문구", t: "text" }] },
+  filters: { name: "클래스 버튼 · 보기 전환", sub: "디자이너 레벨 강의 · 원데이클래스 · 모발과학 · 온라인강의", fields: [
+    { k: "label", l: "줄 이름", t: "text" },
+    { k: "cats", l: "버튼 (4개)", t: "list", item: "버튼", fixed: true, f: [{ k: "t", l: "버튼 이름", t: "text" }] },
+    { k: "viewA", l: "보기 전환 ① 문구", t: "text" }, { k: "viewB", l: "보기 전환 ② 문구", t: "text" },
+    { note: "버튼마다 묶는 강의는 클래스 관리의 분류(정석 → 디자이너 레벨 강의, 특강·세미나·경영 → 원데이클래스, 분야 모발과학 → 모발과학, 온라인 → 온라인강의)를 따라요." }] },
   curriculum: { name: "디자이너의 정석 영역", sub: "제목 · 설명 · 소개 링크", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "desc", l: "설명", t: "textarea" }, { k: "link", l: "오른쪽 링크 문구", t: "text" },
     { note: `레벨 1~4 카드의 일정·수강료는 <a href="${DASH}">클래스 관리</a>에서 가져와요.` }] },
@@ -178,11 +176,12 @@ const SEC_ABOUT: Record<string, SectionSchema> = {
   gallery: { name: "갤러리 탭", sub: "사진 6장 · 캡션", fields: [
     { k: "title", l: "섹션 제목", t: "text" },
     { k: "list", l: "사진", t: "list", item: "사진", max: 12, f: [{ k: "img", l: "사진", t: "image", rec: [640, 800, "4:5 세로"] }, { k: "c", l: "사진 위 캡션", t: "text" }] }] },
-  way: { name: "오시는 길 탭", sub: "장소 · 주소 · 전화 · 운영 시간", fields: [
+  way: { name: "오시는 길 탭", sub: "장소 · 네이버 지도 · 주소 · 카카오채널 · 방문 상담", fields: [
     { k: "title", l: "장소 이름", t: "text" },
-    { k: "mapImg", l: "약도 이미지 (선택)", t: "image", rec: [1200, 640, "15:8 가로"], hint: "비우면 안내 문구 자리표시" },
-    { k: "mapNote", l: "약도가 없을 때 안내 문구", t: "text" },
-    { k: "addr", l: "주소", t: "text", hint: PH }, { k: "tel", l: "전화", t: "text" }, { k: "hours", l: "운영 시간", t: "text", hint: "고정 시간이 없으면 '전화로 확인' 안내 문구" }] },
+    { k: "mapImg", l: "약도 이미지 (선택)", t: "image", rec: [1200, 640, "15:8 가로"], hint: "비우면 네이버 지도 (키 발급 전에는 길찾기 버튼)" },
+    { k: "addr", l: "주소", t: "text", hint: PH },
+    { k: "telLabel", l: "연락처 이름표", t: "text" }, { k: "tel", l: "연락처 내용", t: "text", hint: "누르면 카카오채널이 새 창으로 열려요" },
+    { k: "hoursLabel", l: "셋째 줄 이름표", t: "text" }, { k: "hours", l: "셋째 줄 내용", t: "text" }] },
   partner: { name: "제휴 문의 탭", sub: "제목 · 안내 · 문의 유형 · 버튼", fields: [
     { k: "title", l: "제목", t: "text" }, { k: "lead", l: "안내 문구", t: "textarea" },
     { k: "types", l: "문의 유형 선택지", t: "list", item: "유형", max: 8, f: [{ k: "t", l: "유형 이름", t: "text" }] }, { k: "btn", l: "버튼 문구", t: "text" }] },

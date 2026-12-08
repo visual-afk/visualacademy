@@ -210,6 +210,11 @@
   .row-card .btn{width:100%;padding:10px 16px;font-size:14px;margin-top:auto}
   .row-card .tags{margin-bottom:14px}
 
+  /* 클래스 전체 보기 · 온라인 강의 (12.08) — 분류로 나누지 않고 한 번에, 줄바꿈 격자 */
+  .all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px;padding:16px 0 40px}
+  .all-grid .row-card{flex:none}
+  .filterbar .frow .flabel{font-size:14px;font-weight:700;color:var(--ink);width:auto;margin-right:8px}
+
   .viewtoggle{display:flex;gap:8px;margin:36px 0 4px}
   .vtab{padding:10px 20px;border-radius:10px;border:none;background:var(--surface);
     color:var(--ink-2);font-size:14px;font-weight:700;letter-spacing:-.003em;cursor:pointer;font-family:var(--font);transition:.2s}

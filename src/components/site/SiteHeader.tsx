@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ROUTES } from "@/data/site";
+import { COMPANY, ROUTES } from "@/data/site";
 import { type MainContent } from "@/data/siteContent";
 import { useLoginName } from "@/lib/loginState";
 import { useMainContent } from "./SiteContent";
@@ -93,9 +93,10 @@ export default function SiteHeader({
               ) : (
                 <Link href={ROUTES.login()} className="btn btn-ghost nav-login">로그인</Link>
               )}
-              <Link href={ROUTES.about("way")} className="btn btn-mint">
+              {/* 상담 신청 → 카카오 채널 새 창 (12.08) */}
+              <a href={COMPANY.kakaoUrl} target="_blank" rel="noopener noreferrer" className="btn btn-mint">
                 {NAV_CONTENT.cta}
-              </Link>
+              </a>
             </>
           )}
         </div>

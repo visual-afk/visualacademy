@@ -3,16 +3,16 @@ import { Fragment } from "react";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import TabBar, { pickTab } from "@/components/site/TabBar";
+import { COMPANY } from "@/data/site";
 import { getAboutContent, getMainContent } from "@/data/siteContent";
 import InstructorSlider from "../InstructorSlider";
+import NaverMap from "./NaverMap";
 import PartnerForm from "./PartnerForm";
 
 export const metadata: Metadata = { title: "아카데미 소개" };
 
 /* 문구는 디자인 모드(아카데미 소개)에서 편집 — DEF_ABOUT */
 const C = getAboutContent();
-/** 지도에 찍을 도로명 주소 (C.way.addr 과 같은 곳) */
-const MAP_QUERY = "서울 강남구 언주로 622";
 const TAB_KEYS = ["intro", "inst", "gallery", "way", "partner"] as const;
 const TABS = TAB_KEYS.map((key, i) => ({ key, label: C.tabs.list[i]?.t ?? key }));
 
@@ -201,25 +201,16 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="map-img" src={C.way.mapImg} alt={`${C.way.title} 약도`} />
               ) : (
-                <div className="map-wrap">
-                  <iframe
-                    className="map-frame"
-                    title={`${C.way.title} 지도`}
-                    src={`https://maps.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&hl=ko&z=17&output=embed`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    allowFullScreen
-                  />
-                  <div className="map-links">
-                    <a className="btn btn-ghost" href={`https://map.naver.com/p/search/${encodeURIComponent(MAP_QUERY)}`} target="_blank" rel="noopener noreferrer">네이버 지도로 보기</a>
-                    <a className="btn btn-ghost" href={`https://map.kakao.com/link/search/${encodeURIComponent(MAP_QUERY)}`} target="_blank" rel="noopener noreferrer">카카오맵으로 보기</a>
-                  </div>
-                </div>
+                /* 12.08 네이버 지도 — 키 발급 전에는 누르면 네이버 지도가 열리는 칸 */
+                <NaverMap address="서울 강남구 언주로 622" query="서울 강남구 언주로 622" place={C.way.title} />
               )}
               <div className="info-list">
                 <div className="info-row"><span className="info-label">주소</span><span className="info-val"><Rich text={C.way.addr} /></span></div>
-                <div className="info-row"><span className="info-label">전화</span><span className="info-val">{C.way.tel}</span></div>
-                <div className="info-row"><span className="info-label">운영 시간</span><span className="info-val">{C.way.hours}</span></div>
+                <div className="info-row">
+                  <span className="info-label">{C.way.telLabel}</span>
+                  <span className="info-val"><a className="info-link" href={COMPANY.kakaoUrl} target="_blank" rel="noopener noreferrer">{C.way.tel}</a></span>
+                </div>
+                <div className="info-row"><span className="info-label">{C.way.hoursLabel}</span><span className="info-val">{C.way.hours}</span></div>
               </div>
             </div>
           )}

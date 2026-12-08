@@ -22,7 +22,7 @@ const kind = (v: unknown) => (Array.isArray(v) ? "array" : v === null ? "null" :
  */
 export function mergeContent<T extends PageContent>(def: T, pub: unknown): T {
   if (!pub || typeof pub !== "object" || Array.isArray(pub)) return def;
-  const p = pub as Record<string, unknown>;
+  const p = upgrade1208(def, pub as Record<string, unknown>);
   const out: Record<string, unknown> = { ...def };
   for (const k of Object.keys(def)) {
     if (k === "order" || k === "visible") continue;
@@ -34,6 +34,39 @@ export function mergeContent<T extends PageContent>(def: T, pub: unknown): T {
   const vis = p.visible && typeof p.visible === "object" ? (p.visible as Record<string, unknown>) : {};
   out.visible = { ...def.visible, ...Object.fromEntries(Object.entries(vis).filter(([k, v]) => known.has(k) && typeof v === "boolean")) };
   return out as T;
+}
+
+/**
+ * 홈페이지 12.08 수정 전에 게시된 내용 → 12.08 결정 사항을 한 번 얹는다 (그 밖의 문구·사진은 그대로).
+ * 표시: 메인은 recruit.lines, 클래스 목록은 onlineRoad 가 없으면 12.08 전 게시본. 다시 게시하면 표시가 생겨 더는 바꾸지 않는다.
+ */
+function upgrade1208(def: PageContent, pub: Record<string, unknown>): Record<string, unknown> {
+  const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+  /* 메인: 검색 예시 질문 삭제 · 안내 문구, VISUAL CLASS(설명 없음), 프로그램 꺼 둠, 온라인 배너를 프로그램 자리로 */
+  if ("recruit" in def && "hero" in def) {
+    const rec = obj(pub.recruit);
+    if (!rec || "lines" in rec) return pub;
+    const d = def as Record<string, Record<string, unknown>>;
+    const hero = obj(pub.hero);
+    const order = Array.isArray(pub.order) ? (pub.order as unknown[]).filter((x) => x !== "online") : null;
+    if (order) {
+      const i = order.indexOf("programs");
+      order.splice(i < 0 ? order.length : i, 0, "online");
+    }
+    return {
+      ...pub,
+      ...(hero ? { hero: { ...Object.fromEntries(Object.entries(hero).filter(([k]) => k !== "suggest")), placeholder: d.hero.placeholder } } : {}),
+      recruit: { ...rec, title: d.recruit.title, desc: d.recruit.desc, lines: {} },
+      ...(order ? { order } : {}),
+      visible: { ...(obj(pub.visible) ?? {}), programs: false },
+    };
+  }
+  /* 클래스 목록: 로드맵 꺼 둠(클래스 목록 · 온라인 강의), 상태 탭·필터 → 클래스 버튼 4개 */
+  if ("onlineRoad" in def) {
+    if ("onlineRoad" in pub) return pub;
+    return { ...pub, onlineRoad: false, filters: (def as Record<string, unknown>).filters, visible: { ...(obj(pub.visible) ?? {}), roadmap: false } };
+  }
+  return pub;
 }
 
 /** JSON 안에 남은 data: 사진 (예전 브라우저 저장본) */

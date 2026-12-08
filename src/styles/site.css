@@ -23,6 +23,8 @@
   min-height:100vh;
 
   .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  /* 디자인 모드 스위치로 꺼 둔 영역(hidden)은 다른 display 규칙이 있어도 자리를 차지하지 않는다 */
+  [hidden]{display:none!important}
   h1,h2,h3,h4{word-break:keep-all}
   @media(max-width:640px){.wrap{padding:0 20px}}
 
@@ -34,10 +36,11 @@
   .logo-img{display:block;height:22px;width:auto}
   .foot-top .logo-img{height:20px}
   @media(max-width:520px){.site-header .logo-img{height:17px}}
-  .navlinks{display:flex;gap:28px;flex:1;font-size:14px;color:var(--ink-2)}
-  .navlinks a{text-decoration:none;transition:color .15s}
-  .navlinks a.on{color:var(--ink);font-weight:700}
-  .navlinks a:hover{color:var(--ink)}
+  /* 메뉴 (12.08): 16px 검정 굵게 · 지금 페이지만 2px 검정 밑줄 · 올리면 연회색 바탕(모서리 10). 버튼 칸 모양은 아님 */
+  .navlinks{display:flex;gap:4px;flex:1;font-size:16px;font-weight:700;color:var(--ink)}
+  .navlinks a{position:relative;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--ink);transition:background .15s}
+  .navlinks a:hover{background:var(--surface);color:var(--ink)}
+  .navlinks a.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;background:var(--ink)}
   .navutil{display:flex;align-items:center;gap:14px;margin-left:auto}
   .icon-btn{width:38px;height:38px;border-radius:10px;border:none;background:var(--surface);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);text-decoration:none}

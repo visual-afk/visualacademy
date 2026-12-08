@@ -16,12 +16,12 @@ export interface PageContent {
 export const ROADMAP_IMAGES = ["/images/roadmap/step1.jpg", "/images/roadmap/step2.jpg", "/images/roadmap/step3.jpg", "/images/roadmap/step4.jpg"];
 
 export const DEF_MAIN = {
-  order: ["nav", "hero", "roadmap", "recruit", "programs", "online", "instructors", "reviews", "salon", "footer"],
-  visible: { nav: true, hero: true, roadmap: true, recruit: true, programs: true, online: true, instructors: true, reviews: false, salon: true, footer: true },
+  /* 12.08: 온라인 배너를 프로그램 자리로 올리고, 프로그램은 꺼 둔다 (디자인 모드 "이 페이지에 보이기") */
+  order: ["nav", "hero", "roadmap", "recruit", "online", "programs", "instructors", "reviews", "salon", "footer"],
+  visible: { nav: true, hero: true, roadmap: true, recruit: true, programs: false, online: true, instructors: true, reviews: false, salon: true, footer: true },
   nav: { logo: "비주얼아카데미", links: [{ label: "클래스" }, { label: "온라인 강의" }, { label: "아카데미 소개" }], cta: "상담 신청" },
   hero: {
-    eyebrow: "비주얼아카데미", title: "어떤 수업을 찾으세요? 고민을 적으면 바로 찾아드려요.", placeholder: "예) 3년차인데 뭐부터 들어야 할까요?",
-    suggest: [{ t: "매출이 안 올라요" }, { t: "3년차인데 뭐부터?" }, { t: "지방에서도 되나요?" }],
+    eyebrow: "비주얼아카데미", title: "어떤 수업을 찾으세요? 고민을 적으면 바로 찾아드려요.", placeholder: "예) 복구매직 어떻게 배우나요?",
     badges: [{ t: "내 단계에 맞춰 배우는 레벨 1~4" }, { t: "7개 지점 비주얼살롱의 현직 강사진" }],
   },
   roadmap: {
@@ -31,10 +31,11 @@ export const DEF_MAIN = {
       { name: "초보 디자이너", desc: "아직 손이 서툴고 기본기부터\n제대로 다지고 싶은 분", img: ROADMAP_IMAGES[0], cls: "1레벨 교육 : 헤어디자이너의 첫 스텝!", meta: "4회차 · 10회차 중 선택", chips: "" },
       { name: "중급 디자이너", desc: "기본은 되지만 어려운 모발과\n시술 앞에서 자신이 없는 분", img: ROADMAP_IMAGES[1], cls: "2레벨 교육 : 디자이너다운 감각을 키워요", meta: "4회차 · 10회차 중 선택", chips: "" },
       { name: "고급 디자이너", desc: "어떤 손님이 와도 흔들림 없는 실력으로\n지명 고객을 늘리고 싶은 분", img: ROADMAP_IMAGES[2], cls: "3레벨 교육 : 스타일 마스터", meta: "4회차 · 10회차 중 선택", chips: "" },
-      { name: "오토 사장", desc: "내 매장을 열었거나, 시술에서 벗어나\n운영으로 성장하고 싶은 분", img: ROADMAP_IMAGES[3], cls: "4레벨 교육 : 프로페셔널 디자이너로 도약하는 마지막 관문", meta: "4회차 · 10회차 중 선택", chips: "오토사장반, 이천플랜" },
+      { name: "오토 사장", desc: "내 매장을 열었거나, 시술에서 벗어나\n운영으로 성장하고 싶은 분", img: ROADMAP_IMAGES[3], cls: "4레벨 교육 : 프로페셔널 디자이너로 도약하는 마지막 관문", meta: "4회차 · 10회차 중 선택", chips: "미용 경영의 신, 이천플랜" },
     ],
   },
-  recruit: { title: "이번 기수 모집중", desc: "지금 신청할 수 있는 수업이에요. 일정과 수강료를 확인해 보세요.", count: "3", rule: "imminent" },
+  /* 12.08: 제목 VISUAL CLASS · 설명 없음. 카드 한 줄 글은 강의마다 (lines: 강의 id → 글, 30자) */
+  recruit: { title: "VISUAL CLASS", desc: "", count: "3", rule: "imminent", lines: {} as Record<string, string> },
   programs: {
     title: "프로그램", desc: "배우고 싶은 방향에 맞춰 골라 보세요.",
     cards: [
@@ -44,7 +45,7 @@ export const DEF_MAIN = {
     ],
   },
   online: {
-    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜과 오토사장반을 원하는 시간에, 어디서든 들을 수 있어요.",
+    tag: "ONLINE", title: "시간이 안 맞아도, 온라인으로", desc: "이천플랜과 미용 경영의 신을 원하는 시간에, 어디서든 들을 수 있어요.",
     feats: "", btn: "온라인 강의 보기", priceName: "이천플랜", price: "1,800,000원",
   },
   /*
@@ -56,7 +57,7 @@ export const DEF_MAIN = {
     cats: "레벨교육, 어프로치·연화, 모발과학, 온라인 클래스",
     levelOrder: "리현, 준모, 창민, 성실, 호승",
     list: [
-      { name: "이유경", role: "대표원장", img: "/images/instructors/lee-yukyung.jpg", insta: "", cats: "온라인 클래스", tags: "오토사장반, 월 2000플랜", career: "", career2Title: "", career2: "", intro: "", link: "/about/greeting" },
+      { name: "이유경", role: "대표원장", img: "/images/instructors/lee-yukyung.jpg", insta: "", cats: "온라인 클래스", tags: "미용 경영의 신, 월 2000플랜", career: "", career2Title: "", career2: "", intro: "", link: "/about/greeting" },
       { name: "순돌", role: "이사 · 원장", img: "/images/instructors/soondol.jpg", insta: "visual_soondol", cats: "모발과학", tags: "",
         career: "",
         career2Title: "",
@@ -127,7 +128,10 @@ export type MainContent = typeof DEF_MAIN;
 
 export const DEF_LIST = {
   order: ["pagehead", "roadmap", "filters", "curriculum", "rows", "empty"],
-  visible: { pagehead: true, roadmap: true, filters: true, curriculum: true, rows: true, empty: true },
+  /* 12.08: 로드맵은 꺼 둔다 (단계 타이틀부터 다시 정의할 예정). 꺼지면 카드의 STEP 라벨도 같이 숨김 */
+  visible: { pagehead: true, roadmap: false, filters: true, curriculum: true, rows: true, empty: true },
+  /** 메뉴 "온라인 강의"(/classes?cat=온라인) 페이지의 "4단계 로드맵" 스위치 — 클래스 목록과 따로 */
+  onlineRoad: false,
   pagehead: { title: "클래스", desc: "지금 열려 있는 클래스와 곧 시작하는 클래스를 한눈에 확인하세요.", placeholder: "클래스명으로 검색", btn: "검색" },
   roadmap: {
     title: "나에게 맞는 성장 로드맵", desc: "레벨·특강·온라인강의가 어느 단계에 속하는지 그래프에서 바로 확인하세요. 색이 짙을수록 상위 단계예요.",
@@ -136,14 +140,14 @@ export const DEF_LIST = {
       { label: "초보", name: "레벨 1", chips: "", card: "STEP 1 · 초보 — 디자이너의 정석 레벨 1", meta: "월요일반 · 10주 · 강남 본원" },
       { label: "중급", name: "레벨 2", chips: "", card: "STEP 2 · 중급 — 디자이너의 정석 레벨 2", meta: "화요일반 · 10주 · 레벨1 수료 필요" },
       { label: "고급", name: "레벨 3", chips: "손상모 연화 노하우", card: "STEP 3 · 고급 — 디자이너의 정석 레벨 3", meta: "수요일반 · 10주 · 레벨2 수료 필요" },
-      { label: "오토 사장", name: "레벨 4", chips: "창업·경영 컨설팅, 오토사장반 (온라인), 월 2000플랜 (온라인)", card: "STEP 4 · 오토 사장 — 디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요" },
+      { label: "오토 사장", name: "레벨 4", chips: "창업·경영 컨설팅, 미용 경영의 신 (온라인), 월 2000플랜 (온라인)", card: "STEP 4 · 오토 사장 — 디자이너의 정석 레벨 4", meta: "목요일반 · 10주 · 레벨3 수료 필요" },
     ],
   },
+  /* 12.08: "상태" 줄 → "클래스" 줄 4개 버튼, 필터 줄 삭제, 보기 ② "클래스 전체 보기" */
   filters: {
-    status: [{ t: "전체" }, { t: "이번 기수 모집중" }, { t: "상시 수강" }, { t: "개설 대기" }, { t: "종료된 클래스" }],
-    selects: [{ t: "분류 전체" }, { t: "분야 전체" }, { t: "대상 전체" }, { t: "요일 전체" }, { t: "수료증 전체" }, { t: "비전공자 전체" }],
-    cats: [{ t: "디자이너의 정석" }, { t: "단독 특강" }, { t: "세미나" }, { t: "경영·컨설팅" }, { t: "온라인" }],
-    reset: "필터 초기화", viewA: "레벨별로 보기", viewB: "수업별로 보기",
+    label: "클래스",
+    cats: [{ t: "디자이너 레벨 강의" }, { t: "원데이클래스" }, { t: "모발과학" }, { t: "온라인강의" }],
+    viewA: "레벨별로 보기", viewB: "클래스 전체 보기",
   },
   curriculum: { title: "디자이너의 정석 — 레벨 1부터 4까지", desc: "레벨 순서대로 이어지는 정규 커리큘럼이에요. 지금 열려 있는 레벨부터 신청할 수 있어요.", link: "전체 커리큘럼 소개 보기 ›" },
   rows: { list: [{ t: "단독 특강" }, { t: "세미나" }, { t: "경영·컨설팅" }, { t: "온라인 강의" }] },
@@ -227,7 +231,8 @@ export const DEF_ABOUT = {
     title: "아카데미 공간 & 수업 현장",
     list: [{ img: "/images/about/studio-a.jpg", c: "프로페셔널 스튜디오 A" }, { img: "/images/about/studio-b.jpg", c: "프로페셔널 스튜디오 B" }, { img: "/images/about/lounge.jpg", c: "라운지 & 셀프바" }, { img: "/images/about/locker.jpg", c: "프라이빗 락커" }, { img: "/images/about/ceo.jpg", c: "미팅룸 / CEO룸" }, { img: "/images/about/certificate.jpg", c: "IFBS 협회 인증 현장" }],
   },
-  way: { title: "비주얼아카데미 강남 본원", mapImg: "", mapNote: "지도 영역 (약도 이미지가 준비되면 이 자리에 들어가요)", addr: "**서울 강남구 언주로 622** (논현동, 구암빌딩) 1층", tel: "010-2755-7452", hours: "강의 일정에 따라 달라요. 방문 전에 전화로 확인해주세요." },
+  /* 12.08: 지도는 네이버 지도(키 발급 전에는 길찾기 버튼) · 연락처는 카카오채널 · 운영 시간 → 방문 상담 */
+  way: { title: "비주얼아카데미 강남 본원", mapImg: "", mapNote: "네이버 지도에서 길찾기", addr: "**서울 강남구 언주로 622** (논현동, 구암빌딩) 1층 · 언덕 위, 1층", telLabel: "카카오채널", tel: "비주얼아카데미미용학원 (010-2755-7452)", hoursLabel: "방문 상담", hours: "카카오채널로 문의 주세요" },
   partner: {
     title: "제휴 · 가맹 문의", lead: "매장 제휴, 가맹 개설, 교육 협업 등 궁금하신 점을 남겨주시면 담당자가 확인 후 연락드려요.",
     types: [{ t: "가맹 개설 문의" }, { t: "교육 제휴 문의" }, { t: "기업 단체 교육 문의" }, { t: "기타" }], btn: "문의 남기기",
@@ -363,6 +368,14 @@ export type LoginContent = typeof DEF_LOGIN;
 export const DEFAULT_CONTENT: Record<ContentPageKey, PageContent> = {
   main: DEF_MAIN, list: DEF_LIST, detail: DEF_DET, about: DEF_ABOUT, greeting: DEF_GREETING, guide: DEF_GUIDE, my: DEF_MY, pay: DEF_PAY, login: DEF_LOGIN,
 };
+
+/**
+ * 디자인 모드 "이 페이지에 보이기" 스위치 (12.08) — 클래스 목록 · 온라인 강의 페이지의 "4단계 로드맵".
+ * GET /api/content/list 자리 — 지금은 기본값 (게시 저장은 백엔드 준비 중, docs/backend-todo.md)
+ */
+export function getListSwitches() {
+  return { list: { road: DEF_LIST.visible.roadmap }, online: { road: DEF_LIST.onlineRoad } };
+}
 
 /** GET /api/content/main 자리 — 지금은 기본값 */
 export function getMainContent(): MainContent {

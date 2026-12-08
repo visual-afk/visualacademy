@@ -6,72 +6,42 @@ import { useMemo, useState } from "react";
 import ClassThumb from "@/components/site/ClassThumb";
 import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadmap";
 import { ROUTES } from "@/data/site";
-import { dayLabel, ddayLabel } from "@/lib/format";
+import { ddayLabel } from "@/lib/format";
 import { sessionsSuffix } from "@/lib/sessions";
 import { optionLine } from "@/lib/pricing";
 import { badgeClass, computeStatus, STEP_NAMES } from "@/lib/status";
 import type { AcademyClass, ClassStatus } from "@/lib/types";
 
-const STATUS_TABS: { value: string; label: string }[] = [
-  { value: "all", label: "전체" },
-  { value: "모집중", label: "이번 기수 모집중" },
-  { value: "온라인상시", label: "상시 수강" },
-  { value: "개설대기", label: "개설 대기" },
-  { value: "품절", label: "품절" },
-  { value: "종료", label: "종료된 클래스" },
-];
-const ROW_CATS = [
-  { key: "특강", label: "단독 특강" },
-  { key: "세미나", label: "세미나" },
-  { key: "경영", label: "경영·컨설팅" },
-  { key: "온라인", label: "온라인 강의" },
-] as const;
-const VALID_CATS = ["정석", "특강", "세미나", "경영", "온라인"];
-
-interface Filters {
-  status: string;
-  cat: string;
-  field: string;
-  target: string;
-  day: string;
-  cert: string;
-  noob: string;
-  q: string;
-}
-const EMPTY: Filters = { status: "all", cat: "all", field: "all", target: "all", day: "all", cert: "all", noob: "all", q: "" };
-
+/*
+ * 12.08 클래스 목록 개편 — 맨 위 "클래스" 줄(4개 버튼) + 보기 버튼(레벨별로 보기 · 클래스 전체 보기)만 남기고 필터 줄은 삭제.
+ * 버튼은 처음엔 아무것도 안 눌린 상태(전체), 누르면 그 종류만, 같은 버튼을 다시 누르면 전체로.
+ * 연결 기준 (기존 분류 cat · 분야 field):
+ *   디자이너 레벨 강의 = 분류 '정석'
+ *   원데이클래스      = 분류 '특강'·'세미나'·'경영' 중 오프라인 강의 (분야 '모발과학' 제외)
+ *   모발과학          = 분야 '모발과학' (정석·온라인 제외)
+ *   온라인강의        = 온라인 강의 (분류 '온라인' 또는 강의 형태가 온라인)
+ * 품절·종료 강의는 고객 화면에 보이지 않는다.
+ * ?cat=온라인 (메뉴 "온라인 강의") 은 로드맵·보기 버튼 없이 온라인 강의 카드만 보여준다.
+ */
 type Row = AcademyClass & { status: ClassStatus };
 
-function matchesCommon(c: Row, f: Filters) {
-  return (
-    (f.field === "all" || c.field === f.field) &&
-    (f.target === "all" || c.target === f.target) &&
-    (f.cert === "all" || (c.cert ? "발급" : "미발급") === f.cert) &&
-    (f.noob === "all" || (c.noob ? "가능" : "불가") === f.noob) &&
-    (!f.q || c.name.toLowerCase().includes(f.q.toLowerCase()))
-  );
-}
-/** 필터·검색을 하나라도 쓰고 있는지 (상태 탭 제외) */
-function filtering(f: Filters) {
-  return f.cat !== "all" || f.field !== "all" || f.target !== "all" || f.day !== "all" || f.cert !== "all" || f.noob !== "all" || !!f.q;
-}
-/** 상태 탭 "전체"는 종료된 클래스를 숨기고, 품절은 필터·검색을 쓸 때만 보여준다 */
-function matchesStatus(c: Row, f: Filters) {
-  if (f.status !== "all") return c.status === f.status;
-  return c.status !== "종료" && (c.status !== "품절" || filtering(f));
-}
-function matchesDay(c: Row, f: Filters) {
-  return f.day === "all" || c.day === f.day;
-}
+const isOnline = (c: AcademyClass) => c.type === "online" || c.cat === "온라인";
+const GROUPS: { key: string; label: string; test: (c: Row) => boolean }[] = [
+  { key: "level", label: "디자이너 레벨 강의", test: (c) => c.cat === "정석" },
+  { key: "oneday", label: "원데이클래스", test: (c) => !isOnline(c) && ["특강", "세미나", "경영"].includes(c.cat) && c.field !== "모발과학" },
+  { key: "science", label: "모발과학", test: (c) => !isOnline(c) && c.cat !== "정석" && c.field === "모발과학" },
+  { key: "online", label: "온라인강의", test: (c) => isOnline(c) },
+];
+/** 예전 주소(?cat=정석 등) → 버튼 */
+const CAT_TO_GROUP: Record<string, string> = { 정석: "level", 특강: "oneday", 세미나: "oneday", 경영: "oneday" };
+/** 오프라인 강의 카드의 장소 한 줄 (날짜·시간은 상세페이지에서만) */
+const OFFLINE_PLACE = "서울 강남구 언주로 622 비주얼아카데미";
 
-function metaLine(c: Row, withPlace: boolean) {
-  const place = withPlace ? ` · ${c.place}` : "";
-  if (c.status === "종료") return `${c.date} 종료됨${place}`;
-  if (c.status === "품절") return "지금은 신청을 받지 않아요";
-  if (c.type === "online") return withPlace ? `상시 · 수강 기간 ${c.months}개월` : "상시";
-  if (c.type === "waitlist") return `일정 미정${place}`;
-  if (!c.date) return `${optionLine(c) ?? "일정 미정"}${place}`;
-  return `${c.date} (${ddayLabel(c.date)})${sessionsSuffix(c)}${place}`;
+function metaLine(c: Row) {
+  if (c.type === "online") return "상시";
+  if (c.type === "waitlist") return `일정 미정 · ${c.place}`;
+  if (!c.date) return `${optionLine(c) ?? "일정 미정"} · ${c.place}`;
+  return `${c.date} (${ddayLabel(c.date)})${sessionsSuffix(c)} · ${c.place}`;
 }
 
 /* 12.07: 목록 카드 버튼은 모두 '커리큘럼 보기' → 클래스 상세. 신청·알림·마감 안내는 상세에서 한다.
@@ -135,22 +105,20 @@ function LinkedCard({ c }: { c: Row }) {
           <h4><Link className="card-link" href={ROUTES.classDetail(c.slug)}>{c.name}</Link></h4>
         </div>
       </div>
-      <p className="lc-meta">
-        {metaLine(c, false)}
-        <span className="sep">·</span>
-        {c.place}
-      </p>
+      <p className="lc-meta">{metaLine(c)}</p>
       <ClassButton c={c} />
     </div>
   );
 }
 
-function RowCard({ c }: { c: Row }) {
+/** 목록 카드 (12.08) — 왼쪽 위 오프라인/온라인 강의 배지 · 오른쪽 위 모집 상태(오프라인만) · 이름 · 한 줄 · STEP 라벨 */
+function RowCard({ c, stepOn }: { c: Row; stepOn: boolean }) {
+  const online = isOnline(c);
   return (
-    <div className={`row-card${c.status === "종료" || c.status === "품절" ? " past" : ""}`}>
+    <div className="row-card">
       <div className="rctop">
-        <span className="badge badge-line">{c.cat}</span>
-        <span className={`badge ${badgeClass(c.status)}`}>{c.status}</span>
+        <span className="badge badge-line">{online ? "온라인 강의" : "오프라인 강의"}</span>
+        {!online && <span className={`badge ${badgeClass(c.status)}`}>{c.status === "개설대기" ? "개설 대기" : c.status}</span>}
       </div>
       <div className="headrow">
         <ClassThumb c={c} />
@@ -158,16 +126,10 @@ function RowCard({ c }: { c: Row }) {
           <h3><Link className="card-link" href={ROUTES.classDetail(c.slug)}>{c.name}</Link></h3>
         </div>
       </div>
-      {c.status !== "품절" && (
-        <p className="meta">
-          {dayLabel(c.day)}
-          <span className="sep">·</span>
-          {c.time}
-        </p>
-      )}
-      <p className="meta" style={{ marginTop: 2 }}>{metaLine(c, true)}</p>
+      <p className="meta">{online ? (c.months ? `상시 · 수강 기간 ${c.months}개월` : "상시") : OFFLINE_PLACE}</p>
       <div className="tags">
-        {c.step && <span className={`step-chip s${c.step}`}>STEP {c.step} · {STEP_NAMES[c.step - 1]}</span>}
+        {/* STEP 라벨은 그 페이지의 로드맵 스위치를 따라간다 — 꺼져 있으면 hidden (디자인 모드 미리보기에서는 흐리게) */}
+        {c.step && <span className={`step-chip s${c.step}`} data-dm-step="" hidden={!stepOn}>STEP {c.step} · {STEP_NAMES[c.step - 1]}</span>}
         {c.cert && <span className="tagchip">수료증 발급</span>}
         {c.noob && <span className="tagchip">비전공자 가능</span>}
       </div>
@@ -176,49 +138,59 @@ function RowCard({ c }: { c: Row }) {
   );
 }
 
-export default function ClassList({ classes }: { classes: AcademyClass[] }) {
+export default function ClassList({ classes, roadOn, onlineOnly }: {
+  classes: AcademyClass[];
+  /** 이 페이지의 "4단계 로드맵" 스위치 (디자인 모드) — 꺼져 있으면 로드맵·STEP 라벨을 hidden 으로 */
+  roadOn: boolean;
+  /** 메뉴 "온라인 강의" (?cat=온라인) — 온라인 강의 카드만 */
+  onlineOnly: boolean;
+}) {
   const params = useSearchParams();
   const catParam = params.get("cat");
-  const initialCat = catParam && VALID_CATS.includes(catParam) ? catParam : "all";
+  const initialGroup = catParam ? (CAT_TO_GROUP[catParam] ?? null) : null;
 
-  const [f, setF] = useState<Filters>({ ...EMPTY, cat: initialCat });
-  const [view, setView] = useState<"level" | "class">(initialCat === "all" || initialCat === "정석" ? "level" : "class");
+  const [group, setGroup] = useState<string | null>(initialGroup);
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<"level" | "all">(initialGroup && initialGroup !== "level" ? "all" : "level");
   const [flashLevel, setFlashLevel] = useState<number | null>(null);
 
-  /* GNB "온라인 강의" 등으로 같은 페이지에서 ?cat= 만 바뀌는 경우 — 렌더 중 상태 조정 */
-  const [prevCat, setPrevCat] = useState(initialCat);
-  if (prevCat !== initialCat) {
-    setPrevCat(initialCat);
-    setF((prev) => ({ ...prev, cat: initialCat }));
-    setView(initialCat === "all" || initialCat === "정석" ? "level" : "class");
+  /* 같은 페이지에서 ?cat= 만 바뀌는 경우 — 렌더 중 상태 조정 */
+  const [prevCat, setPrevCat] = useState(catParam);
+  if (prevCat !== catParam) {
+    setPrevCat(catParam);
+    setGroup(initialGroup);
+    setView(initialGroup && initialGroup !== "level" ? "all" : "level");
   }
 
-  const rows: Row[] = useMemo(() => classes.map((c) => ({ ...c, status: computeStatus(c) })), [classes]);
+  /* 품절·종료 강의는 고객 화면에서 뺀다 */
+  const rows: Row[] = useMemo(
+    () => classes.map((c) => ({ ...c, status: computeStatus(c) })).filter((c) => c.status !== "품절" && c.status !== "종료"),
+    [classes],
+  );
+  const g = GROUPS.find((x) => x.key === group);
+  const match = (c: Row) => (!g || g.test(c)) && (!q || c.name.toLowerCase().includes(q.toLowerCase()));
+  const toggleGroup = (k: string) => {
+    const next = group === k ? null : k;
+    setGroup(next);
+    // 레벨이 없는 종류(원데이·모발과학·온라인)는 레벨별 보기에 카드가 없으니 전체 보기로
+    if (next && next !== "level") setView("all");
+  };
+
   const orderClasses = rows.filter((c) => c.cat === "정석").sort((a, b) => (a.level ?? 0) - (b.level ?? 0));
   const rowClasses = rows.filter((c) => c.cat !== "정석");
 
-  /* 레벨별 보기 — 정석 카드는 상태 탭·요일과 무관하게 전체 순서를 보여준다 */
-  const orderCols = orderClasses.map((oc) => {
-    const showOrder = (f.cat === "all" || f.cat === "정석") && matchesCommon(oc, f);
-    const linked = rowClasses.filter(
-      (r) => r.step === oc.level && (f.cat === "all" || f.cat === r.cat) && matchesStatus(r, f) && matchesDay(r, f) && matchesCommon(r, f),
-    );
-    return { oc, showOrder, linked };
-  });
+  /* 레벨별로 보기 (12.08 보류 — 화면은 그대로) */
+  const orderCols = orderClasses.map((oc) => ({
+    oc,
+    showOrder: match(oc),
+    linked: rowClasses.filter((r) => r.step === oc.level && match(r)),
+  }));
   const orderCount = orderCols.reduce((n, col) => n + (col.showOrder ? 1 : 0) + col.linked.length, 0);
 
-  /* 수업별 보기 */
-  const rowGroups = ROW_CATS.map((rc) => ({
-    ...rc,
-    items: rowClasses.filter(
-      (c) => c.cat === rc.key && (f.cat === "all" || f.cat === rc.key) && matchesStatus(c, f) && matchesDay(c, f) && matchesCommon(c, f),
-    ),
-  }));
-  const rowCount = rowGroups.reduce((n, g) => n + g.items.length, 0);
-
-  const count = view === "level" ? orderCount : rowCount;
-  const set = (k: keyof Filters) => (v: string) => setF((prev) => ({ ...prev, [k]: v }));
-  const reset = () => setF(EMPTY);
+  /* 클래스 전체 보기 — 분류로 나누지 않고 한 번에 */
+  const allItems = onlineOnly ? rows.filter(isOnline) : rows.filter(match);
+  const count = onlineOnly || view === "all" ? allItems.length : orderCount;
+  const reset = () => { setGroup(null); setQ(""); };
 
   const scrollToLevel = (level: number) => {
     setView("level");
@@ -245,7 +217,7 @@ export default function ClassList({ classes }: { classes: AcademyClass[] }) {
       title: STEP_NAMES[i],
       name: `레벨 ${oc.level}`,
       status: { text: statusText, cls: statusCls },
-      extraChips: linked.map((r) => ({ label: r.type === "online" ? `${r.name} (온라인)` : r.name, cls: `s${oc.level}` })),
+      extraChips: linked.map((r) => ({ label: isOnline(r) ? `${r.name} (온라인)` : r.name, cls: `s${oc.level}` })),
       card: {
         name: `STEP ${oc.level} · ${STEP_NAMES[i]} — ${oc.name}`,
         meta,
@@ -259,16 +231,26 @@ export default function ClassList({ classes }: { classes: AcademyClass[] }) {
     <>
       <section className="list-head">
         <div className="wrap">
-          <h1>클래스</h1>
-          <p>지금 열려 있는 클래스와 곧 시작하는 클래스를 한눈에 확인하세요.</p>
-          <form className="searchrow" onSubmit={(e) => e.preventDefault()}>
-            <input type="text" placeholder="클래스명으로 검색" value={f.q} onChange={(e) => set("q")(e.target.value)} />
-            <button type="submit" className="btn btn-mint">검색</button>
-          </form>
+          {onlineOnly ? (
+            <>
+              <h1>온라인 강의</h1>
+              <p>원하는 시간에, 어디서든 들을 수 있는 영상 강의예요.</p>
+            </>
+          ) : (
+            <>
+              <h1>클래스</h1>
+              <p>지금 열려 있는 클래스와 곧 시작하는 클래스를 한눈에 확인하세요.</p>
+              <form className="searchrow" onSubmit={(e) => e.preventDefault()}>
+                <input type="text" placeholder="클래스명으로 검색" value={q} onChange={(e) => setQ(e.target.value)} />
+                <button type="submit" className="btn btn-mint">검색</button>
+              </form>
+            </>
+          )}
         </div>
       </section>
 
-      <section id="diagnosis" className="roadmap-section">
+      {/* 4단계 로드맵 — 디자인 모드 스위치(기본 꺼짐). 꺼져 있으면 hidden: 고객 화면에는 안 보이고 미리보기에서는 흐리게 */}
+      <section id="diagnosis" className="roadmap-section" data-dm="road" hidden={!roadOn}>
         <div className="wrap">
           <GrowthRoadmap
             columns={roadmapColumns}
@@ -277,75 +259,34 @@ export default function ClassList({ classes }: { classes: AcademyClass[] }) {
         </div>
       </section>
 
-      <section className="filterbar">
-        <div className="wrap">
-          <div className="frow">
-            <span className="flabel">상태</span>
-            {STATUS_TABS.map((t) => (
-              <button key={t.value} type="button" className={`tab${f.status === t.value ? " on" : ""}`} onClick={() => {
-                set("status")(t.value);
-                // 품절 수업은 레벨에 묶이지 않아 수업별 보기에서만 보인다
-                if (t.value === "품절") setView("class");
-              }}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="frow selectbar">
-            <span className="flabel">필터</span>
-            <select aria-label="분류" value={f.cat} onChange={(e) => set("cat")(e.target.value)}>
-              <option value="all">분류 전체</option>
-              <option value="정석">디자이너의 정석</option>
-              <option value="특강">단독 특강</option>
-              <option value="세미나">세미나</option>
-              <option value="경영">경영·컨설팅</option>
-              <option value="온라인">온라인</option>
-            </select>
-            <select aria-label="분야" value={f.field} onChange={(e) => set("field")(e.target.value)}>
-              <option value="all">분야 전체</option>
-              <option value="모발과학">모발과학</option>
-              <option value="컬러">컬러</option>
-              <option value="펌·매직">펌·매직</option>
-              <option value="커트">커트</option>
-              <option value="경영·마케팅">경영·마케팅</option>
-            </select>
-            <select aria-label="대상" value={f.target} onChange={(e) => set("target")(e.target.value)}>
-              <option value="all">대상 전체</option>
-              <option value="입문">입문</option>
-              <option value="디자이너">디자이너</option>
-              <option value="원장·창업">원장·창업</option>
-            </select>
-            <select aria-label="요일" value={f.day} onChange={(e) => set("day")(e.target.value)}>
-              <option value="all">요일 전체</option>
-              {["월", "화", "수", "목", "금", "토"].map((d) => (
-                <option key={d} value={d}>{d}요일</option>
+      {!onlineOnly && (
+        <section className="filterbar">
+          <div className="wrap">
+            <div className="frow">
+              <span className="flabel">클래스</span>
+              {GROUPS.map((t) => (
+                <button key={t.key} type="button" className={`tab${group === t.key ? " on" : ""}`} aria-pressed={group === t.key} onClick={() => toggleGroup(t.key)}>
+                  {t.label}
+                </button>
               ))}
-            </select>
-            <select aria-label="수료증" value={f.cert} onChange={(e) => set("cert")(e.target.value)}>
-              <option value="all">수료증 전체</option>
-              <option value="발급">발급</option>
-              <option value="미발급">미발급</option>
-            </select>
-            <select aria-label="비전공자" value={f.noob} onChange={(e) => set("noob")(e.target.value)}>
-              <option value="all">비전공자 전체</option>
-              <option value="가능">비전공자 가능</option>
-            </select>
-            <button type="button" className="reset-link" onClick={reset}>필터 초기화</button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section>
         <div className="wrap">
-          <div className="viewtoggle">
-            <button type="button" className={`vtab${view === "level" ? " active" : ""}`} onClick={() => setView("level")}>레벨별로 보기</button>
-            <button type="button" className={`vtab${view === "class" ? " active" : ""}`} onClick={() => setView("class")}>수업별로 보기</button>
-          </div>
+          {!onlineOnly && (
+            <div className="viewtoggle">
+              <button type="button" className={`vtab${view === "level" ? " active" : ""}`} onClick={() => setView("level")}>레벨별로 보기</button>
+              <button type="button" className={`vtab${view === "all" ? " active" : ""}`} onClick={() => setView("all")}>클래스 전체 보기</button>
+            </div>
+          )}
           <div className="resultmeta">
-            총 <b>{count}</b>개 클래스
+            총 <b>{count}</b>개 {onlineOnly ? "온라인 강의" : "클래스"}
           </div>
 
-          {view === "level" && orderCount > 0 && (
+          {!onlineOnly && view === "level" && orderCount > 0 && (
             <div className="order-section">
               <div className="order-head">
                 <div>
@@ -376,28 +317,19 @@ export default function ClassList({ classes }: { classes: AcademyClass[] }) {
             </div>
           )}
 
-          {view === "class" &&
-            rowGroups.map((g) =>
-              g.items.length ? (
-                <div key={g.key} className="row-section">
-                  <div className="row-head">
-                    <h2>{g.label}</h2>
-                    <span>{g.items.length}개</span>
-                  </div>
-                  <div className="row-scroll">
-                    {g.items.map((c) => (
-                      <RowCard key={c.id} c={c} />
-                    ))}
-                  </div>
-                </div>
-              ) : null,
-            )}
+          {(onlineOnly || view === "all") && allItems.length > 0 && (
+            <div className="all-grid">
+              {allItems.map((c) => (
+                <RowCard key={c.id} c={c} stepOn={roadOn} />
+              ))}
+            </div>
+          )}
 
           {count === 0 && (
             <div className="empty">
-              <p className="big">조건에 맞는 클래스를 찾지 못했어요</p>
-              <p>필터를 조정하시거나, 원하는 클래스를 상담으로 문의해보세요.</p>
-              <button type="button" className="btn btn-mint" onClick={reset}>필터 초기화하고 전체 보기</button>
+              <p className="big">{onlineOnly ? "지금 열려 있는 온라인 강의가 없어요" : "조건에 맞는 클래스를 찾지 못했어요"}</p>
+              <p>원하는 클래스를 카카오채널로 문의해보세요.</p>
+              {!onlineOnly && <button type="button" className="btn btn-mint" onClick={reset}>전체 클래스 보기</button>}
             </div>
           )}
         </div>
