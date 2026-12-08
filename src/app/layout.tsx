@@ -25,7 +25,10 @@ import "@/styles/pages/legal.css";
 import "@/styles/refund.css";
 import "@/styles/popups.css";
 import RefundPopup from "@/components/site/RefundPopup";
+import { SiteContentProvider } from "@/components/site/SiteContent";
 import SitePopups from "@/components/site/SitePopups";
+import type { LoginContent, MainContent } from "@/data/siteContent";
+import { getPublishedContent } from "@/lib/pageContentServer";
 
 export const metadata: Metadata = {
   title: {
@@ -35,7 +38,9 @@ export const metadata: Metadata = {
   description: "모발과학을 기반으로 한 헤어 전문가 교육 기관, 비주얼아카데미",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  /* 디자인 모드 게시본 — 상단 메뉴·푸터·환불 팝업(메인)과 로그인·가입(로그인). 게시할 때까지 캐시 */
+  const [main, login] = await Promise.all([getPublishedContent<MainContent>("main"), getPublishedContent<LoginContent>("login")]);
   return (
     <html lang="ko">
       <head>
@@ -46,9 +51,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <SitePopups />
-        {children}
-        <RefundPopup />
+        <SiteContentProvider value={{ main, login }}>
+          <SitePopups />
+          {children}
+          <RefundPopup />
+        </SiteContentProvider>
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { getMainContent } from "@/data/siteContent";
+import { useMainContent } from "./SiteContent";
 
 /*
  * 환불 규정 팝업 — 모든 페이지 공통. 푸터의 '환불 규정', 신청·결제의 '보기',
@@ -42,7 +42,7 @@ export function RefundAutoOpen() {
 
 export default function RefundPopup() {
   const [open, setOpen] = useState(false);
-  const { footer: f } = getMainContent();
+  const { footer: f } = useMainContent();
 
   useEffect(() => {
     const onOpen = () => {

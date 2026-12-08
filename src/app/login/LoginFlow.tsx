@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
-import { getLoginContent } from "@/data/siteContent";
+import { useLoginContent } from "@/components/site/SiteContent";
 import { login } from "@/lib/loginState";
 import { getBrowserSupabase, KAKAO_EXTRA_SCOPES } from "@/lib/supabase/client";
 
@@ -32,7 +32,7 @@ function KakaoIcon({ size = 20 }: { size?: number }) {
 }
 
 export default function LoginFlow({ next, real = false, error = "" }: { next: string | null; real?: boolean; error?: string }) {
-  const C = getLoginContent();
+  const C = useLoginContent();
   const [who, setWho] = useState<Who>("new");
   const [screen, setScreen] = useState<Screen>({ kind: "start" });
   const [consent, setConsent] = useState(false);

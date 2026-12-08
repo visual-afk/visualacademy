@@ -1,7 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { ROUTES } from "@/data/site";
-import { getMainContent } from "@/data/siteContent";
 import { RefundLink } from "./RefundPopup";
+import { useMainContent } from "./SiteContent";
 
 /* 링크 이름은 디자인 모드(메인 페이지 › 푸터)에서 바꾸고, 연결 주소는 순서대로 고정. "refund"는 환불 규정 팝업
  * (11.12) 모든 페이지 푸터 통일 — 아카데미(소개·대표 인사·강사·오시는 길) / 이용 안내(환불 규정) / 관련 사이트 */
@@ -14,7 +16,7 @@ const FOOTER_HREFS = [
 const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 export default function SiteFooter() {
-  const { nav, footer, visible } = getMainContent();
+  const { nav, footer, visible } = useMainContent();
   if (!visible.footer) return null;
   return (
     <footer className="site-footer">

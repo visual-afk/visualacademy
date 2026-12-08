@@ -6,6 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/common/useToast";
 import { ROUTES } from "@/data/site";
 import { DEFAULT_CONTENT, type PageContent } from "@/data/siteContent";
+import { CONTENT_SCHEMA, hasInlineImage, mergeContent, type AdminContent } from "@/lib/pageContent";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import { IMAGE_BUCKET } from "@/lib/uploads";
 import { esc, FRAME_CSS, PREVIEWS, type PvCtx } from "./previews";
 import { EDITOR_KEYS, PAGES, type EditorPageKey, type Field } from "./schemas";
 
@@ -13,13 +16,14 @@ import { EDITOR_KEYS, PAGES, type EditorPageKey, type Field } from "./schemas";
  * 디자인 모드(페이지 관리) — 고객용 8개 페이지(메인·클래스 목록·상세·소개·대표 인사·마이페이지·결제·로그인)의 문구·사진·영역 순서/노출을 편집한다.
  * 화면 구성 (프로토타입 11.12): 큰 미리보기 + 오른쪽 편집 서랍(모바일은 아래에서 올라오는 시트).
  * 미리보기는 실제 고객 페이지와 같은 마크업·클래스를 iframe 안에서 실제 사이트 CSS로 그린다 (PC 1280px / 모바일 390px 뷰포트).
- * 초안(draft) → 게시(publish) → 버전 기록/복구 흐름. 지금은 게시본·버전 기록을 이 브라우저(localStorage)에 저장한다.
- * 백엔드 연동 시: 게시 = PUT /api/content/:page, 버전 = GET /api/content/:page/versions
+ * 초안(draft) → 게시(publish) → 버전 기록/복구 흐름. 게시본·버전 기록은 서버(page_contents · page_content_versions)에 있고,
+ * 게시 = PUT /api/admin/content/:page (고객 화면 캐시를 바로 비움). 사진은 Storage(class-images/content/)에 올리고 주소만 담는다.
+ * 예전에 이 브라우저에만 저장해 둔 게시본(localStorage v4)이 있고 서버 게시본이 없으면, 그 내용을 초안으로 불러온다.
  * 바로가기: /admin/design?page=<페이지>&sec=<영역>(&view=mobile) 으로 특정 페이지·영역 편집을 바로 연다.
  */
 
 interface Version { id: number; time: string; note: string; data: string }
-interface PageState { D: PageContent; saved: string; hist: Version[]; next: number }
+interface PageState { D: PageContent; saved: string; hist: Version[] }
 type Modal = { kind: "publish" } | { kind: "reset" } | { kind: "history" } | { kind: "restore"; id: number } | null;
 
 /*
@@ -36,17 +40,23 @@ const fmt = (d: Date) => d.toLocaleString("ko-KR", { month: "numeric", day: "num
 const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
 const isKey = (k: unknown): k is EditorPageKey => typeof k === "string" && (EDITOR_KEYS as string[]).includes(k);
 
-function loadState(k: EditorPageKey): PageState {
+/** 서버 게시본·버전 기록으로 시작. 버전이 하나도 없으면 v0 = 기본값 */
+function loadState(k: EditorPageKey, server: AdminContent[EditorPageKey]): PageState {
   const def = clone(DEFAULT_CONTENT[k]);
-  const fresh: PageState = { D: def, saved: JSON.stringify(def), hist: [{ id: 1, time: fmt(new Date()), note: "최초 상태", data: JSON.stringify(def) }], next: 2 };
-  try {
-    const raw = localStorage.getItem(LS(k));
-    if (!raw) return fresh;
-    const p = JSON.parse(raw) as { saved: string; hist: Version[]; next: number };
-    return { D: JSON.parse(p.saved), saved: p.saved, hist: p.hist, next: p.next };
-  } catch {
-    return fresh;
+  const live = server.published ? mergeContent(def, server.published) : def;
+  const saved = JSON.stringify(live);
+  const hist: Version[] = server.versions.length
+    ? [...server.versions].reverse().map((v) => ({ id: v.version, time: fmt(new Date(v.at)), note: [v.note, v.by].filter(Boolean).join(" · ") || "게시", data: JSON.stringify(mergeContent(def, v.data)) }))
+    : [{ id: 0, time: "처음", note: "기본값 (아직 게시 전)", data: saved }];
+  let D = clone(live);
+  if (!server.published) {
+    // 서버 게시 전에 이 브라우저에만 '게시'해 둔 내용이 있으면 초안으로 (사진이 data: 면 다시 올려야 게시된다)
+    try {
+      const raw = localStorage.getItem(LS(k));
+      if (raw) D = mergeContent(def, JSON.parse((JSON.parse(raw) as { saved: string }).saved));
+    } catch { /* noop */ }
   }
+  return { D, saved, hist };
 }
 
 /** 주소의 ?page=&sec= (바로가기) */
@@ -112,11 +122,11 @@ function ensureFrame(f: HTMLIFrameElement | null, bind: (doc: Document) => void)
   return doc.getElementById("pv-mount");
 }
 
-export default function DesignMode() {
+export default function DesignMode({ server }: { server: AdminContent }) {
   const [init] = useState(readQuery);
   const [cur, setCur] = useState<EditorPageKey>(init.page);
   const [states, setStates] = useState<Record<EditorPageKey, PageState>>(
-    () => Object.fromEntries(EDITOR_KEYS.map((k) => [k, loadState(k)])) as Record<EditorPageKey, PageState>,
+    () => Object.fromEntries(EDITOR_KEYS.map((k) => [k, loadState(k, server[k])])) as Record<EditorPageKey, PageState>,
   );
   /** 편집 서랍: 열림 여부 + 편집 중인 영역 (null = 영역 목록) */
   const [drawer, setDrawer] = useState(!!init.sec);
@@ -193,15 +203,7 @@ export default function DesignMode() {
   };
   const setPath = (path: string, val: unknown) => editD((d) => setAt(d, path, val));
 
-  const persist = (s: PageState) => {
-    try {
-      localStorage.setItem(LS(cur), JSON.stringify({ saved: s.saved, hist: s.hist, next: s.next }));
-      return true;
-    } catch {
-      showToast("브라우저 저장 공간이 부족해요 · 사진 크기를 줄여주세요");
-      return false;
-    }
-  };
+  const [publishing, setPublishing] = useState(false);
 
   const scrollPv = useCallback((id: string) => {
     const f = frameRef.current;
@@ -372,9 +374,27 @@ export default function DesignMode() {
         c.width = Math.round(im.width * sc);
         c.height = Math.round(im.height * sc);
         c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
-        /* 투명 배경이 필요한 PNG(서명 등)는 PNG 그대로 */
-        setPath(p, file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.85));
-        showToast(warn.length ? warn.join(" · ") : "사진을 등록했어요");
+        /* 투명 배경이 필요한 PNG(서명 등)는 PNG 그대로 — 줄인 사진을 Storage 에 올리고 주소만 콘텐츠에 담는다 */
+        const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+        c.toBlob(async (blob) => {
+          if (!blob) { showToast("사진을 처리하지 못했어요"); return; }
+          showToast("사진을 올리는 중이에요…");
+          try {
+            const res = await fetch("/api/admin/uploads", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kind: "content", contentType: type, size: blob.size }),
+            });
+            const j = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(j.error || "사진을 올리지 못했어요");
+            const { error } = await getBrowserSupabase().storage.from(IMAGE_BUCKET).uploadToSignedUrl(j.path, j.token, blob, { contentType: type });
+            if (error) throw new Error("사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.");
+            setPath(p, j.publicUrl);
+            showToast(warn.length ? warn.join(" · ") : "사진을 등록했어요");
+          } catch (e) {
+            showToast((e as Error).message);
+          }
+        }, type, 0.85);
       };
       im.src = String(r.result);
     };
@@ -397,16 +417,31 @@ export default function DesignMode() {
     if (JSON.stringify(a.order) !== JSON.stringify(D.order)) out.push("영역 순서");
     return out;
   };
-  const doPublish = () => {
+  const doPublish = async () => {
+    if (publishing) return;
+    if (hasInlineImage(D)) { showToast("예전 방식으로 넣은 사진이 있어요 · 그 사진을 다시 올린 뒤 게시해 주세요"); return; }
     const ch = changedSecs();
+    const note = pubNote.trim() || ch.join("·") + " 수정";
     const saved = JSON.stringify(D);
-    const s: PageState = { ...st, saved, hist: [...st.hist, { id: st.next, time: fmt(new Date()), note: pubNote.trim() || ch.join("·") + " 수정", data: saved }], next: st.next + 1 };
-    if (!persist(s)) return;
-    patchState(() => s);
-    setModal(null);
-    setMode("draft");
-    setPreviewVer(null);
-    showToast(`${meta.name} 게시 완료 · v${st.next} 으로 기록됨`);
+    setPublishing(true);
+    try {
+      const res = await fetch(`/api/admin/content/${cur}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: D, note, schema: CONTENT_SCHEMA }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { showToast(j.error || "게시하지 못했어요"); return; }
+      const page = cur;
+      setStates((all) => {
+        const s = all[page];
+        const base = s.hist.filter((h) => h.id !== 0);
+        return { ...all, [page]: { ...s, saved, hist: [...base, { id: j.version, time: fmt(new Date(j.at)), note, data: saved }] } };
+      });
+      try { localStorage.removeItem(LS(page)); } catch { /* noop */ }
+      setModal(null);
+      setMode("draft");
+      setPreviewVer(null);
+      showToast(`${meta.name} 게시 완료 · v${j.version} 으로 기록됨 · 사이트에 바로 적용돼요`);
+    } finally {
+      setPublishing(false);
+    }
   };
   const doReset = () => { patchState((s) => ({ ...s, D: JSON.parse(s.saved) })); setModal(null); showToast("지금 사이트 상태로 되돌렸어요"); };
   const doRestore = (id: number) => {
@@ -734,7 +769,7 @@ export default function DesignMode() {
                 </div>
                 <div className="md-f">
                   <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>취소</button>
-                  <button type="button" className="btn btn-mint" onClick={doPublish}>게시하기</button>
+                  <button type="button" className="btn btn-mint" disabled={publishing} onClick={doPublish}>{publishing ? "게시 중…" : "게시하기"}</button>
                 </div>
               </>
             )}
