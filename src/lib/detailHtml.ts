@@ -43,7 +43,9 @@ export function sanitizeDetailHtml(html: string, rewrite: (src: string) => strin
       if (!src) return "";
       keep.push(["src", src], ["alt", a.alt ?? ""], ["loading", "lazy"]);
     } else if (tag === "a") {
-      if (a.href && /^https?:\/\//i.test(a.href)) keep.push(["href", a.href], ["target", "_blank"], ["rel", "noopener noreferrer"]);
+      // 사이트 안 링크(/checkout?cls=… 등)는 같은 탭으로, 바깥 링크는 새 탭으로
+      if (a.href && /^\/(?!\/)/.test(a.href)) keep.push(["href", a.href]);
+      else if (a.href && /^https?:\/\//i.test(a.href)) keep.push(["href", a.href], ["target", "_blank"], ["rel", "noopener noreferrer"]);
     } else if (tag === "iframe") {
       const src = a.src ?? "";
       if (!/^https:\/\/(www\.youtube\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(src)) return "";

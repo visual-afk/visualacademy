@@ -13,7 +13,7 @@ export const RULE_CLASSES = {
   "2레벨": { slug: "level-2", title: "2레벨 교육 : 디자이너다운 감각을 키워요" },
   "3레벨": { slug: "level-3", title: "3레벨 교육 : 스타일 마스터" },
   "4레벨": { slug: "level-4", title: "4레벨 교육 : 프로페셔널 디자이너로 도약하는 마지막 관문" },
-  기초모발과학: { slug: "imweb-4", title: "헤어디자이너 기초 모발 과학 교육" },
+  기초모발과학: { slug: "hair-science-basic", title: "기초모발과학 : 모발을 읽는 눈" },
   모발과학분석사: { slug: "hair-science-analyst", title: "모발 과학 분석사 교육 (4주)" },
   어프로치연화: { slug: "softening-perm", title: "손상모 연화 펌 교육" },
   구름펌: { slug: "imweb-106", title: "구름펌 디자인&시술 펌 교육" },
