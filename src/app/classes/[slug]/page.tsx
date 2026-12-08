@@ -6,6 +6,8 @@ import SiteHeader from "@/components/site/SiteHeader";
 import { getClass, getClassDetail, getInstructors } from "@/lib/api";
 import { getProfile, getUser } from "@/lib/auth";
 import { pickInstructor } from "@/lib/classes";
+import { classReviews } from "@/lib/reviews";
+import { serviceRoleConfigured } from "@/lib/supabase/env";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import ClassDetailView from "./ClassDetailView";
 
@@ -18,8 +20,12 @@ export async function generateMetadata({ params }: PageProps<"/classes/[slug]">)
 export default async function ClassDetailPage({ params }: PageProps<"/classes/[slug]">) {
   await connection();
   const { slug } = await params;
-  const c = await getClass(slug);
-  if (!c) notFound();
+  const found = await getClass(slug);
+  if (!found) notFound();
+  // 마이페이지에서 남긴 구매평을 아임웹에서 옮겨 온 구매평 앞에 (최근 순)
+  const fresh = serviceRoleConfigured() ? await classReviews(found.id).catch(() => []) : [];
+  const base = getClassDetail(found);
+  const c = fresh.length ? { ...found, detail: { ...base, reviews: [...fresh, ...base.reviews] } } : found;
   const inst = pickInstructor(await getInstructors(), getClassDetail(c).instructorId);
   if (!inst) notFound();
 

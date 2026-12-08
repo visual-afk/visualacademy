@@ -13,22 +13,37 @@ const PAY_STATUS: Record<string, MyPaymentStatus> = { 결제완료: "결제완�
 const dot = (iso: string) => iso.slice(0, 10).replace(/-/g, ".");
 
 type Row = {
-  id: string; status: string; amount: number; created_at: string; cancel_request: { reason?: string; requestedAt?: string; state?: string; rejectReason?: string; handledAt?: string } | null;
+  id: string; status: string; amount: number; created_at: string; session_date: string | null; cancel_request: { reason?: string; requestedAt?: string; state?: string; rejectReason?: string; handledAt?: string } | null;
   classes: { id: number; slug: string; name: string; cat: string; date: string | null; time: string | null; place: string | null; type: string; tax_type: TaxType; draft: boolean };
   payments: { method: string | null; status: string; amount: number; paid_at: string | null; created_at: string; raw: { receipt?: { url?: string } } | null; invoice: InvoiceRecord | null }[];
 };
 
-export async function getMyPageData(profileId: string): Promise<{ applications: MyApplication[]; payments: MyPayment[]; courses: MyCourse[] }> {
+export async function getMyPageData(profileId: string): Promise<{ applications: MyApplication[]; payments: MyPayment[]; courses: MyCourse[]; points: number }> {
   const db = getAdminSupabase();
   const { data: rows } = await db
     .from("orders")
-    .select("id, status, amount, created_at, cancel_request, classes(id, slug, name, cat, date, time, place, type, tax_type, draft), payments(method, status, amount, paid_at, created_at, raw, invoice)")
+    .select("id, status, amount, created_at, cancel_request, session_date, classes(id, slug, name, cat, date, time, place, type, tax_type, draft), payments(method, status, amount, paid_at, created_at, raw, invoice)")
     .eq("profile_id", profileId)
     .not("status", "in", "(결제대기,승인중)") // 결제를 끝내지 않은 주문은 보여주지 않는다
     .order("created_at", { ascending: false });
 
   const orders = (rows ?? []) as unknown as Row[];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+
+  /* 구매평 — 이미 쓴 주문 · 영상을 재생한 온라인 강의 · 적립금 잔액 */
+  const [{ data: written }, { data: started }, { data: pts }] = await Promise.all([
+    db.from("reviews").select("order_id").eq("profile_id", profileId),
+    db.from("enrollments").select("class_id").eq("profile_id", profileId).not("started_at", "is", null),
+    db.from("profile_points").select("balance").eq("profile_id", profileId).maybeSingle(),
+  ]);
+  const reviewed = new Set((written ?? []).map((r) => r.order_id as string));
+  const watched = new Set((started ?? []).map((e) => e.class_id as number));
+  const canReview = (o: Row) => {
+    if (!["수강확정", "수강완료"].includes(o.status)) return false;
+    if (o.classes.type === "online") return watched.has(o.classes.id);
+    const day = o.session_date ?? o.classes.date;
+    return o.status === "수강완료" || Boolean(day && day < today);
+  };
 
   const applications: MyApplication[] = orders.map((o) => {
     const c = o.classes;
@@ -50,6 +65,7 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
       classId: c.id,
       refunded: o.payments.some((p) => p.status === "환불완료" || p.status === "부분환불"),
       cancelRequest: o.cancel_request?.requestedAt ? { reason: o.cancel_request.reason ?? "", requestedAt: o.cancel_request.requestedAt } : undefined,
+      ...(reviewed.has(o.id) ? { review: "done" as const } : canReview(o) ? { review: "can" as const } : {}),
       rejected: o.cancel_request?.state === "rejected" ? { reason: o.cancel_request.rejectReason ?? "", at: o.cancel_request.handledAt ?? "" } : undefined,
     };
   });
@@ -88,5 +104,5 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
     done: e.progress >= 100,
   }));
 
-  return { applications, payments, courses };
+  return { applications, payments, courses, points: pts?.balance ?? 0 };
 }

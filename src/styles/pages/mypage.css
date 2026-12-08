@@ -161,3 +161,24 @@
     .tabbar{margin-bottom:28px}
   }
 }
+/* 구매평 쓰기 (12.08 백엔드 연결) — src/app/mypage/ReviewModal.tsx */
+.site.pg-mypage{
+  .rv-box{max-width:440px}
+  .rv-box .rv-cls{margin:-6px 0 12px;font-weight:700;color:var(--ink)}
+  .rv-stars{display:flex;gap:4px;margin:0 0 12px}
+  .rv-stars button{border:0;background:none;padding:0;font-size:28px;line-height:1;color:var(--surface-2);cursor:pointer}
+  .rv-stars button.on{color:var(--ink)}
+  .rv-box textarea{width:100%;box-sizing:border-box;border:none;background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
+  .rv-box textarea:focus{outline:2px solid var(--ink);outline-offset:-2px}
+  .rv-photos{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+  .rv-ph{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--surface)}
+  .rv-ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .rv-ph button{position:absolute;top:2px;right:2px;width:20px;height:20px;border:0;border-radius:6px;background:rgba(20,22,26,.6);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+  .rv-add{width:64px;height:64px;border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-2);cursor:pointer}
+  .rv-add input{display:none}
+  .rv-box .rv-note{font-size:12px;color:var(--ink-3);margin:12px 0 0;line-height:1.6}
+  .rv-box .rv-err{font-size:14px;color:var(--red-d);margin:10px 0 0}
+  .app-review{border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--ink);text-decoration:underline;cursor:pointer}
+  .app-reviewed{font-size:12px;color:var(--ink-3)}
+  .profile-points{font-size:12px;color:var(--ink-2);margin-left:6px;font-weight:400}
+}
