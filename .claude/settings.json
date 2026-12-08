@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run -s sale -- list)",
+      "Bash(npm run sale -- list)",
+      "Bash(git pull -q)"
+    ]
+  }
+}
