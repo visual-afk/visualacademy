@@ -4,7 +4,8 @@ import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadm
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
-import { getMainContent, type MainContent } from "@/data/siteContent";
+import { type MainContent } from "@/data/siteContent";
+import { getPublishedContent } from "@/lib/pageContentServer";
 import { getClasses } from "@/lib/api";
 import { dday, shortDate } from "@/lib/format";
 import { optionLine } from "@/lib/pricing";
@@ -104,8 +105,7 @@ function RecruitCard({ c, hot }: { c: AcademyClass & { status: ClassStatus }; ho
 
 export default async function HomePage() {
   await connection();
-  const C = getMainContent();
-  const classes = await getClasses();
+  const [C, classes] = await Promise.all([getPublishedContent<MainContent>("main"), getClasses()]);
 
   const sections: Record<string, () => React.ReactNode> = {
     hero: () => (

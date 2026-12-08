@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
-import { getLoginContent } from "@/data/siteContent";
+import { useLoginContent } from "@/components/site/SiteContent";
 import { login } from "@/lib/loginState";
 import { getBrowserSupabase, KAKAO_EXTRA_SCOPES } from "@/lib/supabase/client";
 import { saveSignup, type SignupState } from "./actions";
@@ -49,7 +49,7 @@ export default function SignupFlow({
   signedIn: boolean;
   prefill: { name: string; phone: string };
 }) {
-  const C = getLoginContent();
+  const C = useLoginContent();
   const [mockStep, setMockStep] = useState<0 | 1>(0);
   const [mockDone, setMockDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

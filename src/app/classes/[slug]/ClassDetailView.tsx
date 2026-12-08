@@ -7,8 +7,8 @@ import { useToast } from "@/components/common/useToast";
 import Accordion from "@/components/site/Accordion";
 import { tileClass } from "@/components/site/ClassThumb";
 import { RefundLink } from "@/components/site/RefundPopup";
+import { useMainContent } from "@/components/site/SiteContent";
 import { ROUTES } from "@/data/site";
-import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, ddayLabel, optionWon, priceLabel, sessionDatesLabel, won } from "@/lib/format";
 import { atAcademy, MUST_DEFAULT, prepFor, type MustSettings } from "@/lib/mustNotice";
@@ -56,7 +56,7 @@ function Notice({ c, must }: { c: AcademyClass; must: MustSettings }) {
 
 /** 환불 규정 안내 탭 — 푸터 환불 규정 팝업과 같은 표(내용은 디자인 모드 › 메인 › 푸터에서 편집) */
 function RefundTable() {
-  const { footer: f } = getMainContent();
+  const { footer: f } = useMainContent();
   return (
     <>
       <div className="rf-scroll">
