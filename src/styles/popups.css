@@ -1,0 +1,23 @@
+/* 관리자 '팝업 · 프로모션'으로 띄우는 팝업·상단 배너 — src/components/site/SitePopups.tsx
+   루트 레이아웃에 있어서 .site 토큰 밖이라 색을 직접 쓴다 (12.07 규칙: 모서리 16, 민트 #67f7e0) */
+.sp-banner{position:relative;background:#14161a;text-align:center}
+.sp-banner img{display:block;width:100%;max-width:1440px;height:auto;margin:0 auto}
+.sp-banner a{display:block}
+.sp-banner .sp-x{top:50%;transform:translateY(-50%);width:32px;height:32px}
+
+.sp-layer{position:fixed;inset:0;z-index:950;background:rgba(20,22,26,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.sp-box{width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:16px;background:#fff;box-shadow:0 24px 60px -20px rgba(20,22,26,.45)}
+.sp-img{position:relative}
+.sp-img img{display:block;width:100%;height:auto}
+.sp-img a{display:block}
+.sp-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border:none;border-radius:10px;background:rgba(20,22,26,.55);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sp-x:hover{background:rgba(20,22,26,.75)}
+.sp-x:focus-visible,.sp-foot button:focus-visible{outline:2px solid #67f7e0;outline-offset:2px}
+.sp-foot{display:flex;border-top:1px solid #eceeec}
+.sp-foot button{flex:1;padding:14px 10px;border:none;background:#fff;color:#5b615a;font:inherit;font-size:14px;cursor:pointer}
+.sp-foot button+button{border-left:1px solid #eceeec;color:#14161a;font-weight:600}
+.sp-foot button:hover{background:#f5f6f5}
+@media (max-width:768px){
+  .sp-box{width:calc(100vw - 48px);max-width:440px}
+}

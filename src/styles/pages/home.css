@@ -233,13 +233,3 @@
 @keyframes hero-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes hero-drift{from{transform:translate(-28px,-8px)}to{transform:translate(28px,10px)}}
 @keyframes home-fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
-/* 메인 공지 팝업 (홈페이지 이전 안내, 12.31 까지) — src/components/site/NoticePopup.tsx */
-.site.pg-home{
-  .notice-pop{position:fixed;inset:0;z-index:950;background:rgba(20,22,26,.45);display:flex;align-items:center;justify-content:center;padding:20px}
-  .np-box{position:relative;width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:16px;background:var(--bg);box-shadow:0 24px 60px -20px rgba(20,22,26,.45)}
-  .np-box img{display:block;width:100%;height:auto}
-  .np-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border:none;border-radius:10px;background:rgba(20,22,26,.55);color:#fff;
-    display:flex;align-items:center;justify-content:center;cursor:pointer}
-  .np-x:hover{background:rgba(20,22,26,.75)}
-  .np-x:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-}

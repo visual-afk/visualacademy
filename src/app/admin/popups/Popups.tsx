@@ -1,69 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import { IMAGE_BUCKET } from "@/lib/uploads";
+import { at, kstParts, MAX_POPUP_IMAGE_BYTES, validatePopup as validate, type Img, type PopupForm as Popup, type Pos } from "@/lib/popups";
 
-/* 팝업 · 프로모션 (12.08 시안 p-popup)
-   아직 팝업 테이블·API가 없어서 목록은 비어 있고, 저장 버튼은 확인까지만 하고 "준비 중" 안내를 띄운다.
-   목록 기능(필터·스위치·수정·복제·삭제)은 저장이 연결되면 그대로 쓰도록 만들어 둔다.
-   시간은 모두 한국 시간(KST) — 날짜·시간 입력값을 KST 로 읽는다. */
+/* 팝업 · 프로모션 (12.08 시안 p-popup) — popups 테이블 · /api/admin/popups 로 저장한다.
+   이미지는 서명 주소로 저장소(class-images/popups/)에 바로 올린다. 시간은 모두 한국 시간(KST). */
 
-type Img = { url: string; name: string };
-type PageKind = "home" | "all" | "path" | "course";
-type Pos = "c" | "tl" | "tr" | "bl" | "br";
-type CloseKind = "x" | "today" | "none";
-type Popup = {
-  id: number;
-  title: string;
-  sd: string; // 시작 날짜 YYYY-MM-DD
-  st: string; // 시작 시간 HH:mm
-  ed: string; // 종료 날짜
-  et: string; // 종료 시간
-  noEnd: boolean;
-  prio: string; // 비우면 미지정
-  pc: boolean;
-  mo: boolean;
-  page: PageKind;
-  path: string;
-  courseId: number | null;
-  who: "all" | "member";
-  form: "layer" | "banner";
-  foot: boolean;
-  close: CloseKind;
-  pos: Pos;
-  img: Img | null;
-  imgMo: Img | null;
-  link: string;
-  blank: boolean;
-  width: string;
-  on: boolean;
-};
 type Course = { id: number; name: string };
 type StateName = "노출 중" | "예약" | "종료" | "꺼짐";
 type Filter = "all" | StateName;
 
-const KST = 9 * 3600 * 1000;
 const DAY = ["일", "월", "화", "수", "목", "금", "토"];
 const POS: [Pos, string][] = [["c", "가운데"], ["tl", "왼쪽 위"], ["tr", "오른쪽 위"], ["bl", "왼쪽 아래"], ["br", "오른쪽 아래"]];
 const FILTERS: Filter[] = ["all", "노출 중", "예약", "종료", "꺼짐"];
-const SAVE_SOON = "팝업 저장은 준비 중이에요. 저장 기능(백엔드)이 연결되면 바로 쓸 수 있어요.";
 
-/** 한국 시간 날짜+시간 → 시각(ms). 날짜가 없거나 잘못되면 null */
-function at(date: string, time: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const [y, m, d] = date.split("-").map(Number);
-  const [hh, mm] = (time || "00:00").split(":").map(Number);
-  const t = Date.UTC(y, m - 1, d, hh || 0, mm || 0) - KST;
-  return Number.isNaN(t) ? null : t;
-}
 /** 12.9(수) 14:00 */
 function nice(date: string, time: string) {
   const [y, m, d] = date.split("-").map(Number);
   return `${m}.${d}(${DAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}) ${time || "00:00"}`;
-}
-/** 지금(또는 n일 뒤)의 한국 날짜·시간 */
-function kstParts(ms: number) {
-  const s = new Date(ms + KST).toISOString();
-  return { ymd: s.slice(0, 10), hm: s.slice(11, 16) };
 }
 
 function blank(now: number, courses: Course[]): Popup {
@@ -99,23 +55,8 @@ function where(p: Popup, courses: Course[]) {
   const dev = [p.pc ? "PC" : "", p.mo ? "모바일" : ""].filter(Boolean).join("·");
   return `${pg} · ${dev} · ${p.form === "layer" ? "팝업" : "상단 배너"}`;
 }
-/** 저장 전 확인 — 문제가 없으면 빈 문자열 */
-function validate(p: Popup): string {
-  const s = at(p.sd, p.st);
-  const e = p.noEnd ? null : at(p.ed, p.et);
-  if (!p.title.trim()) return "제목을 입력해 주세요.";
-  if (!p.img) return "이미지를 올려 주세요.";
-  if (s == null) return "시작 날짜를 정해 주세요.";
-  if (!p.noEnd && e == null) return "종료 날짜를 정하거나 \"종료일 없이 계속 노출\"을 선택해 주세요.";
-  if (e != null && e <= s) return "종료 시각이 시작 시각보다 뒤여야 해요.";
-  if (!p.pc && !p.mo) return "대상 기기를 하나 이상 선택해 주세요.";
-  if (p.page === "path" && !p.path.trim()) return "노출할 페이지 주소를 입력해 주세요.";
-  if (p.page === "course" && p.courseId == null) return "팝업을 띄울 강의를 골라 주세요.";
-  if (p.prio && (+p.prio < 1 || +p.prio > 99)) return "우선순위는 1~99 사이로 입력해 주세요.";
-  return "";
-}
 
-/** 미리보기 이미지 — 브라우저에서 읽은 data URL 이라 next/image 를 쓰지 않는다 */
+/** 미리보기 이미지 — 저장소 주소를 그대로 쓰고 크기가 제각각이라 next/image 를 쓰지 않는다 */
 function Pic({ src }: { src: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" />;
@@ -134,15 +75,22 @@ function Radios<T extends string>({ name, opts, value, onChange }: { name: strin
   );
 }
 
-export default function Popups({ courses, initialNow }: { courses: Course[]; initialNow: number }) {
+async function api<T = unknown>(url: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "저장하지 못했어요. 잠시 후 다시 시도해주세요.");
+  return data as T;
+}
+
+export default function Popups({ courses, initialNow, initial, loadError }: { courses: Course[]; initialNow: number; initial: Popup[]; loadError?: string }) {
   const [now, setNow] = useState(initialNow);
-  const [list, setList] = useState<Popup[]>([]); // 저장 기능(백엔드) 연결 전이라 늘 비어 있다
+  const [list, setList] = useState<Popup[]>(initial);
+  const [busy, setBusy] = useState(false); // 저장·업로드 중 (버튼 두 번 누름 방지)
   const [filter, setFilter] = useState<Filter>("all");
   const [sure, setSure] = useState<number | null>(null); // "정말 삭제" 단계인 줄
   const [ed, setEd] = useState<Popup | null>(null);
   const [dev, setDev] = useState<"pc" | "mo">("pc");
   const [err, setErr] = useState("");
-  const [soon, setSoon] = useState(false); // 저장 준비 중 안내
   const [toast, setToast] = useState("");
   const toastT = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -173,52 +121,102 @@ export default function Popups({ courses, initialNow }: { courses: Course[]; ini
   }
 
   /* ── 목록 동작 ── */
-  function copyOf(p: Popup) {
-    const id = Math.max(0, ...list.map((x) => x.id)) + 1;
-    setList([{ ...p, id, title: `${p.title} (복사본)`.slice(0, 40), on: false }, ...list]);
+  async function copyOf(p: Popup) {
+    if (busy) return;
+    setBusy(true);
     setSure(null);
-    say("복제했어요 · 꺼진 상태로 만들었어요");
+    try {
+      const { popup } = await api<{ popup: Popup }>("/api/admin/popups", "POST", { ...p, id: 0, title: `${p.title} (복사본)`.slice(0, 40), on: false });
+      setList((l) => [popup, ...l]);
+      say("복제했어요 · 꺼진 상태로 만들었어요");
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
-  function del(p: Popup) {
+  async function del(p: Popup) {
     if (sure !== p.id) {
       setSure(p.id);
       return;
     }
-    setList(list.filter((x) => x.id !== p.id));
-    setSure(null);
-    say("삭제했어요");
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api(`/api/admin/popups/${p.id}`, "DELETE");
+      setList((l) => l.filter((x) => x.id !== p.id));
+      setSure(null);
+      say("삭제했어요");
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
-  function toggle(p: Popup) {
-    setList(list.map((x) => (x.id === p.id ? { ...x, on: !x.on } : x)));
+  async function toggle(p: Popup) {
     setSure(null);
-    say(p.on ? "노출을 껐어요" : "노출을 켰어요");
+    setList((l) => l.map((x) => (x.id === p.id ? { ...x, on: !p.on } : x))); // 먼저 바꿔 보이고, 실패하면 되돌린다
+    try {
+      await api(`/api/admin/popups/${p.id}`, "PATCH", { enabled: !p.on });
+      say(p.on ? "노출을 껐어요" : "노출을 켰어요");
+    } catch (e) {
+      setList((l) => l.map((x) => (x.id === p.id ? { ...x, on: p.on } : x)));
+      say((e as Error).message);
+    }
   }
 
   /* ── 등록 · 수정 동작 ── */
-  function upload(slot: "img" | "imgMo", e: ChangeEvent<HTMLInputElement>) {
+  /** 저장소에 바로 올리고 공개 주소를 받는다 (저장 버튼을 누르기 전이라도 파일은 올라가 있음) */
+  async function upload(slot: "img" | "imgMo", e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = ""; // 같은 파일을 다시 골라도 반영되게
     if (!f) return;
-    if (!/^image\//.test(f.type)) {
-      say("이미지 파일만 올릴 수 있어요");
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) {
+      say("JPG · PNG · WEBP · GIF 이미지만 올릴 수 있어요");
       return;
     }
-    const r = new FileReader(); // 미리보기용 — 서버로는 아무것도 보내지 않는다
-    r.onload = () => {
-      set({ [slot]: { url: String(r.result), name: f.name } } as Partial<Popup>);
+    if (f.size > MAX_POPUP_IMAGE_BYTES) {
+      say(`이미지는 ${MAX_POPUP_IMAGE_BYTES / 1024 / 1024}MB 이하로 올려주세요`);
+      return;
+    }
+    setBusy(true);
+    say("이미지를 올리는 중이에요…");
+    try {
+      const { path, token, publicUrl } = await api<{ path: string; token: string; publicUrl: string }>("/api/admin/uploads", "POST", {
+        kind: "popup", contentType: f.type, size: f.size,
+      });
+      const { error } = await getBrowserSupabase().storage.from(IMAGE_BUCKET).uploadToSignedUrl(path, token, f, { contentType: f.type });
+      if (error) throw new Error("이미지를 올리지 못했어요. 잠시 후 다시 시도해주세요.");
+      set({ [slot]: { url: publicUrl, name: f.name } } as Partial<Popup>);
       say("이미지를 올렸어요");
-    };
-    r.readAsDataURL(f);
+    } catch (er) {
+      say((er as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
-  function save() {
-    if (!ed) return;
+  async function save() {
+    if (!ed || busy) return;
     const e = validate(ed);
     setErr(e);
     if (e) {
       window.scrollTo(0, 0);
       return;
     }
-    setSoon(true); // 저장하는 척하지 않는다 — 화면은 등록 화면 그대로
+    setBusy(true);
+    try {
+      const { popup } = ed.id
+        ? await api<{ popup: Popup }>(`/api/admin/popups/${ed.id}`, "PUT", ed)
+        : await api<{ popup: Popup }>("/api/admin/popups", "POST", ed);
+      setList((l) => (ed.id ? l.map((x) => (x.id === popup.id ? popup : x)) : [popup, ...l]));
+      say(ed.id ? "저장했어요" : "등록했어요");
+      close();
+    } catch (er) {
+      setErr((er as Error).message);
+      window.scrollTo(0, 0);
+    } finally {
+      setBusy(false);
+    }
   }
 
   const head = (
@@ -247,7 +245,7 @@ export default function Popups({ courses, initialNow }: { courses: Course[]; ini
           </div>
           <button className="btn btn-mint" type="button" onClick={() => open(blank(Date.now(), courses))}>+ 팝업 등록</button>
         </div>
-        <p className="note"><b>저장 기능 준비 중</b> — 지금은 등록 화면과 미리보기만 확인할 수 있어요.</p>
+        {loadError && <p className="note"><b>목록을 불러오지 못했어요</b> — {loadError}</p>}
         <div className="card">
           {rows.length ? (
             rows.map((p) => {
@@ -471,7 +469,7 @@ export default function Popups({ courses, initialNow }: { courses: Course[]; ini
             </div>
           </div>
           <div className="pp-btns">
-            <button className="btn btn-mint" type="button" onClick={save}>저장</button>
+            <button className="btn btn-mint" type="button" disabled={busy} onClick={save}>{busy ? "저장 중…" : "저장"}</button>
             <button className="btn btn-ghost" type="button" onClick={close}>취소</button>
           </div>
         </div>
@@ -499,18 +497,6 @@ export default function Popups({ courses, initialNow }: { courses: Course[]; ini
         </div>
       </div>
 
-      {soon && (
-        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ppSoonT" onClick={() => setSoon(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3 id="ppSoonT">저장 준비 중</h3>
-            <p className="m-sub">입력한 내용은 확인을 마쳤어요.</p>
-            <p className="m-body">{SAVE_SOON}</p>
-            <div className="modal-actions">
-              <button className="btn btn-mint" type="button" autoFocus onClick={() => setSoon(false)}>확인</button>
-            </div>
-          </div>
-        </div>
-      )}
       {toastEl}
     </div>
   );
