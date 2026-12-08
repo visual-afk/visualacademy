@@ -98,8 +98,6 @@
   .seat-top b{color:var(--mint-d);font-weight:700}
   .seat-bar{height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden}
   .seat-bar i{display:block;height:100%;border-radius:6px;background:var(--mint)}
-  .class-card .price{font-size:22px;font-weight:700;margin:auto 0 16px;font-variant-numeric:tabular-nums;letter-spacing:-.015em;display:flex;align-items:baseline;gap:8px}
-  .class-card .price small{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:0}
   .class-card .btn{width:100%;margin-top:auto}
   .class-card .btn-ghost{background:var(--bg)}
   .class-card .btn-ghost:hover{background:var(--surface-2)}
@@ -137,8 +135,6 @@
   .ob-feat span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);background:var(--bg);border-radius:100px;padding:6px 13px}
   .ob-feat span::before{content:"✓";color:var(--ink);font-weight:700}
   .ob-cta{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-  .ob-cta small{font-size:12px;color:var(--ink-2)}
-  .ob-cta small b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
 
   /* 강사 소개 — 분류 탭 + 가로 슬라이더 */
   .ins-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
