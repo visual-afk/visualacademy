@@ -10,7 +10,8 @@ import { RefundLink } from "@/components/site/RefundPopup";
 import { COMPANY, ROUTES } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
-import { fullDate, ddayLabel, optionWon, priceLabel, won } from "@/lib/format";
+import { fullDate, ddayLabel, optionWon, priceLabel, sessionDatesLabel, won } from "@/lib/format";
+import { sessionsText } from "@/lib/sessions";
 import { classCompare, classPrice, discountPct, earlyActive, mmdd, optionCompare, optionLine, optionPrice, saleDday, saleName } from "@/lib/pricing";
 import { badgeClass, CATEGORY_LABELS, computeStatus, ctaLabel } from "@/lib/status";
 import type { AcademyClass, ClassStatus, Instructor } from "@/lib/types";
@@ -118,7 +119,7 @@ function topLines(c: AcademyClass): [string, string] {
   if (c.type === "online") return ["상시 신청 가능 · 결제 즉시 수강 시작", "온라인 (VOD) · PC · 모바일 모두 가능"];
   const target = c.noob ? "비전공자 가능" : c.target;
   if (!c.date) return [`일정 미정${c.time ? ` · ${c.time}` : ""}`, `${c.place ?? "장소 미정"} · ${target}`];
-  return [`${fullDate(c.date)} · ${c.time}`, `${c.place} · ${target}`];
+  return [`${sessionsText(c, sessionDatesLabel) ?? fullDate(c.date)} · ${c.time}`, `${c.place} · ${target}`];
 }
 
 function buyboxRows(c: AcademyClass): [string, string][] {
@@ -138,7 +139,7 @@ function buyboxRows(c: AcademyClass): [string, string][] {
     ];
   }
   return [
-    ["일정", c.date ? `${fullDate(c.date)} ${c.time ?? ""}`.trim() : (optionLine(c) ?? "신청 후 안내")],
+    ["일정", c.date ? `${sessionsText(c, sessionDatesLabel) ?? fullDate(c.date)} ${c.time ?? ""}`.trim() : (optionLine(c) ?? "신청 후 안내")],
     ["장소", c.place ?? "-"],
     ["대상", c.noob ? `${c.target} (비전공자 가능)` : c.target],
     ...(c.capacity != null ? [["정원", `${c.capacity}명 중 ${c.applied ?? 0}명 신청`] as [string, string]] : []),

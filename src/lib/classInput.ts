@@ -11,6 +11,9 @@ export type ClassInput = {
   opType: "offline" | "waitlist" | "online";
   step: RoadmapStep | null;
   date: string | null;
+  /** 수업 날짜 여러 개 (12.08) — 첫 날짜가 date. 비우면 date 하나만 */
+  sessions?: { date: string; capacity: number | null }[];
+  dateMode?: "pick" | "all";
   day: string | null;
   time: string | null;
   capacity: number | null;
@@ -43,6 +46,17 @@ export function validateClassInput(v: Partial<ClassInput>): string | null {
   if (v.opType === "offline" && !v.date) return "개강일을 입력해주세요";
   if (v.date && !/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return "개강일 형식이 올바르지 않아요";
   if (v.capacity != null && (!Number.isInteger(v.capacity) || v.capacity < 1)) return "정원을 확인해주세요";
+  if (v.dateMode && !["pick", "all"].includes(v.dateMode)) return "날짜 방식을 확인해주세요";
+  if (v.sessions?.length) {
+    if (v.sessions.length > 30) return "수업 날짜는 30개까지 넣을 수 있어요";
+    const seen = new Set<string>();
+    for (const s of v.sessions) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date ?? "")) return "수업 날짜 형식이 올바르지 않아요";
+      if (seen.has(s.date)) return `같은 날짜(${s.date})가 두 번 들어가 있어요`;
+      seen.add(s.date);
+      if (s.capacity != null && (!Number.isInteger(s.capacity) || s.capacity < 1)) return `${s.date} 정원을 확인해주세요`;
+    }
+  }
   const opts = v.options ?? [];
   if (opts.length) {
     if (opts.length > 10) return "가격 옵션은 10개까지 넣을 수 있어요";
@@ -86,7 +100,21 @@ export function classColumns(v: ClassInput, prev?: AcademyClass) {
     target: prev?.target ?? (v.cat === "정석" && v.step === 1 ? "입문" : "전체"),
     step: v.step,
     level: v.cat === "정석" ? (v.step ?? prev?.level ?? null) : null,
-    date: type === "online" || type === "waitlist" || type === "upcoming" ? null : v.date,
+    date: type === "online" || type === "waitlist" || type === "upcoming" ? null : (v.sessions?.[0]?.date ?? v.date),
+    // 날짜 여러 개 — 폼이 sessions 를 보낸 저장에서만 칸을 건드린다 (예전 폼 탭에서 다른 저장이 날짜를 지우지 않게)
+    ...("sessions" in v
+      ? {
+          sessions:
+            type === "online" || type === "waitlist" || type === "upcoming"
+              ? []
+              : (v.sessions ?? []).map((s) => ({
+                  date: s.date,
+                  // 날짜별 정원은 날짜를 골라 수강하는 강의에서 날짜가 2개 이상일 때만 의미가 있다
+                  capacity: (v.dateMode ?? "pick") === "pick" && (v.sessions?.length ?? 0) > 1 ? (s.capacity ?? null) : null,
+                })),
+          date_mode: v.dateMode ?? "pick",
+        }
+      : {}),
     day: type === "online" ? "상시" : v.day,
     time: type === "online" ? null : v.time,
     capacity: type === "online" ? null : v.capacity,

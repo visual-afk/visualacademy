@@ -10,7 +10,8 @@ import { payments as mockPayments } from "@/data/payments";
 import { getAdminSupabase } from "./supabase/admin";
 import { parseDate, today } from "./format";
 import { serviceRoleConfigured } from "./supabase/env";
-import type { AcademyClass, ClassDetail, Inquiry, InquirySource, InquiryTopic, InquiryType, Instructor, Payment } from "./types";
+import { upcomingSessions } from "./sessions";
+import type { AcademyClass, ClassDetail, ClassSession, Inquiry, InquirySource, InquiryTopic, InquiryType, Instructor, Payment } from "./types";
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -66,10 +67,35 @@ type ClassRow = {
   cert: boolean; noob: boolean; step: AcademyClass["step"]; level: AcademyClass["level"] | null; summary: string;
   weeks: number | null; months: number | null; manual_end: boolean; draft: boolean; sale_status?: "on" | "soldout" | "hidden";
   detail: Partial<ClassDetail> | null; thumbnail_url: string | null; banner_url: string | null; detail_image_url: string | null;
+  sessions?: { date: string; capacity: number | null }[] | null; date_mode?: "pick" | "all" | null; session_counts?: Record<string, number> | null;
 };
 
+/**
+ * 날짜가 2개 이상이면 sessions·dateMode 를 붙이고, 'pick'(날짜 골라 수강)은 모집 배지가 맞도록
+ * date = 가장 가까운 남은 날짜, 정원·신청 수 = 남은 날짜들의 합으로 바꾼다 (다 지났으면 마지막 날짜 → 종료).
+ */
+function withSessions(base: AcademyClass, r: ClassRow): AcademyClass {
+  const list = (r.sessions ?? []).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s.date));
+  if (list.length < 2 || r.type === "online") return base;
+  const mode = r.date_mode === "all" ? "all" : "pick";
+  const sessions: ClassSession[] = list.map((s) => ({ date: s.date, capacity: s.capacity ?? null, applied: r.session_counts?.[s.date] ?? 0 }));
+  if (mode === "all") return { ...base, sessions, dateMode: mode, date: sessions[0].date };
+  const ahead = upcomingSessions({ sessions });
+  if (!ahead.length) return { ...base, sessions, dateMode: mode, baseCapacity: r.capacity, date: sessions[sessions.length - 1].date };
+  const caps = ahead.map((s) => s.capacity ?? r.capacity);
+  return {
+    ...base,
+    sessions,
+    dateMode: mode,
+    baseCapacity: r.capacity,
+    date: ahead[0].date,
+    capacity: caps.some((c) => c == null) ? null : caps.reduce((a, b) => a! + b!, 0),
+    applied: ahead.reduce((a, s) => a + s.applied, 0),
+  };
+}
+
 function rowToClass(r: ClassRow): AcademyClass {
-  const base: AcademyClass = {
+  const base: AcademyClass = withSessions({
     id: r.id, slug: r.slug, name: r.name, cat: r.cat, field: r.field, target: r.target,
     day: r.day, time: r.time, place: r.place, date: r.date, capacity: r.capacity,
     // 개설 예정(upcoming)은 신청 인원 개념이 없어 목업처럼 null 로 둔다
@@ -86,7 +112,7 @@ function rowToClass(r: ClassRow): AcademyClass {
     ...(r.manual_end ? { manualEnd: true } : {}),
     ...(r.draft ? { draft: true } : {}),
     ...(r.sale_status && r.sale_status !== "on" ? { saleStatus: r.sale_status } : {}),
-  };
+  }, r);
   const images = {
     ...(r.thumbnail_url ? { thumb: r.thumbnail_url } : {}),
     ...(r.banner_url ? { banner: r.banner_url } : {}),

@@ -66,6 +66,9 @@ export interface ClassDetail {
   doneNotes?: string[];
 }
 
+/** 수업 날짜 한 개 — capacity 가 null 이면 강의 정원, applied 는 그 날짜를 고른 신청 수 ('pick' 일 때만 의미) */
+export type ClassSession = { date: string; capacity: number | null; applied: number };
+
 export interface AcademyClass {
   id: number;
   slug: string;
@@ -92,6 +95,11 @@ export interface AcademyClass {
   sale?: ClassSale;
   /** 품절(신청 불가) · 숨김(고객 화면에서 빠짐). 없으면 판매중 */
   saleStatus?: Exclude<SaleStatus, "on">;
+  /** 수업 날짜 여러 개 (12.08) — 날짜가 2개 이상일 때만. date 는 'pick' 이면 가장 가까운 남은 날짜, 'all' 이면 첫 회차 */
+  sessions?: ClassSession[];
+  dateMode?: "pick" | "all";
+  /** 'pick' 에서 capacity 를 남은 날짜 정원의 합으로 바꾸기 전, 강의에 저장된 정원 (관리자 폼용) */
+  baseCapacity?: number | null;
   type: ClassType;
   cert: boolean;
   noob: boolean;
