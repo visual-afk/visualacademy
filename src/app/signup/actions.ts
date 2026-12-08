@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { adoptMigratedProfile, getUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
+import { notifyHq } from "@/lib/notify";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
 export type SignupState = { error: string; done?: { name: string } };
@@ -31,8 +32,13 @@ export async function saveSignup(_: SignupState, form: FormData): Promise<Signup
     ({ error } = await db.from("profiles").update(base).eq("user_id", user.id));
   }
   if (error) return { error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
-  // 예전 홈페이지(아임웹) 수강생이면 입력한 번호로 수강권을 이어 붙인다
-  const { data: me } = await db.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
-  if (me) await adoptMigratedProfile(me.id, phone).catch((e) => console.error("[signup] adopt", e));
+  // 예전 홈페이지(아임웹) 수강생 연결은 카카오가 확인해 준 번호로만 자동으로 한다 (로그인 때 lib/auth ensureProfile).
+  // 여기서 입력한 번호는 본인 확인이 안 된 값이라 자동으로 잇지 않고, 옛 회원 번호와 같으면 본사가 확인 후 연결한다.
+  const { data: old } = await db.from("profiles").select("id, name").is("user_id", null).eq("phone", phone).limit(1).maybeSingle();
+  if (old) {
+    await notifyHq(
+      `🔗 옛 회원 연결 확인 요청 · ${name} (${phone})\n가입 때 입력한 번호가 아임웹 이관 회원(${old.name ?? "이름 없음"})과 같아요. 본인이 맞는지 확인한 뒤 연결해 주세요.`,
+    ).catch(() => null);
+  }
   return { error: "", done: { name } };
 }

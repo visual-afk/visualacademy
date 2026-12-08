@@ -69,10 +69,11 @@ export async function ensureProfile(user: User, kakao: KakaoAccount = { name: nu
         .eq("id", existing.id)
         .select(cols)
         .single();
-      await adoptMigratedProfile(existing.id, phone);
+      // 옛 회원 연결은 카카오가 확인해 준 번호로만 — 직접 입력한 번호(existing.phone)로 잇으면 남의 수강권을 가져갈 수 있다
+      await adoptMigratedProfile(existing.id, kakao.phone);
       return (data as Profile | null) ?? existing;
     }
-    await adoptMigratedProfile(existing.id, existing.phone);
+    await adoptMigratedProfile(existing.id, kakao.phone);
     return existing;
   }
   const meta = user.user_metadata ?? {};
@@ -109,7 +110,7 @@ export async function ensureProfile(user: User, kakao: KakaoAccount = { name: nu
 
 /**
  * 아임웹에서 옮겨 둔 회원(로그인 계정 없음)과 휴대폰이 같으면, 그 회원의 신청·수강권·알림 신청을 지금 계정으로 옮긴다.
- * 카카오 번호가 달라 첫 로그인 때 연결되지 못했어도, 가입 화면에 입력한 번호로 이어진다.
+ * 반드시 본인 확인된 번호(카카오 동의 휴대폰)로만 부른다 — 직접 입력한 번호로 부르면 남의 수강권·주문을 가져갈 수 있다.
  * 같은 강의 수강권이 이미 있으면 기한이 더 긴 쪽으로 맞추고, 옮겨 둔 회원 행은 남은 게 없을 때만 지운다.
  */
 export async function adoptMigratedProfile(profileId: string, phone: string | null): Promise<number> {

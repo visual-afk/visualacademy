@@ -129,7 +129,7 @@ export default function SignupFlow({
                 {prefill.name} · {prefill.phone}{" "}
                 <button type="button" className="link-btn" onClick={() => setEditInfo(true)}>수정</button>
               </div>
-              <div className="pre-note">수강 안내 알림톡을 이 번호로 보내드려요 · 기존 아카데미 회원은 수강 내역이 이어져요</div>
+              <div className="pre-note">수강 안내 알림톡을 이 번호로 보내드려요 · 기존 아카데미 회원은 확인 후 수강 내역을 이어 드려요</div>
             </div>
           ) : (
             <>
@@ -141,7 +141,7 @@ export default function SignupFlow({
               <div className="field">
                 <label htmlFor="su-phone">휴대폰 번호</label>
                 <input id="su-phone" name="phone" type="tel" inputMode="tel" placeholder="010-0000-0000" defaultValue={prefill.phone} autoComplete="tel" required />
-                <div className="pre-note">수강 안내 알림톡을 이 번호로 보내드려요 · 기존 아카데미 회원은 수강 내역이 이어져요</div>
+                <div className="pre-note">수강 안내 알림톡을 이 번호로 보내드려요 · 기존 아카데미 회원은 확인 후 수강 내역을 이어 드려요</div>
               </div>
             </>
           )}
