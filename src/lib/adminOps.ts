@@ -3,6 +3,7 @@ import { dayDiff, kstToday } from "./opsStatus";
 import { refundRate } from "./refundRule";
 import { getAdminSupabase } from "./supabase/admin";
 import { serviceRoleConfigured } from "./supabase/env";
+import { readAll } from "./readAll";
 
 /*
  * 관리자 수강 운영 화면(신청자 목록 · 개설 알림 · 환불·취소 처리 · 수강 관리)용 읽기 전용 조회.
@@ -105,23 +106,29 @@ type EnrollmentRow = { profile_id: string; class_id: number; expires_at: string 
 export async function getOpsOrders(): Promise<OpsOrder[]> {
   if (!serviceRoleConfigured()) return [];
   const db = getAdminSupabase();
-  const { data, error } = await db
-    .from("orders")
-    .select(
-      "id, order_no, profile_id, class_id, status, amount, source, option_label, applicant, cancel_request, ops, edits, exclude_from_settle, created_at, classes(name, type, date, months), payments(method, status, refund, paid_at, virtual_account)",
-    )
-    .not("status", "in", "(결제대기,승인중)")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`주문 조회 실패: ${error.message}`);
-  const rows = (data ?? []) as unknown as OrderRow[];
+  const rows = await readAll<OrderRow>(
+    (from, to) =>
+      db
+        .from("orders")
+        .select(
+          "id, order_no, profile_id, class_id, status, amount, source, option_label, applicant, cancel_request, ops, edits, exclude_from_settle, created_at, classes(name, type, date, months), payments(method, status, refund, paid_at, virtual_account)",
+        )
+        .not("status", "in", "(결제대기,승인중)")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    "주문",
+  );
 
   /* 온라인 수강권 — 재결제하면 enrollments.order_id 가 새 주문으로 바뀌므로 (회원, 강의)로 찾는다 */
   const onlineIds = [...new Set(rows.filter((r) => r.classes?.type === "online").map((r) => r.class_id))];
   const enrollments = new Map<string, EnrollmentRow>();
   if (onlineIds.length) {
-    const { data: en, error: enErr } = await db.from("enrollments").select("profile_id, class_id, expires_at, started_at").in("class_id", onlineIds);
-    if (enErr) throw new Error(`수강권 조회 실패: ${enErr.message}`);
-    for (const e of (en ?? []) as EnrollmentRow[]) enrollments.set(`${e.profile_id}:${e.class_id}`, e);
+    const en = await readAll<EnrollmentRow>(
+      (from, to) => db.from("enrollments").select("profile_id, class_id, expires_at, started_at").in("class_id", onlineIds).order("id").range(from, to),
+      "수강권",
+    );
+    for (const e of en) enrollments.set(`${e.profile_id}:${e.class_id}`, e);
   }
 
   return rows.map((o) => {
@@ -217,13 +224,19 @@ type AlertRow = {
 /** 개설 알림 신청 — 강의별로 묶어서, 최근 신청이 들어온 강의부터 */
 export async function getAlertGroups(): Promise<AlertGroup[]> {
   if (!serviceRoleConfigured()) return [];
-  const { data, error } = await getAdminSupabase()
-    .from("waitlist_alerts")
-    .select("class_id, phone, created_at, notified_at, profiles(name), classes(name, type, date)")
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(`개설 알림 조회 실패: ${error.message}`);
+  const db = getAdminSupabase();
+  const data = await readAll<AlertRow>(
+    (from, to) =>
+      db
+        .from("waitlist_alerts")
+        .select("class_id, phone, created_at, notified_at, profiles(name), classes(name, type, date)")
+        .order("created_at", { ascending: true })
+        .order("id")
+        .range(from, to),
+    "개설 알림",
+  );
   const groups = new Map<number, AlertGroup & { last: string }>();
-  for (const a of (data ?? []) as unknown as AlertRow[]) {
+  for (const a of data) {
     const c = one(a.classes);
     let g = groups.get(a.class_id);
     if (!g) {

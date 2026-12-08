@@ -1,4 +1,5 @@
 import "server-only";
+import { readAll } from "./readAll";
 import { getAdminSupabase } from "./supabase/admin";
 import { serviceRoleConfigured } from "./supabase/env";
 
@@ -17,12 +18,11 @@ export async function getNavBadges(): Promise<NavBadges> {
   try {
     const db = getAdminSupabase();
     const [wait, claims, asks] = await Promise.all([
-      db.from("orders").select("ops, classes(type)").eq("status", "수강확정").limit(5000),
+      readAll<WaitRow>((from, to) => db.from("orders").select("ops, classes(type)").eq("status", "수강확정").order("id").range(from, to), "수강확정"),
       db.from("orders").select("id", { count: "exact", head: true }).eq("status", "취소신청"),
       db.from("inquiries").select("id", { count: "exact", head: true }).neq("status", "done"),
     ]);
-    const rows = (wait.data ?? []) as unknown as WaitRow[];
-    return { orders: rows.filter(needsHand).length, claims: claims.count ?? 0, inquiries: asks.count ?? 0 };
+    return { orders: wait.filter(needsHand).length, claims: claims.count ?? 0, inquiries: asks.count ?? 0 };
   } catch {
     return zero;
   }

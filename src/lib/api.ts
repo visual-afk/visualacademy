@@ -16,6 +16,7 @@ import type { AcademyClass, ClassDetail, ClassSession, Inquiry, InquirySource, I
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getClassDetail } from "./classes";
+import { readAll } from "./readAll";
 
 export { getClassDetail, refundPolicy } from "./classes";
 
@@ -178,13 +179,19 @@ type PaymentRow = {
 /** GET /api/admin/payments — 결제를 끝낸 건만 (실패·결제창 이탈은 제외), 최근 순 */
 export async function getPayments(): Promise<Payment[]> {
   if (!serviceRoleConfigured()) return mockPayments;
-  const { data, error } = await getAdminSupabase()
-    .from("payments")
-    .select("method, amount, tax_type, status, approved_no, refund, invoice, paid_at, created_at, orders(order_no, status, applicant, classes(name, cat))")
-    .in("status", ["결제완료", "부분환불", "환불완료", "입금대기"])
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`결제 조회 실패: ${error.message}`);
-  return ((data ?? []) as unknown as PaymentRow[]).map((r) => ({
+  const db = getAdminSupabase();
+  const data = await readAll<PaymentRow>(
+    (from, to) =>
+      db
+        .from("payments")
+        .select("method, amount, tax_type, status, approved_no, refund, invoice, paid_at, created_at, orders(order_no, status, applicant, classes(name, cat))")
+        .in("status", ["결제완료", "부분환불", "환불완료", "입금대기"])
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    "결제",
+  );
+  return data.map((r) => ({
     id: r.orders.order_no,
     className: r.orders.classes.name,
     cat: r.orders.classes.cat,
@@ -215,12 +222,18 @@ const INQUIRY_TOPICS: InquiryTopic[] = ["수업 내용", "일정·장소", "결�
 /** 관리자 문의함 — 제휴·가맹 폼 + 강의 문의, 최근 순 */
 export async function getInquiries(): Promise<Inquiry[]> {
   if (!serviceRoleConfigured()) return mockInquiries;
-  const { data, error } = await getAdminSupabase()
-    .from("inquiries")
-    .select("id, handled, created_at, payload, source, topic, is_private, status, memo, reply, replied_at, class_id, classes(name)")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`문의 조회 실패: ${error.message}`);
-  return ((data ?? []) as unknown as InquiryRow[]).map((r) => {
+  const db = getAdminSupabase();
+  const data = await readAll<InquiryRow>(
+    (from, to) =>
+      db
+        .from("inquiries")
+        .select("id, handled, created_at, payload, source, topic, is_private, status, memo, reply, replied_at, class_id, classes(name)")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    "문의",
+  );
+  return data.map((r) => {
     const p = r.payload ?? {};
     const className = r.classes?.name || p.class_name;
     const topic = INQUIRY_TOPICS.find((t) => t === r.topic);
