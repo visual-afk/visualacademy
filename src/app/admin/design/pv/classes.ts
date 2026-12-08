@@ -30,6 +30,15 @@ function thumb(c: AcademyClass) {
     c.cat === "정석" ? `<span>L${c.level ?? 1}<small>LEVEL</small></span>` : `<span>${esc(CAT_SHORT[c.cat] ?? c.cat)}</span>`}</div>`;
 }
 
+/* ── ClassDetailView AskForm (12.08) — 강의 문의 남기기 칸. 주제는 고르지 않은 처음 모습 ── */
+const ASK_TOPICS = ["수업 내용", "일정·장소", "결제·환불", "준비물", "기타"];
+function askForm() {
+  return `<div class="ask-form"><p class="ask-cls">문의하는 강의 <b>${esc(EX.name)}</b></p>
+    <div><p class="ask-q">어떤 내용이 궁금하세요? </p><div class="ask-topics" role="radiogroup" aria-label="문의 주제">${ASK_TOPICS.map((t) => `<button type="button" role="radio" aria-checked="false">${esc(t)}</button>`).join("")}</div></div>
+    <input type="text" placeholder="이름 (목록에는 김○○처럼 가려서 보여요)" aria-label="이름"><textarea rows="3" placeholder="이 강의에 대해 궁금한 점을 남겨주세요" aria-label="문의 내용"></textarea>
+    <div class="ask-row"><label><input type="checkbox"> 비공개로 문의하기</label><button type="button" class="btn btn-mint btn-sm">문의 등록</button></div></div>`;
+}
+
 /* ── ClassList 카드 ── */
 function metaLine(c: Row, withPlace: boolean) {
   const place = withPlace ? ` · ${c.place}` : "";
@@ -221,7 +230,7 @@ export const PV_DET: PagePreview = {
     },
     reviews: (d, all) => `${tag(`탭 : ${esc(all.tabs?.reviews)}`)}${section(esc(d.title), EXD.reviews.map((r) => `<div class="review"><div class="rtop"><span class="rname">${esc(r.name)}</span><span class="rstars">★★★★★</span></div><p>${esc(r.text)}</p></div>`).join(""))}
       ${section(`<span style="font-size:13px;color:var(--ink-3);font-weight:600">구매평이 없을 때</span>`, `<div class="empty-panel"><p>${esc(d.empty)}</p></div>`)}`,
-    qna: (d, all) => `${tag(`탭 : ${esc(all.tabs?.qna)}`)}${section(esc(d.title), `<div class="accordion">${EXD.faqs.map((f) => `<div class="acc-item"><button type="button" class="acc-head">${esc(f.q)}<span class="plus">+</span></button><div class="acc-body"><p>${esc(f.a)}</p></div></div>`).join("")}</div>`)}
+    qna: (d, all) => `${tag(`탭 : ${esc(all.tabs?.qna)}`)}${section(esc(d.title), `${askForm()}<div class="accordion">${EXD.faqs.map((f) => `<div class="acc-item"><button type="button" class="acc-head">${esc(f.q)}<span class="plus">+</span></button><div class="acc-body"><p>${esc(f.a)}</p></div></div>`).join("")}</div>`)}
       ${section(`<span style="font-size:13px;color:var(--ink-3);font-weight:600">질문이 없을 때</span>`, `<div class="empty-panel"><p>${esc(d.empty)}</p><a class="btn btn-ghost">${esc(d.emptyBtn)}</a></div>`)}`,
     refund: (d, all) => `${tag(`탭 : ${esc(all.tabs?.refund)}`)}${section(esc(d.title), refundTable())}`,
     buy: (d) => {

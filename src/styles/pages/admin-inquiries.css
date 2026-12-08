@@ -39,6 +39,18 @@
   .r-msg{font-size:14px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .r-msg .ty{display:inline-block;font-size:12px;font-weight:700;color:var(--ink);background:var(--surface-2);
     border:none;border-radius:100px;padding:1px 9px;margin-right:7px}
+  /* 내용 한 줄 + 들어온 곳 이름표 줄 (12.08) */
+  .r-msg .r-txt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ask-from{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .from-chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:10px;font-size:12px;font-weight:700;
+    background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+  .from-chip.ink{background:var(--ink);color:#fff}
+  .ask-from .who{font-size:12px;color:var(--ink-3)}
+  /* 강의·문의 주제로 모아 보기 */
+  .toolbar.more-row{margin-top:-4px;gap:8px}
+  .more-row select{border:none;background:var(--surface);border-radius:10px;padding:9px 12px;font-size:14px;
+    font-family:var(--font);color:var(--ink);cursor:pointer}
+  .more-row select:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   .r-date{font-size:12px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums;line-height:1.5}
   .r-st{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
   .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:100px;padding:3px 10px;white-space:nowrap;line-height:1.5}
