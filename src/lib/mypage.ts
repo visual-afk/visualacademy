@@ -73,19 +73,29 @@ export async function getMyPageData(profileId: string): Promise<{ applications: 
 
   const { data: ens } = await db
     .from("enrollments")
-    .select("class_id, progress, expires_at, classes(name, months)")
+    .select("class_id, progress, expires_at, classes(name, months, class_contents(thumbnail_url))")
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false });
-  const courses: MyCourse[] = ((ens ?? []) as unknown as { class_id: number; progress: number; expires_at: string | null; classes: { name: string; months: number | null } }[]).map((e) => ({
-    classId: e.class_id,
-    title: e.classes.name,
-    meta: `${e.classes.months ?? ""}개월 수강권`,
-    pct: e.progress,
-    expiry: e.expires_at ? dot(e.expires_at) : "-",
-    expiresAt: e.expires_at ? e.expires_at.slice(0, 10) : undefined,
-    thumb: "",
-    done: e.progress >= 100,
-  }));
+  type EnRow = {
+    class_id: number; progress: number; expires_at: string | null;
+    classes: { name: string; months: number | null; class_contents: { thumbnail_url: string | null } | { thumbnail_url: string | null }[] | null };
+  };
+  const courses: MyCourse[] = ((ens ?? []) as unknown as EnRow[]).map((e) => {
+    const cc = e.classes.class_contents;
+    const img = (Array.isArray(cc) ? cc[0] : cc)?.thumbnail_url ?? undefined;
+    return {
+      classId: e.class_id,
+      title: e.classes.name,
+      meta: e.classes.months ? `${e.classes.months}개월 수강권` : "수강권",
+      pct: e.progress,
+      // 기한 없음(관리자가 '무제한'으로 준 수강권)은 빈 값 → 화면에서 기한 줄을 숨긴다
+      expiry: e.expires_at ? dot(e.expires_at) : "",
+      expiresAt: e.expires_at ? e.expires_at.slice(0, 10) : undefined,
+      thumb: "",
+      ...(img ? { img } : {}),
+      done: e.progress >= 100,
+    };
+  });
 
   return { applications, payments, courses };
 }

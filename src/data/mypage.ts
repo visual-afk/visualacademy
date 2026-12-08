@@ -67,7 +67,7 @@ export const myPayments: MyPayment[] = [
 ];
 
 /** classId 가 있으면 실제 수강권 — /mypage/courses/:classId 에서 재생 */
-export type MyCourse = { title: string; meta: string; pct: number; expiry: string; thumb: string; done: boolean; classId?: number; /** 수강기한 (YYYY-MM-DD) — 남은 일수·기간 종료 표시 */ expiresAt?: string };
+export type MyCourse = { title: string; meta: string; pct: number; /** 표시용 기한 (2027.06.20) — 기한 없음(무제한)이면 빈 값 */ expiry: string; thumb: string; /** 강의에 등록된 썸네일 이미지 주소 — 없으면 앞 글자 */ img?: string; done: boolean; classId?: number; /** 수강기한 (YYYY-MM-DD) — 남은 일수·기간 종료 표시 */ expiresAt?: string };
 
 export const myCourses: MyCourse[] = [
   { title: "월 2000플랜 (온라인)", meta: "9개월 수강권 · 총 6강 중 3강 완료", pct: 50, expiry: "2027.06.20", thumb: "", done: false, expiresAt: "2027-06-20" },
