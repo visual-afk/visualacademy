@@ -9,7 +9,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { sanitizeDetailHtml } from "@/lib/detailHtml";
 import type { AcademyClass } from "@/lib/types";
 
-const SITE = "https://www.visualacademy.co.kr";
+/* 기존 아임웹 사이트의 아임웹 기본 주소 — 도메인(visualacademy.co.kr·trifield.co.kr)은 새 사이트로 옮겨 가므로 이 주소를 쓴다 */
+const SITE = "https://ygyg042225861.imweb.me";
 const CDN = "https://cdn-optimized.imweb.me/upload/S202410020e0356ad714a1/";
 
 type Row = Omit<AcademyClass, "id" | "day" | "time" | "place" | "date" | "capacity" | "applied" | "cert" | "noob" | "step" | "taxType"> & {

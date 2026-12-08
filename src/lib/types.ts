@@ -35,6 +35,12 @@ export interface Faq {
 export interface Review {
   name: string;
   text: string;
+  /** 별점 1~5. 없으면 5 */
+  rating?: number;
+  /** 작성일 YYYY-MM-DD (아임웹에서 옮겨 온 구매평) */
+  date?: string;
+  /** 첨부 사진 주소 */
+  images?: string[];
 }
 
 export interface ClassDetail {

@@ -125,6 +125,10 @@
   .review .rname{font-size:13.5px;font-weight:700}
   .review .rstars{color:var(--amber-d);font-size:12.5px}
   .review p{font-size:14px;color:var(--ink-2);margin:0}
+  .review p{white-space:pre-line}
+  .review .rdate{font-size:12px;font-weight:400;color:var(--ink-3,#999);margin-left:8px}
+  .review .rphotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .review .rphotos img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
 
   .buybox{position:sticky;top:104px;background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px}
   .bb-price-row{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}
