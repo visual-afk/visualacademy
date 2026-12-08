@@ -7,6 +7,7 @@ import { notifyHq, notifyOnce } from "@/lib/notify";
 import { expireUnpaidOrders } from "@/lib/orders";
 import { courseLink, nudgeBudget } from "@/lib/nudges";
 import { getAdminSupabase } from "@/lib/supabase/admin";
+import { getMustNotice } from "@/lib/mustNoticeServer";
 
 /*
  * GET /api/cron/notify — Vercel Cron 이 매일 09:00 KST 에 부른다 (vercel.json).
@@ -56,10 +57,11 @@ export async function GET(request: NextRequest) {
     ? await db.from("class_with_counts").select("id, name, time, place, detail").in("id", d3ClassIds)
     : { data: [] as D3Class[] };
   const clsById = new Map(((d3Classes ?? []) as D3Class[]).map((c) => [c.id, c]));
+  const must = d3Orders.length ? await getMustNotice() : null;
   for (const o of d3Orders) {
     const c = clsById.get(o.class_id);
     if (!c) continue;
-    const prep = (c.detail as { prep?: string } | null)?.prep ?? "개강 안내 문자를 확인해주세요";
+    const prep = (c.detail as { prep?: string } | null)?.prep?.trim() || must?.prep.trim() || "개강 안내 문자를 확인해주세요";
     const r = await notifyOnce("d-3", o.id, o.applicant?.phone, {
       "#{이름}": o.applicant?.name ?? "",
       "#{클래스명}": c.name,

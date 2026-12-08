@@ -6,6 +6,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import { getClass, getClassDetail, getInstructors } from "@/lib/api";
 import { getProfile, getUser } from "@/lib/auth";
 import { pickInstructor } from "@/lib/classes";
+import { getMustNotice } from "@/lib/mustNoticeServer";
 import { classReviews } from "@/lib/reviews";
 import { serviceRoleConfigured } from "@/lib/supabase/env";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -43,7 +44,7 @@ export default async function ClassDetailPage({ params }: PageProps<"/classes/[s
   return (
     <div className="site pg-detail">
       <SiteHeader active={c.cat === "온라인" ? "online" : "classes"} />
-      <ClassDetailView c={c} inst={inst} waitlisted={waitlisted} />
+      <ClassDetailView c={c} inst={inst} waitlisted={waitlisted} must={await getMustNotice()} />
       <SiteFooter />
     </div>
   );
