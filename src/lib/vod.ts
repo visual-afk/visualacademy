@@ -1,4 +1,5 @@
 import "server-only";
+import { asFiles, type CourseFile } from "./courseFiles";
 import { coursePct, DONE_RATIO, nextReach, unlockedIds, type LessonProgress } from "./lessons";
 import { notifyMilestone } from "./nudges";
 import { getAdminSupabase } from "./supabase/admin";
@@ -10,8 +11,19 @@ import { ensure2000User, getWsStates, markSiteMember, twokplanConfigured, worksh
  * Vimeo 쪽에서는 영상마다 "임베드 허용 도메인"을 아카데미 도메인으로 제한해 둔다.
  */
 
-/** ws = 이 강의 뒤에 붙는 기존 워크시트 (2000플랜 파트·강 / 오토사장반 파트) */
-export type ClassVideo = { id: string; title: string; vimeoId: string; vimeoHash: string | null; durationSec: number | null; ws: WsLink | null };
+/** ws = 이 강의 뒤에 붙는 기존 워크시트 (2000플랜 파트·강 / 오토사장반 파트) · partId = 속한 PART (0020 전엔 null) · files = 이 영상 자료 */
+export type ClassVideo = {
+  id: string;
+  title: string;
+  vimeoId: string;
+  vimeoHash: string | null;
+  durationSec: number | null;
+  ws: WsLink | null;
+  partId: string | null;
+  files: CourseFile[];
+};
+/** PART — 제목이 빈 PART 하나뿐이면 "PART 없이 영상만" 강의 (그 PART 의 자료 = 강의 자료) */
+export type ClassPart = { id: string; title: string; files: CourseFile[] };
 export type { LessonProgress } from "./lessons";
 /** 잠긴 강의는 영상 주소를 빼고 내려준다 */
 export type CourseVideo = ClassVideo & { locked: boolean };
@@ -34,21 +46,51 @@ export function parseVimeo(input: string): { id: string; hash: string | null } |
   return { id: parts[i], hash };
 }
 
+type VideoRow = {
+  id: string; title: string; vimeo_id: string; vimeo_hash: string | null; duration_sec: number | null;
+  ws_source: WsLink["source"] | null; ws_part: number | null; ws_lecture: number | null; part_id?: string | null; files?: unknown;
+};
+const BASE_COLS = "id, title, vimeo_id, vimeo_hash, duration_sec, ws_source, ws_part, ws_lecture";
+
+/** 0020(PART·자료) SQL 을 아직 안 돌렸으면 열이 없어서 실패한다 — 그땐 예전 열만 읽는다 */
+const missingSchema = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42703" || e.code === "42P01" || e.code === "PGRST200" || e.code === "PGRST205" || /part_id|files|class_parts/.test(e.message ?? ""));
+
 export async function getClassVideos(classId: number): Promise<ClassVideo[]> {
-  const { data, error } = await getAdminSupabase()
-    .from("class_videos")
-    .select("id, title, vimeo_id, vimeo_hash, duration_sec, ws_source, ws_part, ws_lecture")
-    .eq("class_id", classId)
-    .order("sort_order");
-  if (error) throw new Error(`강의 영상 조회 실패: ${error.message}`);
-  return (data ?? []).map((v) => ({
+  const db = getAdminSupabase();
+  const pick = (cols: string) => db.from("class_videos").select(cols).eq("class_id", classId).order("sort_order").returns<VideoRow[]>();
+  let res = await pick(`${BASE_COLS}, part_id, files`);
+  if (missingSchema(res.error)) res = await pick(BASE_COLS);
+  if (res.error) throw new Error(`강의 영상 조회 실패: ${res.error.message}`);
+  return (res.data ?? []).map((v) => ({
     id: v.id,
     title: v.title,
     vimeoId: v.vimeo_id,
     vimeoHash: v.vimeo_hash,
     durationSec: v.duration_sec,
     ws: v.ws_source && v.ws_part != null ? { source: v.ws_source, part: v.ws_part, lecture: v.ws_lecture } : null,
+    partId: v.part_id ?? null,
+    files: asFiles(v.files),
   }));
+}
+
+/** PART 목록 (순서대로) — 0020 전이거나 PART 를 안 만든 강의는 빈 배열 */
+export async function getClassParts(classId: number): Promise<ClassPart[]> {
+  const { data, error } = await getAdminSupabase().from("class_parts").select("id, title, files").eq("class_id", classId).order("sort_order");
+  if (error) {
+    if (missingSchema(error)) return [];
+    throw new Error(`강의 PART 조회 실패: ${error.message}`);
+  }
+  return (data ?? []).map((p) => ({ id: p.id, title: p.title ?? "", files: asFiles(p.files) }));
+}
+
+/** PART 순서대로 영상을 묶는다. PART 가 없거나 PART 에 안 들어간 영상은 제목 없는 묶음으로 */
+export function groupByPart<V extends { partId: string | null }>(parts: ClassPart[], videos: V[]): (ClassPart & { videos: V[] })[] {
+  const known = new Set(parts.map((p) => p.id));
+  const groups = parts.map((p) => ({ ...p, videos: videos.filter((v) => v.partId === p.id) }));
+  const loose = videos.filter((v) => !v.partId || !known.has(v.partId));
+  if (loose.length) groups.push({ id: "", title: "", files: [], videos: loose });
+  return groups.filter((g) => g.videos.length || g.files.length || g.title);
 }
 
 export type Course = {
@@ -57,6 +99,8 @@ export type Course = {
   name: string;
   expiresAt: string | null;
   videos: CourseVideo[];
+  /** PART 목록 (수강 화면 오른쪽 묶음 · PART 자료) — 비어 있으면 영상만 한 줄로 */
+  parts: ClassPart[];
   progress: LessonProgress;
   lastVideoId: string | null;
   unlockAll: boolean;
@@ -76,7 +120,7 @@ function withLocks(videos: ClassVideo[], progress: LessonProgress, unlockAll: bo
   const gate = twokplanConfigured();
   const wsPending = (id: string) => gate && Boolean(videos.find((v) => v.id === id)?.ws) && !wsDone.includes(id);
   const open = unlockedIds(videos.map((v) => v.id), progress, unlockAll, wsPending);
-  return videos.map((v) => (open.has(v.id) ? { ...v, locked: false } : { ...v, vimeoId: "", vimeoHash: null, locked: true }));
+  return videos.map((v) => (open.has(v.id) ? { ...v, locked: false } : { ...v, vimeoId: "", vimeoHash: null, files: [], locked: true }));
 }
 
 /** 내 수강권한 확인 — 없거나 기한이 지났으면 영상을 주지 않는다 */
@@ -100,6 +144,7 @@ export async function getMyCourse(profileId: string, classId: number): Promise<C
       name: (en.classes as unknown as { name: string } | null)?.name ?? "",
       expiresAt: en.expires_at,
       videos: withLocks(await getClassVideos(classId), progress, en.unlock_all, wsDone),
+      parts: await getClassParts(classId),
       progress,
       lastVideoId: en.last_video_id,
       unlockAll: en.unlock_all,

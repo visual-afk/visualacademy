@@ -3,32 +3,34 @@ import { notFound } from "next/navigation";
 import AdminTopbar from "@/components/admin/AdminTopbar";
 import { getClassById } from "@/lib/api";
 import { serviceRoleConfigured } from "@/lib/supabase/env";
-import { getClassVideos } from "@/lib/vod";
+import { getClassParts, getClassVideos, groupByPart } from "@/lib/vod";
 import { vimeoConfigured } from "@/lib/vimeo";
-import VideoEditor from "./VideoEditor";
+import VideoEditor, { type EditPart } from "./VideoEditor";
 
-export const metadata: Metadata = { title: "강의 영상 관리" };
+export const metadata: Metadata = { title: "영상 구성" };
 
 export default async function VideosPage({ params }: PageProps<"/admin/classes/[id]/videos">) {
   const c = await getClassById(Number((await params).id));
   if (!c || c.type !== "online") notFound();
-  const videos = serviceRoleConfigured() ? await getClassVideos(c.id) : [];
+  const [videos, parts] = serviceRoleConfigured() ? await Promise.all([getClassVideos(c.id), getClassParts(c.id)]) : [[], []];
+  const initial: EditPart[] = groupByPart(parts, videos).map((g) => ({
+    id: g.id || undefined,
+    title: g.title,
+    files: g.files,
+    videos: g.videos.map((v) => ({
+      id: v.id,
+      title: v.title,
+      url: `https://vimeo.com/${v.vimeoId}${v.vimeoHash ? `/${v.vimeoHash}` : ""}`,
+      ws: v.ws?.source ?? "",
+      wsPart: v.ws ? String(v.ws.part) : "",
+      wsLecture: v.ws?.lecture != null ? String(v.ws.lecture) : "",
+      files: v.files,
+    })),
+  }));
   return (
-    <div className="admin-ui pg-payments">
+    <div className="admin-ui pg-videos">
       <AdminTopbar active="dashboard" />
-      <VideoEditor
-        classId={c.id}
-        name={c.name}
-        vimeoReady={vimeoConfigured()}
-        initial={videos.map((v) => ({
-          id: v.id,
-          title: v.title,
-          url: `https://vimeo.com/${v.vimeoId}${v.vimeoHash ? `/${v.vimeoHash}` : ""}`,
-          ws: v.ws?.source ?? "",
-          wsPart: v.ws ? String(v.ws.part) : "",
-          wsLecture: v.ws?.lecture != null ? String(v.ws.lecture) : "",
-        }))}
-      />
+      <VideoEditor classId={c.id} name={c.name} vimeoReady={vimeoConfigured()} initial={initial} />
     </div>
   );
 }
