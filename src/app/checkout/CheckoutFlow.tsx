@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PreparingModal } from "@/components/site/Preparing";
 import { RefundLink } from "@/components/site/RefundPopup";
-import { ROUTES } from "@/data/site";
+import { ROUTES, SITE_PREPARING } from "@/data/site";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, taxNote, won } from "@/lib/format";
 import { earlyActive, optionCompare, optionPrice } from "@/lib/pricing";
@@ -112,6 +113,9 @@ export default function CheckoutFlow({
   const needLogin = hydrated && !(loggedIn ?? loginName);
   const showGate = needLogin && gateOpen;
   const closeGate = () => setGateOpen(false);
+  /* 자사몰 준비중(SITE_PREPARING) — 결제·신청 버튼을 누르면 로그인 창 대신 준비중 안내만 띄우고 진행하지 않는다 */
+  const [prepOpen, setPrepOpen] = useState(false);
+  const closePrep = useCallback(() => setPrepOpen(false), []);
 
   /* 로그인하고 돌아왔을 때 입력하던 내용 복원 — sessionStorage 는 하이드레이션 뒤에만 읽을 수 있어 effect 안에서 한다 */
   const slugForDraft = c?.slug;
@@ -191,6 +195,10 @@ export default function CheckoutFlow({
 
   /* 결제 수단 열기 — 서버에 주문을 만들어 주문번호·금액을 받는다 (금액은 서버가 정함) */
   const toPay = async () => {
+    if (SITE_PREPARING) {
+      setPrepOpen(true);
+      return;
+    }
     if (needLogin) {
       try {
         sessionStorage.setItem(draftKey(c.slug), JSON.stringify({ form, checks, optionIdx } satisfies Draft));
@@ -231,6 +239,10 @@ export default function CheckoutFlow({
 
   /* 결제하기 — 토스 위젯의 결제 요청을 그대로 부른다 */
   const payNow = async () => {
+    if (SITE_PREPARING) {
+      setPrepOpen(true);
+      return;
+    }
     if (!toss.current) return;
     setPaying(true);
     try {
@@ -349,6 +361,7 @@ export default function CheckoutFlow({
       <Flow slug={c.slug} free={free} />
       {body}
       {footer}
+      {prepOpen && <PreparingModal onClose={closePrep} />}
       {showGate && (
         <div className="login-gate" onClick={(e) => e.target === e.currentTarget && closeGate()}>
           <div className="lg-box" role="dialog" aria-modal="true" aria-label="로그인이 필요해요">

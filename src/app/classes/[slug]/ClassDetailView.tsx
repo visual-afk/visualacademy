@@ -7,7 +7,7 @@ import { useToast } from "@/components/common/useToast";
 import Accordion from "@/components/site/Accordion";
 import { tileClass } from "@/components/site/ClassThumb";
 import { RefundLink } from "@/components/site/RefundPopup";
-import { COMPANY, ROUTES } from "@/data/site";
+import { COMPANY, PREPARING_MSG, ROUTES, SITE_PREPARING } from "@/data/site";
 import { getMainContent } from "@/data/siteContent";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, ddayLabel, optionWon, priceLabel, won } from "@/lib/format";
@@ -297,6 +297,8 @@ export default function ClassDetailView({ c, inst, waitlisted = false }: { c: Ac
     try {
       const res = await fetch(`/api/classes/${c.slug}/waitlist`, { method: "POST" });
       if (res.status === 401) {
+        /* 자사몰 준비중(SITE_PREPARING)에는 로그인 화면 대신 준비중 안내 */
+        if (SITE_PREPARING) return showToast(`${PREPARING_MSG.title} ${PREPARING_MSG.desc}`);
         router.push(`/login?next=${encodeURIComponent(ROUTES.classDetail(c.slug))}`);
         return;
       }

@@ -4,7 +4,7 @@
  * 세부 일정·가격·강사 등은 가상 데이터로 채운 프로토타입용 인덱스.
  * 백엔드 연동 시 GET /api/search?q= 로 대체 가능.
  */
-import { ROUTES } from "./site";
+import { ROUTES, SITE_PREPARING } from "./site";
 
 export type SearchType = "클래스" | "강사" | "일정" | "위치" | "안내" | "혜택" | "소개" | "마이페이지" | "상담";
 
@@ -22,7 +22,7 @@ const A = ROUTES.about;
 const LIST = ROUTES.classes;
 const MY = ROUTES.mypage;
 
-export const searchIndex: SearchItem[] = [
+const ALL_ITEMS: SearchItem[] = [
   /* ── 클래스: 정석 ── */
   { type: "클래스", title: "디자이너의 정석 레벨 1", snippet: "STEP 1 · 초보·비전공자 · 모발과학 기반 입문 · 월요일반 · 10주", tags: ["정석", "레벨1", "초보", "모발과학", "입문", "비전공자", "기초", "처음", "신입"], href: ROUTES.classDetail("level-1") },
   { type: "클래스", title: "디자이너의 정석 레벨 2", snippet: "STEP 2 · 중급 · 1~3년차 · 화요일반 · 10주 · 마감임박", tags: ["정석", "레벨2", "중급", "모발과학", "디자이너", "1년차", "2년차", "3년차", "마감임박", "곧개강"], href: ROUTES.classDetail("level-2") },
@@ -111,6 +111,9 @@ export const searchIndex: SearchItem[] = [
   { type: "마이페이지", title: "회원 탈퇴", snippet: "마이페이지에서 탈퇴 신청할 수 있어요. 진행 중인 수강이 있으면 먼저 정리가 필요해요.", tags: ["탈퇴", "회원", "계정", "삭제"], href: MY },
   { type: "상담", title: "1:1 상담 신청", snippet: "어떤 클래스가 맞는지 모르겠다면 카카오톡 채널 _bipxhn 또는 010-2755-7452로 문의하세요.", tags: ["상담", "문의", "1:1", "카톡", "전화", "고민", "추천", "잘모르겠"], href: A("way") },
 ];
+
+/** 자사몰 준비중(SITE_PREPARING)에는 마이페이지로 가는 검색 결과를 뺀다 */
+export const searchIndex: SearchItem[] = SITE_PREPARING ? ALL_ITEMS.filter((i) => i.href !== MY) : ALL_ITEMS;
 
 /** 동의어·오타 사전: 키(사용자 표현) → 인덱스 표준 표현 */
 export const synonyms: Record<string, string> = {

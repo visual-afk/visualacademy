@@ -55,7 +55,7 @@ const DM_CSS =
   "html.dm.dm-real .site .dm-hid[data-dm]{display:none!important}" +
   "html.dm.dm-nostep .site [data-dm-step]{opacity:.3}html.dm.dm-real.dm-nostep .site [data-dm-step]{display:none!important}" +
   ".dm-flash{animation:dmf 1.2s}@keyframes dmf{0%{box-shadow:inset 0 0 0 4px #67f7e0}100%{box-shadow:inset 0 0 0 4px transparent}}" +
-  ".notice-pop{display:none!important}" +
+  ".notice-pop,.shop-pop,.sp-layer{display:none!important}" +
   "html.dm #program .class-card[data-cls]{cursor:pointer}html.dm #program .class-card[data-cls]:hover,html.dm #program .class-card.dm-on{outline:2px solid #67f7e0;outline-offset:2px}" +
   "html.dm .cc-line.dm-ph{color:#8b9089}html.dm.dm-real .cc-line.dm-ph{display:none}";
 /** 미리보기 뷰포트 폭 — 실제 페이지 CSS의 @media 가 그대로 적용된다 */
