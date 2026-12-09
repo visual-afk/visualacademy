@@ -1,0 +1,37 @@
+/* 자사몰 준비중 (12.09) — 메인 팝업 · 준비중 안내 화면 · 결제 안내 창. SITE_PREPARING(src/data/site.ts) */
+
+/* 고깔 아이콘 칸 */
+.prep-ico{flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #6FDCC3;border-radius:23px;box-sizing:border-box}
+
+/* ── 메인 팝업 (시안 480 x 450) ── */
+.shop-pop{position:fixed;inset:0;z-index:960;background:rgba(20,22,26,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.shp-dlg{width:480px;max-width:calc(100vw - 32px);height:450px;max-height:calc(100vh - 32px);color:#1E2726;display:flex;flex-direction:column;box-sizing:border-box}
+.shp-frame{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:2px solid #6FDCC3;overflow:hidden}
+.shp-in{flex:1 1 auto;min-height:0;margin:20px;padding:36px 24px;background:#F3F5F5;border:1px solid #DFE4E3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:auto}
+.shp-in h2{margin:24px 0 0;font-size:30px;line-height:1.4;font-weight:700;letter-spacing:-.03em;word-break:keep-all}
+.shp-in p{margin:12px 0 0;font-size:17px;line-height:1.7;color:#47514F;word-break:keep-all}
+.shp-btns{flex:none;height:56px;padding:0 28px 0 32px;border-top:1px solid #DFE4E3;display:flex;align-items:center;justify-content:space-between}
+.shp-btns button{height:44px;padding:0;border:0;background:none;font:inherit;font-size:15px;cursor:pointer}
+.shp-never{color:#5E6866}
+.shp-close{color:#1E2726;font-weight:700}
+.shp-btns button:focus-visible{outline:2px solid #6FDCC3;outline-offset:2px}
+@media (max-width:560px){
+  .shp-dlg{height:auto}
+  .shp-in{margin:14px;padding:28px 16px}
+  .shp-in .prep-ico{width:96px!important;height:96px!important}
+  .shp-in .prep-ico svg{width:60px;height:60px}
+  .shp-in h2{margin-top:20px;font-size:clamp(20px,6vw,30px)}
+  .shp-in p{font-size:clamp(14px,4.2vw,17px)}
+  .shp-btns{padding:0 18px 0 20px}
+}
+
+/* ── 준비중 안내 화면 (/login·/signup·/mypage) · 결제 안내 창 ── */
+.prep-page{min-height:calc(100vh - 280px);display:flex;align-items:center;justify-content:center;padding:120px 20px 80px}
+.prep-card{width:100%;max-width:480px;background:#F3F5F5;border:1px solid #DFE4E3;padding:44px 24px 36px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#1E2726;box-sizing:border-box}
+.prep-card h1,.prep-card h2{margin:24px 0 0;font-size:clamp(20px,6vw,28px);line-height:1.4;font-weight:700;letter-spacing:-.03em;word-break:keep-all}
+.prep-card p{margin:10px 0 0;font-size:clamp(14px,4vw,16px);line-height:1.7;color:#47514F;word-break:keep-all}
+.prep-card .prep-home{margin-top:28px;min-width:160px;justify-content:center}
+.prep-modal{position:fixed;inset:0;z-index:970;background:rgba(20,22,26,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.prep-modal .prep-card{background:#fff;border:2px solid #6FDCC3}
+.prep-btns{margin-top:26px;display:flex;gap:10px;justify-content:center}
+.prep-btns .btn{min-width:110px;justify-content:center}

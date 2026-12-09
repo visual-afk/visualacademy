@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadmap";
-import NoticePopup from "@/components/site/NoticePopup";
+// 예전 '홈페이지 이전 안내' 팝업 — 12.09 꺼 둠 (코드·이미지는 보관). 다시 쓰려면 아래 줄과 화면의 <NoticePopup /> 주석을 푼다
+// import NoticePopup from "@/components/site/NoticePopup";
+import ShopPreparingPopup from "@/components/site/ShopPreparingPopup";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
@@ -244,7 +246,8 @@ export default async function HomePage() {
       {C.visible.nav && <SiteHeader hero={C.visible.hero && C.order.indexOf("hero") === C.order.indexOf("nav") + 1} />}
       {C.order.filter((id) => id !== "nav" && id !== "footer" && (SWITCHED.has(id) || C.visible[id as keyof typeof C.visible])).map((id) => sections[id]?.())}
       <SiteFooter />
-      <NoticePopup />
+      {/* <NoticePopup /> */}
+      <ShopPreparingPopup />
     </div>
   );
 }

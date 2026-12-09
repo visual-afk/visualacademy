@@ -5,6 +5,8 @@
  * → 실제 페이지 CSS(@media 포함)가 그대로 적용된다. 모든 사용자 입력은 esc()/nl()/rich()로 이스케이프하고, 이미지 주소는 url()로 거른다.
  */
 
+import { SITE_PREPARING } from "@/data/site";
+
 /** 섹션 렌더러 — d: 이 섹션 데이터, all: 페이지 전체 데이터, ctx: 공통(메인 페이지 데이터 등) */
 export type R = (d: any, all: any, ctx: PvCtx) => string;
 
@@ -65,7 +67,7 @@ const NAV_KEYS: NavKey[] = ["classes", "online", "academy"];
 /** SiteHeader — nav: 메인 페이지 nav 데이터 */
 export function siteHeader(nav: any, opts: { active?: NavKey; hero?: boolean; right?: string } = {}) {
   const links = (nav?.links || []).map((l: any, i: number) => `<a class="${opts.active && NAV_KEYS[i] === opts.active ? "on" : ""}">${esc(l.label)}</a>`).join("");
-  const util = opts.right ?? `<a class="icon-btn" aria-label="검색">${ICON_SEARCH()}</a><a class="btn btn-ghost nav-login">로그인</a><a class="btn btn-mint">${esc(nav?.cta)}</a>`;
+  const util = opts.right ?? `<a class="icon-btn" aria-label="검색">${ICON_SEARCH()}</a>${SITE_PREPARING ? "" : `<a class="btn btn-ghost nav-login">로그인</a>`}<a class="btn btn-mint">${esc(nav?.cta)}</a>`;
   return `<header class="site-header${opts.hero ? " is-hero" : ""}"><div class="wrap nav"><a class="logo"><img class="logo-img" src="/images/brand/logo.png" alt="${esc(nav?.logo)}" width="254" height="22"></a><nav class="navlinks">${links}</nav><div class="navutil">${util}</div></div></header>`;
 }
 

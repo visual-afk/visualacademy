@@ -23,6 +23,7 @@ import "@/styles/pages/auth.css";
 import "@/styles/pages/login.css";
 import "@/styles/pages/legal.css";
 import "@/styles/refund.css";
+import "@/styles/preparing.css";
 import RefundPopup from "@/components/site/RefundPopup";
 
 export const metadata: Metadata = {

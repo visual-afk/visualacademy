@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { PREPARING_MSG, SITE_PREPARING } from "@/data/site";
 import { ADMIN_COOKIE, adminGateEnabled, verifyAdminSession } from "@/lib/adminSession";
 
 /*
@@ -12,9 +13,33 @@ import { ADMIN_COOKIE, adminGateEnabled, verifyAdminSession } from "@/lib/adminS
  */
 const CUSTOMER_PATHS = ["/mypage"];
 const matches = (path: string, base: string) => path === base || path.startsWith(base + "/");
+/* 자사몰 준비중(SITE_PREPARING, src/data/site.ts) — 이 주소들은 주소는 그대로 두고 준비중 안내 화면(/preparing)을 보여준다 */
+const PREPARING_PATHS = ["/login", "/signup", "/mypage"];
+/* 자사몰 준비중 — 고객 결제·회원 API 도 막는다 (화면을 거치지 않은 요청 대비) */
+const PREPARING_APIS = ["/api/orders", "/api/me"];
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+
+  // 자사몰 준비중 — 고객 로그인·가입·마이페이지·결제 막기. 관리자(/admin, /api/admin, 관리자 카카오 로그인 콜백)는 건드리지 않는다
+  if (SITE_PREPARING) {
+    if (PREPARING_PATHS.some((p) => matches(path, p))) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/preparing";
+      url.search = "";
+      return NextResponse.rewrite(url);
+    }
+    if (PREPARING_APIS.some((p) => matches(path, p))) {
+      return NextResponse.json({ error: `${PREPARING_MSG.title} ${PREPARING_MSG.desc}` }, { status: 503 });
+    }
+    // 카카오 로그인 콜백: 관리자 화면에서 시작한 로그인(next=/admin…)만 통과
+    if (path === "/auth/callback" && !(request.nextUrl.searchParams.get("next") ?? "").startsWith("/admin")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
 
   if ((matches(path, "/admin") && !matches(path, "/admin/login")) || matches(path, "/api/admin")) {
     if (adminGateEnabled() && !(await verifyAdminSession(request.cookies.get(ADMIN_COOKIE)?.value))) {
