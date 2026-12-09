@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { COMPANY, ROUTES } from "@/data/site";
+import { COMPANY, ROUTES, SITE_PREPARING } from "@/data/site";
 import { type MainContent } from "@/data/siteContent";
 import { useLoginName } from "@/lib/loginState";
 import { useMainContent } from "./SiteContent";
@@ -88,7 +88,8 @@ export default function SiteHeader({
                 <SearchIcon />
               </Link>
               {/* 로그인 전: 로그인 / 로그인 후: 마이페이지 (서버 렌더는 항상 '로그인') */}
-              {loginName ? (
+              {/* 자사몰 준비중(SITE_PREPARING)에는 로그인·마이페이지 버튼을 숨긴다 */}
+              {SITE_PREPARING ? null : loginName ? (
                 <Link href={ROUTES.mypage} className="btn btn-ghost nav-login">마이페이지</Link>
               ) : (
                 <Link href={ROUTES.login()} className="btn btn-ghost nav-login">로그인</Link>

@@ -24,6 +24,7 @@ import "@/styles/pages/login.css";
 import "@/styles/pages/legal.css";
 import "@/styles/refund.css";
 import "@/styles/popups.css";
+import "@/styles/preparing.css";
 import RefundPopup from "@/components/site/RefundPopup";
 import { SiteContentProvider } from "@/components/site/SiteContent";
 import SitePopups from "@/components/site/SitePopups";

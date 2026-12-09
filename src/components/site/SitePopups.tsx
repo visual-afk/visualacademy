@@ -11,6 +11,9 @@ import type { LivePopup } from "@/lib/popups";
  * - "오늘 하루 보지 않기"는 팝업별로 다음 한국 시간 자정까지, ×·닫기는 이 탭을 닫을 때까지 기억
  * - 팝업이 여러 개면 우선순위 순서로 하나씩 (닫으면 다음 것), 배너는 위에 차례로 쌓는다
  */
+/* 잠시 꺼 둔 관리자 팝업 (DB 행은 지우지 않음) — 1: '홈페이지 이전 안내'(homepage-move.png), 12.09 자사몰 준비중 팝업으로 교체.
+   다시 띄우려면 여기서 번호를 빼거나, 관리자 '팝업 · 프로모션'에서 관리한다. */
+const PAUSED_POPUPS = new Set<number>([1]);
 const HIDE = (id: number) => `va-popup-hide:${id}`;
 const CLOSED = (id: number) => `va-popup-closed:${id}`;
 const KST = 9 * 3600 * 1000;
@@ -40,7 +43,7 @@ export default function SitePopups() {
       .then((d: { popups?: LivePopup[] }) => {
         if (!alive) return;
         setMobile(isMobile);
-        setItems((d.popups ?? []).filter((p) => !hidden(p.id)));
+        setItems((d.popups ?? []).filter((p) => !PAUSED_POPUPS.has(p.id) && !hidden(p.id)));
       })
       .catch(() => alive && setItems([]));
     return () => {
