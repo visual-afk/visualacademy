@@ -8,7 +8,7 @@ import Accordion from "@/components/site/Accordion";
 import { tileClass } from "@/components/site/ClassThumb";
 import { RefundLink } from "@/components/site/RefundPopup";
 import { useMainContent } from "@/components/site/SiteContent";
-import { ROUTES } from "@/data/site";
+import { PREPARING_MSG, ROUTES, SITE_PREPARING } from "@/data/site";
 import { getClassDetail } from "@/lib/classes";
 import { fullDate, ddayLabel, optionWon, priceLabel, sessionDatesLabel, won } from "@/lib/format";
 import { atAcademy, MUST_DEFAULT, prepFor, type MustSettings } from "@/lib/mustNotice";
@@ -265,13 +265,14 @@ function AskForm({ slug, classTitle, onSent }: { slug: string; classTitle: strin
       <textarea ref={bodyRef} rows={3} maxLength={1000} placeholder="이 강의에 대해 궁금한 점을 남겨주세요" value={body} onChange={(e) => setBody(e.target.value)} aria-label="문의 내용" />
       <input type="text" className="ask-trap" tabIndex={-1} autoComplete="off" aria-hidden value={trap} onChange={(e) => setTrap(e.target.value)} />
       <div className="ask-row">
-        <label><input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} /> 비공개로 문의하기 <span className="ask-hint">(로그인 필요)</span></label>
+        {/* 비공개 문의는 로그인이 필요해서 자사몰 준비중(SITE_PREPARING)에는 숨긴다 */}
+        {SITE_PREPARING ? <span /> : <label><input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} /> 비공개로 문의하기 <span className="ask-hint">(로그인 필요)</span></label>}
         <button type="button" className="btn btn-mint btn-sm" disabled={busy} onClick={submit}>{busy ? "등록 중…" : "문의 등록"}</button>
       </div>
       {msg && (
         <p className={`ask-pending${msg.ok ? "" : " err"}`} role="status">
           {msg.text}
-          {msg.login && (
+          {msg.login && !SITE_PREPARING && (
             <button type="button" className="ask-link" onClick={() => router.push(`/login?next=${encodeURIComponent(ROUTES.classDetail(slug))}`)}>로그인하기 →</button>
           )}
         </p>
@@ -344,6 +345,8 @@ export default function ClassDetailView({ c, inst, waitlisted = false, must = MU
     try {
       const res = await fetch(`/api/classes/${c.slug}/waitlist`, { method: "POST" });
       if (res.status === 401) {
+        /* 자사몰 준비중(SITE_PREPARING)에는 로그인 화면 대신 준비중 안내 */
+        if (SITE_PREPARING) return showToast(`${PREPARING_MSG.title} ${PREPARING_MSG.desc}`);
         router.push(`/login?next=${encodeURIComponent(ROUTES.classDetail(c.slug))}`);
         return;
       }

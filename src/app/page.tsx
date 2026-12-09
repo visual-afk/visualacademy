@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import GrowthRoadmap, { type RoadmapColumn } from "@/components/site/GrowthRoadmap";
+// 자사몰 준비중 팝업 (12.09). 예전 '홈페이지 이전 안내'는 관리자 팝업(DB id 1)이라 SitePopups.tsx 의 PAUSED_POPUPS 로 꺼 둠
+import ShopPreparingPopup from "@/components/site/ShopPreparingPopup";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import { ROUTES } from "@/data/site";
@@ -243,6 +245,7 @@ export default async function HomePage() {
       {C.visible.nav && <SiteHeader hero={C.visible.hero && C.order.indexOf("hero") === C.order.indexOf("nav") + 1} />}
       {C.order.filter((id) => id !== "nav" && id !== "footer" && (SWITCHED.has(id) || C.visible[id as keyof typeof C.visible])).map((id) => sections[id]?.())}
       <SiteFooter />
+      <ShopPreparingPopup />
     </div>
   );
 }
